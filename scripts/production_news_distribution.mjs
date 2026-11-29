@@ -1,3 +1,4 @@
+import { classifyDistributionCheck } from './news_distribution_diagnostic.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { appendFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -147,7 +148,8 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error => {
-    console.error(error.name === 'AssertionError' ? error.message : 'Production news delivery failed; credentials and provider bodies suppressed');
+    if (process.argv[2] === 'check') console.error('Distribution check: ' + classifyDistributionCheck(error));
+    else console.error(error.name === 'AssertionError' ? error.message : 'Production news delivery failed; credentials and provider bodies suppressed');
     process.exitCode = 1;
   });
 }

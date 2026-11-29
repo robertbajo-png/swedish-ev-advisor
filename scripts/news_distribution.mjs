@@ -1,3 +1,4 @@
+import { classifyDistributionCheck } from './news_distribution_diagnostic.mjs';
 import assert from 'node:assert/strict';
 import { appendFile, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -86,5 +87,9 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((error) => { console.error(error.name === 'AssertionError' ? error.message : 'News distribution check failed; credentials/provider bodies are not logged.'); process.exitCode = 1; });
+  main().catch((error) => {
+    if (process.argv[2] === 'check') console.error('Distribution check: ' + classifyDistributionCheck(error));
+    else console.error(error.name === 'AssertionError' ? error.message : 'News distribution check failed; credentials/provider bodies are not logged.');
+    process.exitCode = 1;
+  });
 }
