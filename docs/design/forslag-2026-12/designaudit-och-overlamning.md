@@ -2,6 +2,8 @@
 
 2026-12-04 · Robert
 
+> **Beslut 4 dec 2026:** ägaren har valt riktning **D Kombination**, se [kombination-d.md](kombination-d.md). Audit, benchmark, datakrav, tillstånd och acceptanskriterier i det här dokumentet gäller fortfarande. Tokens och typografi för A ersätts av D:s, och där kriterierna nämner A:s komponenter gäller D:s motsvarigheter.
+
 ## Sammanfattning
 
 Jag rekommenderar riktning **A Klarsyn**: rådgivaren blir sidans första och största element, och svaret visas som ett källbelagt dokument med fotnoter till tillverkarens svenska sida. Det gör den verifierade datan, produktens verkliga styrka, synlig i varje svar.

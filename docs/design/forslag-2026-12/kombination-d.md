@@ -1,8 +1,8 @@
 # Riktning D Kombination (december 2026)
 
-**Status:** förslag för granskning. Inget är implementerat.
+**Status:** vald riktning. Ägaren beslutade 4 dec 2026. Inget är implementerat än.
 
-Riktning D bygger på den oberoende granskarens rekommendation. Den ersätter A som rekommenderad riktning. Avsnitten om audit, datakrav, SEO, tillgänglighet och tillstånd i `designaudit-och-overlamning.md` gäller fortfarande. Det här dokumentet ersätter bara token-uppsättningen och de komponentdelar som anges nedan.
+Riktning D bygger på den oberoende granskarens rekommendation och ersätter A. Avsnitten om audit, datakrav, SEO, tillgänglighet och tillstånd i `designaudit-och-overlamning.md` gäller fortfarande. Det här dokumentet ersätter bara token-uppsättningen och de komponentdelar som anges nedan.
 
 | Designelement | Utgår från | Hur det syns i D |
 |---|---|---|
@@ -91,6 +91,19 @@ Både Newsreader och Manrope finns redan självhostade i repot.
    - Varje post har foto i 3:2, bildtext och fotokredit med licens från `news-editorial-images.json`, metarad, rubrik i Newsreader och källa.
    - "Rapporterat:" står kvar i rubriktexten och sätts i muted.
    - Saknas en godkänd bild visas `--color-image-ground` utan foto, aldrig en annan bild.
+
+## Tillägg till acceptanskriterierna för D
+
+Dessa gäller utöver kriterierna i `designaudit-och-overlamning.md`.
+
+- Tokens i tabellen ovan finns i `design-system.css`, och inga andra hexfärger används.
+- Newsreader och Manrope laddas självhostade. Inga typsnitt hämtas från Google Fonts.
+- Kravmätningen visar varje värde och varje marginal som text. Skärmläsare ska kunna läsa hela jämförelsen utan staplarna.
+- Kravlinjen syns både på mörk stapel och på ljust spår. Den har en kontrast på minst 3:1 mot båda, med hjälp av den vita kanten.
+- Kravchipsen är knappar med `aria-expanded`. Att ändra ett krav markerar svaret som inaktuellt tills användaren väljer Visa råd igen.
+- Nyhetsfoton visas bara med bildtext och fotokredit eller licens från `news-editorial-images.json`. Saknas en godkänd bild visas den neutrala bildytan.
+- Den nedre menyn på mobil är fast och täcker inte innehåll eller fokus. Sidan har motsvarande nedre marginal.
+- Skärmbilderna i `bilder/D-Kombination-*.jpg` stämmer i layout och hierarki i 1440×1000 och 390×844.
 
 ## Underlag och förbehåll
 
