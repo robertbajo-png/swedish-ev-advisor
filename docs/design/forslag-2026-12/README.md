@@ -6,12 +6,15 @@ Den här mappen innehåller bara dokumentation. Ingen produktionskod, CSS eller 
 
 ## Innehåll
 
+- [kombination-d.md](kombination-d.md): **rekommenderad riktning D Kombination** (4 dec 2026), byggd efter den oberoende granskarens förslag. Den har C:s utseende, A:s rådgivare, källor och kravchips, B:s mätlinjer och C:s nyheter med foton. Dokumentet innehåller nya tokens och komponentskillnader.
+- [bilder/](bilder/): skärmbilder av riktningarna A, B, C och D på desktop och mobil.
 - [designaudit-och-overlamning.md](designaudit-och-overlamning.md): visuell audit och UX-audit av elbilsagenten.se (4 dec 2026), benchmark, tre designriktningar, rekommendation, design tokens, komponentspecifikationer och acceptanskriterier.
 
 ## Visuella referenser
 
 - Designyta med tre riktningar, desktop och mobil: https://claude.ai/artifact/Wq7ufw7SyMZpG7Dtbt9kyu
-  - A Klarsyn (rekommenderad): fråga som rubrik, källbelagt svar med fotnoter
+  - D Kombination (rekommenderad efter granskning): se kombination-d.md
+  - A Klarsyn: fråga som rubrik, källbelagt svar med fotnoter
   - B Instrument: krav som mätlinjer, staplar per bil
   - C Redaktion: redaktionell bedömning med ett huvudval
 - Samma dokument som Claude Doc (kan kommenteras): https://claude.ai/artifact/Y5AeRypLaEkue9d9iSbAn2
