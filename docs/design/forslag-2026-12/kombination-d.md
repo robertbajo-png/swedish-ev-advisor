@@ -83,7 +83,7 @@ Både Newsreader och Manrope finns redan självhostade i repot.
 4. **Kravmätning (från B).**
    - En grupp per krav. Krav finns för pris, räckvidd och dragvikt. Bagage och DC-laddning visas utan kravlinje.
    - Stapeln är ink på track. Kravlinjen är 3 px lingon med 2 px vit kant, så att den syns även ovanpå en mörk stapel.
-   - Marginalen skrivs i text, till exempel "+500 kg" eller "500 kr under". En snäv marginal visas i lingon, annars i positive. Prototypens gränser är under 0,5 % av budgeten för pris, under 5 % för räckvidd och under 10 % för dragvikt. Gränserna är ett förslag som behöver beslutas. Färgen är aldrig enda signalen, eftersom siffran alltid står där.
+   - Marginalen skrivs i text, till exempel "+500 kg" eller "500 kr under". En snäv marginal visas i lingon, annars i positive. Gränserna beslutades av ägaren 4 dec 2026: under 0,5 % av budgeten för pris, under 5 % av kravet för räckvidd och under 10 % av kravet för dragvikt. En marginal på exakt gränsvärdet räknas inte som snäv. Färgen är aldrig enda signalen, eftersom siffran alltid står där.
    - Pris jämförs bara mot budgeten. Kampanjpris och listpris rangordnas inte mot varandra.
    - Varje grupp har `role="group"` och `aria-label`. Varje värde finns som text, så att stapeln aldrig är den enda bäraren av informationen.
 5. **Nyheter (C med foto).**
