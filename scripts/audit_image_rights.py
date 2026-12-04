@@ -17,6 +17,7 @@ LICENSES = {'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
 POLESTAR_NOTICE = 'Content found in the Polestar media newsroom is intended for editorial use only and may not be used for any advertising or commercial purposes.'
 PRESS_PUBLISHERS = json.loads((ROOT / 'src/press-image-publishers.json').read_text(encoding='utf-8'))
 TOYOTA_PRESS_IMAGES = json.loads((ROOT / 'src/toyota-press-images.json').read_text(encoding='utf-8'))
+ID_BUZZ_PHOTO = json.loads((ROOT / 'src/id-buzz-photo-policy.json').read_text(encoding='utf-8'))
 
 
 def reviewed_media_permission(evidence):
@@ -35,6 +36,11 @@ def reviewed_media_permission(evidence):
         and evidence.get('license_url') == evidence.get('source_url')
         and evidence.get('evidence_quote') == policy['permission_excerpt'] + ' | ' + policy['condition_excerpt']
         and asset.scheme + '://' + asset.netloc == policy['asset_origin']
+        and ('approved_asset_url' not in policy or evidence.get('downloaded_from') == policy['approved_asset_url'])
+        and ('approved_source_sha256' not in policy or evidence.get('source_content_sha256') == policy['approved_source_sha256'])
+        and ('asset_author' not in policy or (evidence.get('author') == policy['asset_author']
+            and evidence.get('credit') == policy['asset_author'] + ' / pressbild'))
+        and (not policy.get('preserve_original_jpeg') or evidence.get('content_sha256') == evidence.get('source_content_sha256'))
         and re.fullmatch(r'/image/upload/fl_attachment/[a-zA-Z0-9_-]+', asset.path)
         and not asset.query and not asset.fragment
         and evidence.get('usage_scope') == 'independent_vehicle_editorial'
@@ -68,6 +74,7 @@ def reviewed_toyota_permission(evidence):
     return bool(evidence.get('license_id') == 'Toyota-editorial'
         and all(evidence.get(field) == policy['source_url'] for field in ('source_url', 'evidence_url', 'license_url'))
         and evidence.get('downloaded_from') == policy['asset_url'] and evidence.get('evidence_quote') == policy['permission']
+        and ('content_sha256' not in policy or evidence.get('content_sha256') == policy['content_sha256'])
         and evidence.get('usage_scope') == 'independent_vehicle_editorial' and evidence.get('full_frame') is True
         and evidence.get('prohibited_uses') == ['advertising', 'commercial_promotion', 'endorsement']
         and all(re.fullmatch('[a-f0-9]{64}', evidence.get(field, '')) for field in ('metadata_sha256', 'source_content_sha256')))
@@ -93,7 +100,10 @@ def rights_errors(asset, evidence, today=None):
             errors.append('invalid_' + field)
     if evidence.get('status') != 'documented' or not str(evidence.get('evidence_quote', '')).strip():
         errors.append('permission_not_documented')
-    if not (reviewed_press_permission(evidence) or reviewed_media_permission(evidence) or reviewed_toyota_permission(evidence)) and (evidence.get('license_id') not in LICENSES or evidence.get('license_url') != LICENSES.get(evidence.get('license_id'))):
+    exact_buzz_photo = all(evidence.get(key) == value for key, value in ID_BUZZ_PHOTO.items())
+    if evidence.get('model_key') == ID_BUZZ_PHOTO['model_key'] and not exact_buzz_photo:
+        errors.append('exact_id_buzz_photo_required')
+    if not (exact_buzz_photo or reviewed_press_permission(evidence) or reviewed_media_permission(evidence) or reviewed_toyota_permission(evidence)) and (evidence.get('license_id') not in LICENSES or evidence.get('license_url') != LICENSES.get(evidence.get('license_id'))):
         errors.append('license_requires_specific_review')
     for field in ('author', 'credit', 'changes'):
         if not str(evidence.get(field, '')).strip():
@@ -128,7 +138,11 @@ def inventory(root=ROOT, candidate_registry=False):
         key = normalize_image_key(row['brand']) + '|' + normalize_image_key(row['model'])
         url = lookup.get(key) if candidate_registry else row.get('image_url') or lookup.get(key)
         if url:
-            assets[(key, url)] = {'model_key': key, 'asset_url': url, 'surface': 'vehicle'}
+            group = assets.setdefault((key, url), {'model_key': key, 'asset_url': url, 'surface': 'vehicle',
+                                                  'variant_names': [], 'image_source_urls': []})
+            group['variant_names'].append(row.get('variant_name'))
+            if url == row.get('image_url'):
+                group['image_source_urls'].append(row.get('image_source_url'))
     for css in sorted((root / 'src').glob('*.css')):
         for url in re.findall(r'url\([\"\']?((?:https://|/media/vehicles/)[^\"\')]+)', css.read_text(encoding='utf-8')):
             matches = [key for key, value in lookup.items() if value == url]
@@ -150,6 +164,15 @@ def build_report(assets, registry, today=None, root=ROOT):
     for asset in assets:
         evidence = entries.get((asset.get('model_key'), asset['asset_url']))
         errors = rights_errors(asset, evidence, today)
+        if evidence and 'variant_names' in evidence:
+            declared, actual = evidence['variant_names'], asset.get('variant_names')
+            if (not isinstance(declared, list) or not declared or
+                    any(not isinstance(name, str) or not name.strip() or name.strip() != name for name in declared) or
+                    len(declared) != len(set(declared)) or not actual or
+                    any(name not in declared for name in actual) or
+                    len(asset.get('image_source_urls', [])) != len(actual) or
+                    any(url != evidence.get('source_url') for url in asset['image_source_urls'])):
+                errors.append('missing_or_incorrect_variant_image_scope')
         if asset['asset_url'].startswith('/'):
             url = asset['asset_url']
             path = Path(root) / 'public' / url.lstrip('/')

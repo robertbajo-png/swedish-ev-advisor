@@ -19,9 +19,9 @@ export function EV2VersionGuide({ car, cars, appPath }) {
       <p>Upp till {item.car.rangeVerified} km WLTP på {item.wheel}-tumshjul · {decimal.format(item.car.batteryVerified)} kWh.</p>
       {item.baseline && <p className="ev2GuideDelta"><strong>Mot {item.baseline}:</strong> {delta(item.priceDifference, 'kr')}, {delta(item.rangeDifference, 'km WLTP')}, {item.batteryDifference ? delta(item.batteryDifference, 'kWh batteri', decimal) : 'samma batterikapacitet'}.</p>}
       <p>{item.use}</p>
-      <p className="sectionSource"><a href={item.car.priceSource}>Kias prislista</a> · kontrollerad <time dateTime={item.car.priceVerifiedAt}>{item.car.priceVerifiedAt}</time>{item.car.priceValidUntil && <> · giltig t.o.m. <time dateTime={item.car.priceValidUntil}>{item.car.priceValidUntil}</time></>}</p>
+      {item.car.priceValidUntil && <p>Pris t.o.m. <time dateTime={item.car.priceValidUntil}>{item.car.priceValidUntil}</time></p>}
     </article>)}</div>
-    <p className="sectionSource"><a href={versions[0].car.source}>Kias svenska tekniska produktfakta</a>. WLTP är inte en garanti för räckvidden i din körning.</p>
+    <p className="sectionSource"><a href="#bilkallor">Källor och prisdatum</a></p>
     <WinterTripExample versions={versions} />
   </section>;
 }

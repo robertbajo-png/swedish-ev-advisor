@@ -9,4 +9,6 @@
 .infoContact, .infoReferences a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--pine); overflow-wrap: anywhere; }
 .infoReferences { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .infoReferences h2 { width: 100%; }
+.infoPage details summary { padding: 8px 0; cursor: pointer; font-weight: 650; color: var(--pine); }
+.infoPage details[open] summary { margin-bottom: 16px; }
 @media (max-width: 600px) { .infoPage { width: calc(100% - 40px); padding: 36px 0 48px; } .infoPage h1 { font-size: 36px; } }

@@ -84,17 +84,27 @@ function nameMatches(value, expected) {
   return haystack.includes(folded(expected).replace(/ /g, ''));
 }
 
+function rangeNeedsConfiguration(row, target, qualifications = specQualifications(row)) {
+  const maximum = number(row.wltp_range_km);
+  const minimum = number(row.wltp_range_min_km ?? qualifications.rangeMinimum);
+  return target > 0 && minimum !== null && maximum !== null && target > minimum && target <= maximum;
+}
+
 function evaluate(row, r, asOf) {
   if (!nameMatches(row.brand, r.brand) || !nameMatches(row.model, r.model)) return 'no';
+  const qualifications = specQualifications(row);
+  const wltpMax = number(row.wltp_range_km);
+  const choiceDependent = rangeNeedsConfiguration(row, r.min_wltp_range_km, qualifications);
   const tests = [
     [r.budget_sek, currentPrice(row, asOf), (v, target) => v <= target],
-    [r.min_wltp_range_km, row.wltp_range_is_target || specQualifications(row).rangeIsTarget ? null : number(row.wltp_range_km), (v, target) => v >= target],
+    [r.min_wltp_range_km, row.wltp_range_is_target || qualifications.rangeIsTarget || choiceDependent ? null : wltpMax, (v, target) => v >= target],
     [r.min_tow_kg, number(row.tow_kg), (v, target) => v >= target],
     [r.min_seats, number(row.seats), (v, target) => v >= target],
     [r.min_boot_liters, number(row.boot_liters), (v, target) => v >= target],
     [r.min_dc_charge_kw, number(row.dc_charge_kw), (v, target) => v >= target],
   ].filter(([target], index) => target !== null && (index === 0 || target > 0));
   if (tests.some(([target, value, passes]) => value !== null && !passes(value, target)) || (r.awd_required && awd(row) === false)) return 'no';
+  if (r.budget_sek !== null && row.price_type === MANUFACTURER_FROM_PRICE) return 'unknown';
   if (tests.some(([, value]) => value === null) || (r.awd_required && awd(row) === null)) return 'unknown';
   return 'yes';
 }
@@ -120,17 +130,17 @@ function recommendation(row, r, asOf) {
   const tradeoffs = [];
   const price = currentPrice(row, asOf);
   if (price !== null) {
-    const label = row.price_type === 'campaign_price' ? 'Kampanjpris' : row.price_type === 'dealer_offer' ? '\u00c5terf\u00f6rs\u00e4ljarerbjudande' : row.price_type === 'list_price' ? 'Listpris' : 'Prisuppgift';
+    const label = priceTypeLabel(row.price_type) || 'Prisuppgift';
     reasons.push(`${label}: ${money(price)}${r.budget_sek !== null ? ', inom din budget' : ''}.`);
   } else tradeoffs.push('Ett aktuellt svenskt pris kan inte verifieras.');
-  if (number(row.wltp_range_km) !== null) reasons.push(`${row.wltp_range_km} km WLTP${r.min_wltp_range_km > 0 ? ` mot ditt krav p\u00e5 ${r.min_wltp_range_km} km` : ''}.`);
+  const rangeText = row.wltp_range_interval || specQualifications(row).rangeInterval || row.wltp_range_km + ' km';
+  if (number(row.wltp_range_km) !== null) reasons.push(`${rangeText} WLTP${r.min_wltp_range_km > 0 ? ` mot ditt krav p\u00e5 ${r.min_wltp_range_km} km` : ''}.`);
   if (r.min_tow_kg > 0) reasons.push(`Verifierad dragvikt: ${row.tow_kg} kg.`);
   else if (r.awd_required) reasons.push('Fyrhjulsdrift anges i bilens verifierade uppgifter.');
   else if (r.priority === 'charging' && number(row.dc_charge_kw) !== null) reasons.push(`DC-laddning: upp till ${row.dc_charge_kw} kW.`);
   else if (r.need === 'familj' && number(row.boot_liters) !== null) reasons.push(`Bagage: ${row.boot_liters} liter. Kontrollera att barnvagnen f\u00e5r plats.`);
   if (r.need === 'familj' && number(row.boot_liters) === null) tradeoffs.push('Bagagevolym saknas i de verifierade uppgifterna.');
   if (r.priority === 'charging' && number(row.dc_charge_kw) === null) tradeoffs.push('DC-laddning saknas i de verifierade uppgifterna.');
-  if (row.available_confirmed !== true) tradeoffs.push('Aktuell tillg\u00e4nglighet \u00e4r inte separat bekr\u00e4ftad.');
   if (['campaign_price', 'dealer_offer'].includes(row.price_type)) tradeoffs.push(row.price_valid_until ? `Erbjudandet anges g\u00e4lla till ${row.price_valid_until}. Kontrollera villkoren.` : 'Kontrollera erbjudandets giltighet och villkor.');
   if (!tradeoffs.length) tradeoffs.push('Kontrollera utrustning och aktuella villkor i originalk\u00e4llan.');
   return { id: row.id, brand: row.brand, model: row.model, variant_name: row.variant_name,
@@ -141,14 +151,23 @@ export function matchAdvisorVariants(variants, requirements, { mode = 'determini
   const r = normalizeRequirements(requirements);
   const eligible = [];
   let unknown = 0;
+  let fromPriceUncertain = false;
+  let configurationUncertain = false;
   for (const row of variants.filter(isPublicVariant)) {
     const match = evaluate(row, r, asOf);
     if (match === 'yes') eligible.push(row);
-    else if (match === 'unknown') unknown++;
+    else if (match === 'unknown') {
+      unknown++;
+      fromPriceUncertain ||= row.price_type === MANUFACTURER_FROM_PRICE;
+      configurationUncertain ||= rangeNeedsConfiguration(row, r.min_wltp_range_km);
+    }
   }
   eligible.sort((a, b) => score(b, r, asOf) - score(a, r, asOf) || String(a.variant_key || a.id).localeCompare(String(b.variant_key || b.id), 'sv-SE'));
   const shortlist = eligible.slice(0, 3).map((row) => recommendation(row, r, asOf));
-  const notes = [unknown ? 'Vissa bilar saknar verifierade uppgifter f\u00f6r dina krav och har inte tagits med.' : '', r.unsupported.length ? `Kan inte kontrolleras: ${r.unsupported.map((key) => UNSUPPORTED_LABELS[key]).join('; ')}.` : ''].filter(Boolean).join(' ').slice(0, 360);
+  const notes = [unknown ? 'Vissa bilar saknar verifierade uppgifter f\u00f6r dina krav och har inte tagits med.' : '',
+    fromPriceUncertain ? 'Ett fr\u00e5npris bekr\u00e4ftar inte slutpriset.' : '',
+    configurationUncertain ? 'F\u00f6r vissa bilar ligger ditt r\u00e4ckviddskrav inom WLTP-intervallet. Exakt konfiguration beh\u00f6ver kontrolleras.' : '',
+    r.unsupported.length ? `Kan inte kontrolleras: ${r.unsupported.map((key) => UNSUPPORTED_LABELS[key]).join('; ')}.` : ''].filter(Boolean).join(' ').slice(0, 360);
   return {
     mode, interpretation_method: interpretation, recommendation_method: 'database_rules',
     interpreted_requirements: { ...r, notes },
@@ -166,3 +185,4 @@ export function ruleAdvice(variants, request = {}, { mode = 'deterministic_fallb
   }
 }
 import { specQualifications } from './spec-qualifications.js';
+import { MANUFACTURER_FROM_PRICE, priceTypeLabel } from './price-evidence.js';

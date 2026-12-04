@@ -1,8 +1,8 @@
 import { isPublicVariant, normalizeRequirements, ruleAdvice, matchAdvisorVariants } from '../../src/advisor-matching.js';
 import { REQUIREMENTS_SCHEMA, requirementsPrompt } from './advisor-requirements.mjs';
 import { AiBudgetError } from './ai-budget.mjs';
-import { hasPriceEvidence, priceEvidence } from '../../src/price-evidence.js';
-import { displayModelName } from '../../src/vehicle-names.js';
+import { MANUFACTURER_FROM_PRICE, PRICE_TYPES, hasPriceEvidence, priceEvidence, verifiedManufacturerFrom } from '../../src/price-evidence.js';
+import { displayModelName, displayVariantName } from '../../src/vehicle-names.js';
 import { specQualifications } from '../../src/spec-qualifications.js';
 
 const COMPARE_RESPONSE_SCHEMA = {
@@ -83,8 +83,10 @@ export function normalizePublicVariants(rows) {
   return (Array.isArray(rows) ? rows : [])
     .filter(isPublicVariant)
     .filter(row => !hasPriceEvidence(row) || priceEvidence(row))
+    .filter(row => row.price_type !== MANUFACTURER_FROM_PRICE || verifiedManufacturerFrom(row))
     .map((row) => {
       const variantKey = `${row.brand}|${row.model}|${row.variant_name}`;
+      const qualifications = specQualifications(row);
       return {
         id: row.id || stableId(variantKey),
         variant_key: variantKey,
@@ -93,8 +95,9 @@ export function normalizePublicVariants(rows) {
         variant_name: row.variant_name,
         price_sek: toNumber(row.price_sek),
         wltp_range_km: toNumber(row.wltp_range_km),
-        wltp_range_is_target: specQualifications(row).rangeIsTarget,
-        range_note: specQualifications(row).rangeNote,
+        wltp_range_is_target: qualifications.rangeIsTarget,
+        ...(qualifications.rangeMinimum !== null ? {wltp_range_min_km: qualifications.rangeMinimum, wltp_range_interval: qualifications.rangeInterval} : {}),
+        range_note: qualifications.rangeNote,
         dc_charge_kw: toNumber(row.dc_charge_kw),
         boot_liters: toNumber(row.boot_liters),
         tow_kg: toNumber(row.tow_kg),
@@ -102,7 +105,7 @@ export function normalizePublicVariants(rows) {
         drivetrain: row.drivetrain || '',
         source_url: row.source_url,
         source_hash: row.source_hash,
-        price_type: ['list_price', 'campaign_price', 'dealer_offer'].includes(row.price_type) ? row.price_type : null,
+        price_type: PRICE_TYPES.includes(row.price_type) ? row.price_type : null,
         price_valid_until: row.price_valid_until || null,
         ...priceEvidence(row),
         validation_status: row.validation_status,
@@ -116,8 +119,8 @@ export function deterministicAdvice(variants, request = {}) {
   return ruleAdvice(variants, request);
 }
 
-function compareScore(row) {
-  const priceScore = row.price_sek ? Math.max(0, 30 - (row.price_sek - 450000) / 30000) : 8;
+function compareScore(row, usePrice = true) {
+  const priceScore = usePrice ? (row.price_sek ? Math.max(0, 30 - (row.price_sek - 450000) / 30000) : 8) : 0;
   const rangeScore = row.wltp_range_km ? Math.min(28, row.wltp_range_km / 24) : 8;
   const chargeScore = row.dc_charge_kw ? Math.min(16, row.dc_charge_kw / 14) : 5;
   const utilityScore = Math.min(14, (row.boot_liters || 320) / 40) + Math.min(12, (row.tow_kg || 0) / 160);
@@ -125,8 +128,9 @@ function compareScore(row) {
 }
 
 export function deterministicCompareReport(selected) {
+  const usePrice = !selected.some(row => row.price_type === MANUFACTURER_FROM_PRICE);
   const ranked = selected
-    .map((row) => ({ ...row, decision_score: compareScore(row) }))
+    .map((row) => ({ ...row, decision_score: compareScore(row, usePrice) }))
     .sort((a, b) => b.decision_score - a.decision_score);
   const winner = ranked[0];
   return {
@@ -137,11 +141,11 @@ export function deterministicCompareReport(selected) {
       decision_score: winner.decision_score,
       source_url: winner.source_url,
     } : null,
-    summary: winner
+    summary: !usePrice ? 'J\u00e4mf\u00f6relsen v\u00e4ger bara tekniska v\u00e4rden eftersom minst en bil bara har ett fr\u00e5npris.' : winner
       ? `${displayName(winner)} ger den starkaste balansen i den här jämförelsen utifrån tillgängliga verifierade värden.`
       : 'Välj minst en publicerad bil för att skapa rapporten.',
     reasons: winner ? [
-      `Prisnivå: ${formatSek(winner.price_sek)}.`,
+      ...(usePrice ? [`Prisnivå: ${formatSek(winner.price_sek)}.`] : ['Fr\u00e5npriser r\u00e4knas inte in i beslutsbed\u00f6mningen.']),
       winner.wltp_range_km ? `${winner.wltp_range_is_target ? 'Tillverkarens räckviddsmål' : 'Räckvidd'}: ${winner.wltp_range_km} km WLTP.` : 'Räckvidd saknas i databasen.',
       winner.tow_kg ? `Dragvikt: ${winner.tow_kg} kg.` : winner.boot_liters ? `Bagage: ${winner.boot_liters} liter.` : 'Praktiska uppgifter saknas.',
     ] : [],
@@ -164,7 +168,7 @@ function compactVariant(row) {
     name: displayName(row),
     brand: row.brand,
     model: row.model,
-    variant: row.variant_name,
+    variant: displayVariantName(row.variant_name),
     price_sek: row.price_sek,
     wltp_range_km: row.wltp_range_km,
     range_note: row.range_note || null,
@@ -179,7 +183,6 @@ function compactVariant(row) {
     price_valid_until: row.price_valid_until,
     price_evidence: priceEvidence(row),
     market_seen: row.market_seen,
-    available_confirmed: row.available_confirmed,
   };
 }
 
@@ -268,7 +271,7 @@ function comparePrompt(selected) {
   return [
     {
       role: 'system',
-      content: 'Du är SeekEV:s svenska jämförelseanalytiker. Använd endast medskickade publicerade canonical-varianter och aldrig externa fakta. Saknade värden är okända, inte noll. Skilj listpris från kampanj och återförsäljarerbjudande. Tillgänglighet måste vara uttryckligen bekräftad i underlaget. Vinnaren gäller rapportens allmänna viktning, inte alla köpares behov.',
+      content: 'Du är Elbilsagentens svenska jämförelseanalytiker. Använd bara de medskickade biluppgifterna. Använd name som bilnamn och variant_key bara som identifierare. Saknade värden är okända, inte noll. Skilj listpris från kampanjpris och pris från återförsäljare. Beskriv inte lagerstatus eller tillgänglighet. Vinnaren gäller rapportens allmänna viktning, inte alla köpares behov.',
     },
     {
       role: 'user',
@@ -307,6 +310,7 @@ export async function createCompareResult({ variantKeys, variants, apiKey, model
   const requested = new Set(Array.isArray(variantKeys) ? variantKeys : []);
   const selected = variants.filter((row) => requested.has(row.variant_key)).slice(0, 3);
   if (!selected.length) return null;
+  if (selected.some(row => row.price_type === MANUFACTURER_FROM_PRICE)) return deterministicCompareReport(selected);
   let result = null;
   let aiStatus;
   if (apiKey) {

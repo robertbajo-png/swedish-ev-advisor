@@ -42,10 +42,9 @@ import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
 import './vehicles.css';
 import { InfoPage } from './info-pages.jsx';
-import imageRights from './image-rights.json';
 import licensedModelImages from './model-images.json';
 import { ImageAttribution } from './image-attribution.jsx';
-import { priceEvidence } from './price-evidence.js';
+import { MANUFACTURER_FROM_PRICE, priceEvidence, priceOfferEnd, verifiedManufacturerFrom } from './price-evidence.js';
 import { EV2VersionGuide } from './ev2-version-guide.jsx';
 import { decisionMetricsFor } from './decision-metrics.js';
 import { specQualifications } from './spec-qualifications.js';
@@ -104,7 +103,8 @@ function transformPublicVariant(row) {
   const variantName = row.variant_name || '';
   const model = displayModelName(brand, row.model, variantName);
   const rangeVerified = verifiedNumber(row.wltp_range_km);
-  const price = Number(row.price_sek) || null;
+  const price = row.price_type === MANUFACTURER_FROM_PRICE && !verifiedManufacturerFrom(row)
+    ? null : Number(row.price_sek) || null;
   const dcVerified = verifiedNumber(row.dc_charge_kw);
   const cargoVerified = verifiedNumber(row.boot_liters);
   const towingVerified = verifiedNumber(row.tow_kg);
@@ -112,7 +112,6 @@ function transformPublicVariant(row) {
     row.wltp_consumption_kwh_100km ?? row.consumption_kwh_per_100km ?? row.consumption
   );
   const seats = Number(row.seats) || 5;
-  const sourceQuote = row.source_quote || '';
   const priceProof = priceEvidence(row);
   return {
     id: vehicleSlug(brand, row.model, variantName),
@@ -157,12 +156,6 @@ function transformPublicVariant(row) {
     availableConfirmed: row.available_confirmed,
     discontinuedCandidate: row.discontinued_candidate,
     comingOrLowVolume: row.coming_or_low_volume,
-    summary:
-      priceProof
-        ? ([rangeVerified && `${specQualifications(row).rangeInterval || rangeVerified + ' km'} ${specQualifications(row).rangeIsTarget ? 'räckviddsmål' : 'räckvidd'} enligt WLTP.`, dcVerified && `Maximal DC-laddning ${dcVerified} kW.`].filter(Boolean).join(' ') || 'Tekniska uppgifter saknas i det verifierade underlaget.')
-        : sourceQuote
-        ? `${sourceQuote.slice(0, 170)}${sourceQuote.length > 170 ? '...' : ''}`
-        : 'Publicerad med verifierade svenska källor för pris och specifikationer.'
   };
 }
 
@@ -262,6 +255,7 @@ function localAdvisorResult(advisor, cars) {
     price_sek: car.price, price_type: car.priceType, price_valid_until: car.priceValidUntil,
     wltp_range_km: car.rangeVerified, dc_charge_kw: car.dcVerified, tow_kg: car.towingVerified,
     wltp_range_is_target: car.rangeIsTarget,
+    ...(car.rangeMinimum !== null ? {wltp_range_min_km: car.rangeMinimum, wltp_range_interval: car.rangeInterval} : {}),
     boot_liters: car.cargoVerified, seats: car.seatsVerified, drivetrain: car.drivetrain,
     source_url: car.source, source_hash: car.sourceHash, validation_status: car.validationStatus, available_confirmed: car.availableConfirmed,
   }));
@@ -269,8 +263,9 @@ function localAdvisorResult(advisor, cars) {
 }
 
 function buildLocalCompareReport(cars) {
+  const usePrice = !cars.some(car => car.priceType === MANUFACTURER_FROM_PRICE);
   const compared = cars.map((car) => {
-    const priceScore = car.price ? Math.max(0, 35 - (car.price / 1200000) * 20) : 10;
+    const priceScore = usePrice ? (car.price ? Math.max(0, 35 - (car.price / 1200000) * 20) : 10) : 0;
     const rangeScore = Math.min(30, ((car.rangeVerified || 0) / 700) * 30);
     const practicalScore = Math.min(25, ((car.cargoVerified || 0) / 700) * 12 + ((car.towingVerified || 0) / 2500) * 13);
     return {
@@ -285,10 +280,12 @@ function buildLocalCompareReport(cars) {
   const winner = compared[0];
   return {
     mode: 'local',
-    summary: winner ? `${winner.name} får högst lokal beslutsmatchning baserat på verifierade pris-, räckvidds- och praktikalitetsfält.` : 'Välj bilar för rapport.',
+    summary: !usePrice ? 'J\u00e4mf\u00f6relsen v\u00e4ger bara tekniska v\u00e4rden eftersom minst en bil bara har ett fr\u00e5npris.'
+      : winner ? `${winner.name} får högst lokal beslutsmatchning baserat på verifierade pris-, räckvidds- och praktikalitetsfält.` : 'Välj bilar för rapport.',
     winner,
     compared,
-    reasons: ['Markerar starkast kombination av pris, räckvidd och praktisk användning i den valda jämförelsen.'],
+    reasons: [usePrice ? 'Markerar starkast kombination av pris, räckvidd och praktisk användning i den valda jämförelsen.'
+      : 'Fr\u00e5npriser r\u00e4knas inte in i beslutsbed\u00f6mningen.'],
     tradeoffs: ['Saknade fält räknas försiktigt och visas som uppgift saknas, inte som noll.'],
   };
 }
@@ -302,7 +299,7 @@ function exportCompareCsv(cars) {
   const headers = ['Bil', 'Prisuppgift', 'WLTP km', 'Räckviddens status', 'DC kW', 'Dragvikt kg', 'Bagage liter', 'Källa'];
   const rows = cars.map((car) => [
     `${car.brand} ${car.model}`,
-    car.price,
+    car.price && car.priceType === MANUFACTURER_FROM_PRICE ? priceLabel(car) + ': ' + car.price : car.price,
     car.rangeVerified,
     car.rangeVerified == null ? 'Uppgift saknas' : car.rangeNote || 'Angiven WLTP-räckvidd',
     car.dcVerified,
@@ -344,8 +341,8 @@ function scoreCar(car, advisor) {
 
 function reasonsFor(car, advisor) {
   const reasons = [];
-  if (car.rangeVerified && car.rangeVerified >= advisor.range) reasons.push(`${car.rangeInterval || car.rangeVerified + ' km'} WLTP mot ditt mål på ${advisor.range} km`);
-  if (car.price && car.price <= advisor.budget) reasons.push(`${priceLabel(car).toLowerCase()} ${formatSEK(car.price)} inom vald budget`);
+  if (car.rangeVerified && (car.rangeMinimum ?? car.rangeVerified) >= advisor.range) reasons.push(`${car.rangeInterval || car.rangeVerified + ' km'} WLTP mot ditt mål på ${advisor.range} km`);
+  if (car.price && car.price <= advisor.budget && car.priceType !== MANUFACTURER_FROM_PRICE) reasons.push(`${priceLabel(car).toLowerCase()} ${formatSEK(car.price)} inom vald budget`);
   if (car.towing >= 1500) reasons.push(`dragvikt upp till ${car.towing} kg`);
   if (advisor.need === 'vinter' && car.drivetrain === 'Fyrhjulsdrift') reasons.push('fyrhjulsdrift för vintervägar');
   if (advisor.need === 'familj' && car.cargo > 450) reasons.push(`${car.cargo} liter lastutrymme`);
@@ -491,6 +488,7 @@ function setSeo({ title, description, jsonLd }) {
 
 function carJsonLd(car) {
   const properties = [
+    car.price != null ? { '@type': 'PropertyValue', name: priceLabel(car), value: car.price, unitText: 'SEK' } : null,
     car.rangeVerified != null ? { '@type': 'PropertyValue', name: car.rangeIsTarget ? 'Tillverkarens WLTP-räckviddsmål' : 'WLTP-räckvidd', value: car.rangeInterval || `${car.rangeVerified} km` } : null,
     car.dcVerified != null ? { '@type': 'PropertyValue', name: 'DC-laddning', value: `${car.dcVerified} kW` } : null,
     car.towingVerified != null ? { '@type': 'PropertyValue', name: 'Dragvikt', value: `${car.towingVerified} kg` } : null,
@@ -505,16 +503,6 @@ function carJsonLd(car) {
     image: car.image || undefined,
     url: `${BASE_URL}/bilar/${car.id}`,
     vehicleSeatingCapacity: car.seatsVerified ?? undefined,
-    offers: car.price
-      ? {
-          '@type': 'Offer',
-          price: car.price,
-          priceCurrency: 'SEK',
-          availability: car.availableConfirmed === true ? 'https://schema.org/InStock' : undefined,
-          priceValidUntil: /^\d{4}-\d{2}-\d{2}$/.test(car.priceValidUntil || '') ? car.priceValidUntil : undefined,
-          url: `${BASE_URL}/bilar/${car.id}`
-        }
-      : undefined,
     additionalProperty: properties
   };
 }
@@ -599,7 +587,7 @@ export function App({ initialData } = {}) {
       .filter((car) => filters.brand === 'Alla' || car.brand === filters.brand)
       .filter((car) => `${car.brand} ${car.canonicalModel || ''} ${car.model}`.toLocaleLowerCase('sv-SE').includes(filters.query.trim().toLocaleLowerCase('sv-SE')))
       .filter((car) => filters.maxPrice == null || !car.price || car.price <= filters.maxPrice)
-      .filter((car) => car.range >= filters.minRange)
+      .filter((car) => (car.rangeMinimum ?? car.range) >= filters.minRange)
       .filter((car) => !filters.towRequired || car.towing > 0)
       .filter((car) => !filters.priceKnown || !!car.price)
       .sort((a, b) => {
@@ -641,6 +629,11 @@ export function App({ initialData } = {}) {
     if (!compareCars.length) {
       setCompareReport(buildLocalCompareReport(compareCars));
       setCompareReportStatus({ state: 'error', message: 'Välj minst en bil för att skapa en rapport.' });
+      return;
+    }
+    if (compareCars.some(car => car.priceType === MANUFACTURER_FROM_PRICE)) {
+      setCompareReport(buildLocalCompareReport(compareCars));
+      setCompareReportStatus({ state: 'ready', message: '' });
       return;
     }
     setCompareReportStatus({ state: 'loading', message: 'Skapar beslutsrapport från verifierade biluppgifter...' });
@@ -862,7 +855,10 @@ function decisionSignalsFor(car, advisor = {}) {
   const wantsTow = String(advisor.prompt || '').toLowerCase().includes('drag');
   const signals = [];
 
-  if (car.price && budget && car.price <= budget) signals.push({ type: 'good', label: 'Inom budget' });
+  if (car.price && budget && car.price <= budget) {
+    signals.push(car.priceType === MANUFACTURER_FROM_PRICE
+      ? { type: 'watch', label: 'Slutpris ej verifierat' } : { type: 'good', label: 'Inom budget' });
+  }
   if (car.price && budget && car.price > budget) signals.push({ type: 'watch', label: 'Över budget' });
   if (!car.price) signals.push({ type: 'warn', label: 'Pris saknas' });
   if (minRange && car.range >= minRange) signals.push({ type: 'good', label: 'Klarar räckvidd' });
@@ -874,38 +870,6 @@ function decisionSignalsFor(car, advisor = {}) {
   }
 
   return signals.slice(0, 5);
-}
-
-function marketStatusFor(car) {
-  const statuses = [];
-  if (car.marketSeen) {
-    statuses.push({ type: 'market', label: 'Registrerad i Sverige', title: 'Modellen finns i Mobility Swedens registreringsdata.' });
-  }
-  if (car.availableConfirmed) {
-    statuses.push({ type: 'available', label: 'Tillgänglighet bekräftad', title: 'Tillverkare/importör bekräftar aktuell tillgänglighet.' });
-  } else {
-    statuses.push({ type: 'unconfirmed', label: 'Tillgänglighet ej bekräftad', title: 'Marknadsnärvaro finns, men aktuell tillgänglighet är inte separat bekräftad.' });
-  }
-  if (car.comingOrLowVolume) {
-    statuses.push({ type: 'low', label: 'Kommande/låg volym', title: 'Modellen har låg registreringsvolym eller är på väg in.' });
-  }
-  if (car.discontinuedCandidate) {
-    statuses.push({ type: 'watch', label: 'Möjlig utfasning', title: 'Registreringsmönster eller källstatus gör att modellen bör bevakas.' });
-  }
-  return statuses;
-}
-
-function MarketStatusBadges({ car, compact = false }) {
-  return (
-    <div className={`marketStatusBadges ${compact ? 'compact' : ''}`} aria-label="Marknads- och tillgänglighetsstatus">
-      {marketStatusFor(car).map((status) => (
-        <span key={status.label} className={`marketStatusBadge ${status.type}`} title={status.title}>
-          {status.type === 'available' || status.type === 'market' ? <BadgeCheck size={12} /> : <ShieldCheck size={12} />}
-          {status.label}
-        </span>
-      ))}
-    </div>
-  );
 }
 
 function CarCard({ car, selected, onCompare, compareLimitReached, variants, onVariantChange, headingLevel = 3 }) {
@@ -931,8 +895,7 @@ function VerificationPage() {
         <span className="eyebrow">Verifiering</span>
         <h1>Så kan du lita mer på uppgifterna.</h1>
         <p>
-          Elbilsagenten visar biluppgifter med svenska källor och markerar tydligt när något saknas.
-          Målet är att hjälpa dig jämföra utan att blanda ihop säkra uppgifter med antaganden.
+          Elbilsagenten jämför elbilar på den svenska marknaden. Vi säljer inga bilar.
         </p>
       </div>
       <div className="verificationGrid">
@@ -944,8 +907,8 @@ function VerificationPage() {
       <article className="verificationNote">
         <h2>Om priser</h2>
         <p>
-          Om pris saknas betyder det att vi inte har ett säkert officiellt svenskt pris för just den versionen.
-          Tillfälliga kampanjer och ordinarie listpris bör hållas isär.
+          Vi skiljer på listpris, kampanjpris och pris från återförsäljare. Det sistnämnda kan gälla ett enskilt exemplar.
+          På varje bilsida finns prisets och specifikationernas källor samlade under ”Källor och uppdateringar”.
         </p>
       </article>
     </section>
@@ -964,11 +927,8 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
       <div className="vehicleHeroOverlay" />
       <div className="vehicleHeroCopy vehicleContainer">
         <a className="vehicleBackLink" href={appPath('/bilar')} onClick={(event) => { if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); navigate('/bilar'); } }}>Alla elbilar <ArrowRight size={15} /></a>
-        <span className="vehicleHeroSource"><BadgeCheck size={15} /> Uppgifter med svenska källor</span>
-        <h1 id="vehicle-title">{car.brand} {identity.model}<span>{identity.variant}</span></h1>
-        <p className="vehicleHeroDescription">{car.rangeVerified != null ? (car.rangeInterval || car.rangeVerified + ' km') + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP. ' : ''}{car.dcVerified != null ? 'DC-laddning upp till ' + car.dcVerified + ' kW. ' : ''}Utforska detaljerna och jämför med dina alternativ.</p>
-        <MarketStatusBadges car={car} />
-        <div className="vehicleHeroActions"><button className="uiPrimary" type="button" aria-pressed={selected} onClick={() => onCompare(car.id)}>{selected ? <Check size={17} /> : <Plus size={17} />}{selected ? 'Tillagd i jämförelse' : 'Lägg till i jämförelse'}</button><a href={car.source} target="_blank" rel="noreferrer">Öppna källa <ExternalLink size={16} /></a>{selected && <button className="vehicleHeroCompareLink" type="button" onClick={() => navigate('/jamfor')}>Jämför nu <ArrowRight size={16} /></button>}</div>
+        <h1 id="vehicle-title">{car.brand} {identity.model}{identity.variant && <span>{identity.variant}</span>}</h1>
+        <div className="vehicleHeroActions"><button className="uiPrimary" type="button" aria-pressed={selected} onClick={() => onCompare(car.id)}>{selected ? <Check size={17} /> : <Plus size={17} />}{selected ? 'Tillagd i jämförelse' : 'Lägg till i jämförelse'}</button>{selected && <button className="vehicleHeroCompareLink" type="button" onClick={() => navigate('/jamfor')}>Jämför nu <ArrowRight size={16} /></button>}</div>
       </div>
       <div className="vehicleHeroStats vehicleContainer">{[[Tag, priceLabel(car), car.price ? formatSEK(car.price) : 'Ej angivet'], [Route, car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], [PlugZap, 'DC-laddning', detailValue(car.dcVerified, 'kW')], [Weight, 'Dragvikt', detailValue(car.towingVerified, 'kg')]].map(([Icon, label, value]) => <div key={label}><Icon size={20} aria-hidden="true" /><span>{label}</span><strong>{value}</strong></div>)}</div>
     </section>
@@ -979,9 +939,9 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
       <AiSummaryCard car={car} />
       <EV2VersionGuide car={car} cars={cars} appPath={appPath} />
       <section className="detailSectionGrid" id="specifikationer" aria-label="Detaljerade specifikationer">
-        <DetailInfoCard eyebrow="Drivlina" title="Grunden i bilen" source={car.source} verifiedAt={car.verifiedAt} priceSource={car.priceSource} priceVerifiedAt={car.priceVerifiedAt} items={[[priceLabel(car), car.price ? formatSEK(car.price) : 'Ej angivet'], ['Säten', detailValue(car.seatsVerified)], ['Drivning', car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain], ['Kaross', car.body === 'Elbil' ? 'Uppgift saknas' : car.body]]} />
-        <DetailInfoCard eyebrow="Räckvidd och laddning" title="Energi i vardagen" source={car.source} verifiedAt={car.verifiedAt} note={car.consumptionNote} items={[[ car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], ['Batteri', detailValue(car.batteryVerified, 'kWh')], ['DC-laddning', detailValue(car.dcVerified, 'kW')], ['AC-laddning', detailValue(car.acVerified, 'kW')], [car.consumptionInterval ? 'Förbrukning, WLTP-intervall' : car.consumptionNote ? 'Förbrukning, grundutförande' : 'Förbrukning', car.consumptionInterval || (car.consumptionVerified != null ? formatDecimal(car.consumptionVerified) + ' kWh/100 km' : 'Uppgift saknas')]]} />
-        <DetailInfoCard eyebrow="Praktikalitet" title="Plats för ditt liv" source={car.source} verifiedAt={car.verifiedAt} note={car.practicalNote} items={[[ 'Dragvikt', detailValue(car.towingVerified, 'kg')], ['Bagage', detailValue(car.cargoVerified, 'liter')], ['Säten', detailValue(car.seatsVerified)]]} />
+        <DetailInfoCard title="Bilversion" items={[[priceLabel(car), car.price ? formatSEK(car.price) : 'Ej angivet'], ['Drivning', car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain], ['Kaross', car.body === 'Elbil' ? 'Uppgift saknas' : car.body]]} />
+        <DetailInfoCard title="Räckvidd och laddning" note={car.consumptionNote} items={[[ car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], ['Batteri', detailValue(car.batteryVerified, 'kWh')], ['DC-laddning', detailValue(car.dcVerified, 'kW')], ['AC-laddning', detailValue(car.acVerified, 'kW')], [car.consumptionInterval ? 'Förbrukning, WLTP-intervall' : car.consumptionNote ? 'Förbrukning, grundutförande' : 'Förbrukning', car.consumptionInterval || (car.consumptionVerified != null ? formatDecimal(car.consumptionVerified) + ' kWh/100 km' : 'Uppgift saknas')]]} />
+        <DetailInfoCard title="Bagage, säten och dragvikt" note={car.practicalNote} items={[[ 'Dragvikt', detailValue(car.towingVerified, 'kg')], ['Bagage', detailValue(car.cargoVerified, 'liter')], ['Säten', detailValue(car.seatsVerified)]]} />
       </section>
       <div id="nyckeltal"><DecisionMetricsCard car={car} cars={cars} /></div>
       <SourceVerificationCard car={car} />
@@ -995,7 +955,7 @@ function AiSummaryCard({ car }) {
   const strengths = [car.rangeVerified != null ? (car.rangeInterval || car.rangeVerified + ' km') + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP.' : null, car.dcVerified != null ? 'DC-laddning upp till ' + car.dcVerified + ' kW.' : null, car.towingVerified != null ? 'Angiven dragvikt: ' + car.towingVerified + ' kg.' : null].filter(Boolean);
   const missing = [[car.price, 'svenskt pris'], [car.dcVerified, 'DC-laddning'], [car.towingVerified, 'dragvikt']].filter(([value]) => value == null).map(([, label]) => label);
   const suitability = [car.rangeVerified >= 500 ? 'För dig som prioriterar lång angiven räckvidd.' : null, car.towingVerified >= 1500 ? 'För dig som behöver dra ett tyngre släp.' : null, car.cargoVerified >= 450 ? 'För dig som behöver större bagageutrymme.' : null].filter(Boolean);
-  return <section className="vehicleAssessment" id="bilprofil"><div><span className="vehicleEyebrow">Bilens profil</span><h2>Det här är bra att veta.</h2><p>Databaserad sammanfattning av bilens uppgifter, inte ett körtest.</p></div><div className="vehicleAssessmentColumns"><SummaryBlock title="Passar dig som" items={suitability.length ? suitability : ['Se specifikationerna mot dina egna behov.']} /><SummaryBlock title="Några nyckelfakta" items={strengths.length ? strengths : ['Uppgift saknas i databasen.']} /><SummaryBlock title="Att väga in" items={[...(!car.availableConfirmed ? ['Aktuell tillgänglighet är inte separat bekräftad.'] : []), ...(missing.length ? ['Uppgifter saknas om ' + missing.join(', ') + '.'] : ['WLTP är ett standardiserat mätvärde, inte en garanti för din körning.'])]} /></div></section>;
+  return <section className="vehicleAssessment" id="bilprofil"><div><h2>Bilens profil</h2></div><div className="vehicleAssessmentColumns">{suitability.length > 0 && <SummaryBlock title="Passar dig som" items={suitability} />}{strengths.length > 0 && <SummaryBlock title="Nyckelfakta" items={strengths} />}<SummaryBlock title="Att väga in" items={missing.length ? ['Uppgifter saknas om ' + missing.join(', ') + '.'] : ['Faktisk räckvidd varierar med väder, hastighet och körstil.']} /></div></section>;
 }
 
 function DecisionMetricsCard({ car, cars }) {
@@ -1004,7 +964,6 @@ function DecisionMetricsCard({ car, cars }) {
       <div>
         <span className="eyebrow">Beslutsnyckeltal</span>
         <h2>Nyckeltal för ditt bilval.</h2>
-        <p>Nyckeltalen räknas bara på validerade publicerade fält och ska ses som stöd, inte som offert.</p>
       </div>
       <div className="decisionMetricGrid">
         {decisionMetricsFor(car, cars).map((metric) => (
@@ -1030,10 +989,9 @@ function SummaryBlock({ title, items }) {
   );
 }
 
-function DetailInfoCard({ eyebrow, title, items, source, verifiedAt, priceSource, priceVerifiedAt, note }) {
+function DetailInfoCard({ title, items, note }) {
   return (
     <article className="detailInfoCard">
-      <span className="eyebrow">{eyebrow}</span>
       <h2>{title}</h2>
       <dl>
         {items.map(([label, value]) => (
@@ -1044,29 +1002,40 @@ function DetailInfoCard({ eyebrow, title, items, source, verifiedAt, priceSource
         ))}
       </dl>
       {note && <p className="specQualificationNote">{note}</p>}
-      {priceSource && priceVerifiedAt && <p className="sectionSource">Pris verifierat {priceVerifiedAt}. <a href={priceSource} target="_blank" rel="noreferrer">Visa priskälla <ExternalLink size={13} /></a></p>}
-      {(source || verifiedAt) && (
-        <p className="sectionSource">
-          {verifiedAt ? `${priceSource ? 'Övriga uppgifter verifierade' : 'Senast verifierad'} ${verifiedAt}. ` : ''}
-          {source && <a href={source} target="_blank" rel="noreferrer">Visa källa <ExternalLink size={13} /></a>}
-        </p>
-      )}
     </article>
   );
 }
 
 function SourceVerificationCard({ car }) {
-  const imageCredit = imageRights.assets.find(asset => asset.asset_url === car.image);
-  return <section className="vehicleSources" id="bilkallor"><details>
+  const details = useRef(null);
+  const offerEnd = priceOfferEnd(car.priceType, car.priceValidUntil);
+  useEffect(() => {
+    const reveal = () => { if (window.location.hash === '#bilkallor' && details.current) details.current.open = true; };
+    reveal();
+    window.addEventListener('hashchange', reveal);
+    return () => window.removeEventListener('hashchange', reveal);
+  }, [car.id]);
+  const links = new Map();
+  const add = (url, label, date) => {
+    if (!url?.startsWith('https://')) return;
+    const link = links.get(url) || { labels: [], dates: [] };
+    if (!link.labels.includes(label)) link.labels.push(label);
+    if (date && !link.dates.includes(date)) link.dates.push(date);
+    links.set(url, link);
+  };
+  add(car.source, 'Biluppgifter', car.verifiedAt && ['Biluppgifter kontrollerade', car.verifiedAt].join(' '));
+  add(car.priceSource, car.priceSourceName ? `Pris: ${car.priceSourceName}` : 'Pris', car.priceVerifiedAt && `Pris kontrollerat ${car.priceVerifiedAt}`);
+  add(car.practicalSource, 'Bagagevolym: Ford Danmark');
+  for (const source of car.specSources || []) {
+    if (!links.has(source.url)) add(source.url, source.label);
+  }
+  return <section className="vehicleSources" id="bilkallor"><details ref={details}>
     <summary><BadgeCheck size={18} /><span>Källor och uppdateringar</span><Plus size={17} /></summary>
     <div>
-      <a href={car.source} target="_blank" rel="noreferrer">Öppna bilens faktakälla <ExternalLink size={15} /></a>
-      <p>{car.verifiedAt ? 'Biluppgifter verifierade ' + car.verifiedAt + '.' : 'Verifieringsdatum saknas för bilens övriga uppgifter.'}</p>
-      {car.priceSource && <p><a href={car.priceSource} target="_blank" rel="noreferrer">Priskälla: {car.priceSourceName} <ExternalLink size={15} /></a>{' · Pris verifierat '}<time dateTime={car.priceVerifiedAt}>{car.priceVerifiedAt}</time>.</p>}
-      {car.practicalSource && <p><a href={car.practicalSource} target="_blank" rel="noreferrer">Bagagevolym: Ford Danmark <ExternalLink size={15} /></a>. Uppgift om samma europeiska Explorer.</p>}
-      {car.specSources?.map(source => <p key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.label} <ExternalLink size={15} /></a></p>)}
-      <MarketStatusBadges car={car} /><p>Saknade uppgifter markeras öppet. Marknadsnärvaro innebär inte automatiskt att bilen går att beställa.</p>
-      {imageCredit && <p><a href={imageCredit.source_url} target="_blank" rel="noreferrer">{imageCredit.credit}</a> · <a href={imageCredit.license_url} target="_blank" rel="noreferrer">{imageCredit.license_id}</a>. {imageCredit.changes}</p>}
+      {[...links].map(([url, link]) => <p key={url}><a href={url} target="_blank" rel="noreferrer">{link.labels.join(' · ')} <ExternalLink size={15} /></a>{link.dates.length > 0 && ` · ${link.dates.join(' · ')}`}</p>)}
+      {car.price && car.priceType === 'dealer_offer' && <p>Priset avser återförsäljarens erbjudande eller exemplar, inte tillverkarens listpris.</p>}
+      {car.price && car.priceType === MANUFACTURER_FROM_PRICE && <p>{'Tillverkarens fr\u00e5npris. Slutpriset kan bero p\u00e5 utrustning och villkor.'}</p>}
+      {car.price && offerEnd && <p>Erbjudandet g&auml;ller till <time dateTime={offerEnd}>{offerEnd}</time>.</p>}
     </div>
   </details></section>;
 }
@@ -1124,11 +1093,6 @@ function RecommendationText({ cars, report, status, onRunReport, onExportCsv }) 
           <span><Sparkles size={14} /> Högst i rapportens viktning</span>
           <strong>{winner.name}</strong>
           <p>{report.summary}</p>
-          {winner.source_url && (
-            <a href={winner.source_url} target="_blank" rel="noreferrer">
-              Källa <ExternalLink size={13} />
-            </a>
-          )}
         </div>
         <div className="reportInsightGrid">
           <ReportInsightCard title="Varför" text={primaryReason} icon={BadgeCheck} />
@@ -1145,9 +1109,9 @@ function RecommendationText({ cars, report, status, onRunReport, onExportCsv }) 
               <strong>{item.name}</strong>
               <span>{Math.round(item.decision_score)} poäng</span>
               <small>
-                {item.price_sek ? formatSEK(item.price_sek) : 'Pris saknas'} · {item.wltp_range_km ? `${item.wltp_range_km} km WLTP` : 'WLTP saknas'}
+                {item.price_sek ? (cars.some(car => car.canonicalKey === item.variant_key && car.priceType === MANUFACTURER_FROM_PRICE)
+                  ? 'Fr\u00e5n ' + formatSEK(item.price_sek) : formatSEK(item.price_sek)) : 'Pris saknas'} · {item.wltp_range_km ? `${item.wltp_range_km} km WLTP` : 'WLTP saknas'}
               </small>
-              {item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer">Källa</a>}
             </div>
           ))}
         </div>
@@ -1355,16 +1319,17 @@ function TcoNumberInput({ label, value, unit, step, onChange }) {
 
 function TcoResultCard({ car, result, isBest }) {
   if (!result.calculable) {
+    const fromOnly = result.reason === 'manufacturer_from_only';
     return (
       <article className="tcoResultCard isMissing">
         <span>{car.brand}</span>
         <h3>{car.model}</h3>
         <div className="tcoMissingPrice">
           <WalletCards size={22} />
-          <strong>Pris saknas</strong>
-          <p>Ägandekostnaden kan inte beräknas utan ett publicerat svenskt pris.</p>
+          <strong>{fromOnly ? 'Bara fr\u00e5npris' : 'Pris saknas'}</strong>
+          <p>{fromOnly ? 'Ett fr\u00e5npris r\u00e4cker inte f\u00f6r att ber\u00e4kna versionens \u00e4gandekostnad.'
+            : 'Ägandekostnaden kan inte beräknas utan ett publicerat svenskt pris.'}</p>
         </div>
-        {car.source && <a href={car.source} target="_blank" rel="noreferrer">Öppna bilens källa <ExternalLink size={14} /></a>}
       </article>
     );
   }
@@ -1411,7 +1376,7 @@ function ComparisonTable({ cars }) {
   if (!cars.length) return null;
   const valueMetric = (field) => (car) => car[field];
   const rows = [
-    { label: 'Pris', get: (car) => car.price ? priceLabel(car) + ': ' + formatSEK(car.price) : 'Ej angivet', value: valueMetric('price'), best: 'min', comparable: cars.every((car) => car.priceType) && new Set(cars.map((car) => car.priceType)).size === 1 },
+    { label: 'Pris', get: (car) => car.price ? priceLabel(car) + ': ' + formatSEK(car.price) : 'Ej angivet', value: valueMetric('price'), best: 'min', comparable: cars.every((car) => car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE) && new Set(cars.map((car) => car.priceType)).size === 1 },
     { label: 'WLTP-räckvidd', get: (car) => (car.rangeInterval || detailValue(car.rangeVerified, 'km')) + (car.rangeIsTarget ? ' (tillverkarens mål)' : ''), value: car => car.rangeIsTarget || car.rangeInterval ? null : car.rangeVerified, best: 'max' },
     { label: 'Batteri', get: (car) => detailValue(car.batteryVerified, 'kWh') },
     { label: 'DC-laddning', get: (car) => detailValue(car.dcVerified, 'kW'), value: valueMetric('dcVerified'), best: 'max' },
@@ -1424,7 +1389,7 @@ function ComparisonTable({ cars }) {
     { label: 'Räckvidd per 100 000 kr', get: (car) => car.price && car.priceType === 'list_price' && car.rangeVerified ? (car.rangeInterval ? 'Upp till ' : '') + Math.round(car.rangeVerified / (car.price / 100000)) + ' km' : 'Uppgift saknas' }
   ];
   return <div className="comparisonTable" tabIndex={0} role="region" aria-label="Jämförelse av elbilar, rulla i sidled">
-    <table style={{ minWidth: 190 + cars.length * 240 }}><caption>Valda varianter och deras uppgifter</caption>
+    <table style={{ '--comparison-car-count': cars.length }}><caption className="srOnly">Valda varianter och deras uppgifter</caption>
       <thead><tr><th scope="col">Egenskap</th>{cars.map((car) => <th scope="col" key={car.id}>{car.brand} {car.model}</th>)}</tr></thead>
       <tbody>{rows.map((row) => {
         const values = cars.map(row.value || (() => null)).filter((value) => Number.isFinite(value));
@@ -1435,7 +1400,7 @@ function ComparisonTable({ cars }) {
           const tip = highlighted ? (row.best === 'min' ? 'Lägst' : 'Högst') + ' angivet värde bland de valda bilarna med denna uppgift. Saknade uppgifter är inte medräknade.' : undefined;
           return <td key={car.id} className={highlighted ? 'bestCell' : undefined} title={tip}><span>{row.get(car)}{highlighted && <Check size={14} aria-hidden="true" />}</span></td>;
         })}</tr>;
-      })}<tr><th scope="row">Källa</th>{cars.map((car) => <td key={car.id}><a href={car.source} target="_blank" rel="noreferrer">Bilens faktakälla <ExternalLink size={13} /></a>{car.verifiedAt && <small>Verifierad {car.verifiedAt}</small>}</td>)}</tr></tbody>
+      })}<tr><th scope="row">Källor</th>{cars.map((car) => <td key={car.id}><a href={appPath(`/bilar/${car.id}/#bilkallor`)} aria-label={`Källor för ${car.brand} ${car.model}`}>Källor på bilsidan <ArrowRight size={13} /></a></td>)}</tr></tbody>
     </table>
   </div>;
 }

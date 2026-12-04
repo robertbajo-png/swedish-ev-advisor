@@ -89,6 +89,8 @@ class CatalogSourceTests(unittest.TestCase):
     def test_larger_official_document_limit_is_explicit_and_bounded(self):
         self.assertEqual(SourceFetcher().max_bytes, 8 * 1024 * 1024)
         self.assertEqual(SourceFetcher(max_bytes=16 * 1024 * 1024).max_bytes, 16 * 1024 * 1024)
+        self.assertEqual(SourceFetcher(max_bytes=30 * 1024 * 1024, url_policy=lambda _url, _brands: False).max_bytes, 30 * 1024 * 1024)
+        with self.assertRaises(ValueError): SourceFetcher(max_bytes=32 * 1024 * 1024 + 1, url_policy=lambda _url, _brands: False)
         for size in (0, -1, 16 * 1024 * 1024 + 1, 1.5):
             with self.assertRaises(ValueError): SourceFetcher(max_bytes=size)
 

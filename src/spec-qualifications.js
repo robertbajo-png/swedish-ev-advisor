@@ -2,7 +2,16 @@
 export function specQualifications(row) {
   const quote = row.source_quote || '';
   const polestar = row.brand === 'Polestar';
+  const polestar3 = polestar && row.model === '3' && row.variant_name === 'Performance'
+    && row.source_url === 'https://www.polestar.com/se/polestar-3/specifications/'
+    && quote.match(/https:\/\/www\.polestar\.com\/se\/manual\/polestar-3\/2027\/article\/[^ |]+\/ \| Performance \| \d{3} \| (\d{3}) \| (\d{2},\d) \| \d{3} \| (\d{3}) \| (\d{2},\d)(?= \||$)/);
+  const certified = polestar3 && Number(polestar3[1]) === row.wltp_range_km
+    && Number(polestar3[3]) < Number(polestar3[1])
+    && Number(polestar3[4].replace(',', '.')) > Number(polestar3[2].replace(',', '.')) ? polestar3 : null;
   const cla = row.brand === 'Mercedes-Benz' && row.model === 'Cla' && quote.includes('Tillåten släpvagnsvikt (bromsad släpvagn vid 12 %)');
+  const glb = row.brand === 'Mercedes-Benz' && row.model === 'Glb' && row.seats === 5
+    && /^GLB (?:250\+|350 4MATIC) Advanced Edition$/.test(row.variant_name)
+    && row.source_url === 'https://www.mercedes-benz.se/passengercars/models/suv/glb-electric/overview.html';
   const explorer = row.brand === 'Ford' && row.model === 'Explorer' && /^Explorer Premium Edition (RWD 79|AWD 77) kWh MY27\.25$/.test(row.variant_name);
   const born = row.brand === 'Cupra' && row.model === 'Born' && row.variant_name === 'Born VZ' &&
     quote.includes('VZ (240kW/79kWh) | Range (km) 631 - 552');
@@ -21,6 +30,9 @@ export function specQualifications(row) {
   const ev2 = row.brand === 'Kia' && row.model === 'Ev2' && /6NW5ZFZ7Z-(?:TX2(?:_V00)?|LX1)/.test(quote);
   const chrPlus = row.brand === 'Toyota' && row.model === 'C-Hr+' &&
     quote.includes('Active 2WD 18": 607 km') && quote.includes('Executive AWD: 507 km');
+  const idBuzz = row.brand === 'Volkswagen' && row.model === 'Id. Buzz' && row.seats === 5 &&
+    /^(?:Pro|Pro 4MOTION) Sweden Olympic Edition 5-sits MY2027$/.test(row.variant_name) &&
+    row.source_url === 'https://www.volkswagen-transportbilar.se/sv/modeller/id-buzz.html';
   const ev3Preliminary = ev3 && /^EV3 (?:Plus|GT Line) AWD Long Range$/.test(row.variant_name) &&
     quote.includes('(AWD, Preliminär information i väntan på homologering)');
   const rangeIsTarget = ev3Preliminary || polestar && row.model === '4' && row.variant_name === 'Dual motor' &&
@@ -29,8 +41,14 @@ export function specQualifications(row) {
     quote.match(/Förbrukning \(WLTP, versionsgrupp\): ([0-9]+,[0-9]+)–([0-9]+,[0-9]+) kWh\/100 km/);
   const interval = groupInterval || polestar && quote.match(/Energikonsumtion \(WLTP\)² ([0-9]+,[0-9]+)[–-]([0-9]+,[0-9]+) kWh\/100 km/);
   return {
-    imageNotice: chrPlus && row.image_url === '/media/vehicles/toyota-c-hr-press-39c5e82ee449.jpg'
+    imageNotice: glb && row.image_url === '/media/vehicles/mercedes-benz-glb-press-01ba09303394.jpg'
+      ? 'Pressbild av eldrivna GLB. Utrustningen kan skilja mellan versioner.'
+      : certified && row.image_url === '/media/vehicles/polestar-3-press-450c917205da.jpg'
+      ? 'Pressbild av Polestar 3 med 800 V. Utrustningen kan skilja fr\u00e5n den svenska versionen.'
+      : chrPlus && row.image_url === '/media/vehicles/toyota-c-hr-press-39c5e82ee449.jpg'
       ? 'Modellbild: Toyota C-HR+ i brittiskt Design-utförande. Färg, hjul och utrustning kan skilja från den svenska versionen.'
+      : idBuzz && row.image_url === '/media/vehicles/volkswagen-id-buzz-00832a4a6a37.jpg'
+      ? 'Modellbild: Volkswagen ID. Buzz Pro med kort hjulbas, inte Sweden Olympic Edition. Utrustningen kan skilja sig.'
       : ev2 && row.image_url === '/media/vehicles/kia-ev2-press-42a663c6e0ce.jpg'
       ? 'Modellbild: Kia EV2 GT Line. Färg, hjul och utrustning kan skilja från den valda versionen.'
       : ev3 && row.image_url === '/media/vehicles/kia-ev3-press-b0de32637809.jpg'
@@ -44,10 +62,14 @@ export function specQualifications(row) {
             : ev9 && row.image_url === '/media/vehicles/kia-ev9-press-731db0e8f686.jpg'
               ? 'Modellbild: Kia EV9. Färg och utrustning kan skilja från den valda versionen.' : null,
     rangeIsTarget,
-    rangeInterval: born ? '552–631 km' : null,
-    rangeNote: ev3Preliminary ? '572 km är en preliminär tillverkaruppgift i väntan på homologering enligt Kias svenska faktablad, inte slutlig certifierad räckvidd. Den används inte för att bekräfta ett hårt räckviddskrav.'
+    rangeMinimum: certified ? Number(certified[3]) : null,
+    rangeInterval: certified ? certified[3] + '\u2013' + certified[1] + ' km' : born ? '552–631 km' : null,
+    rangeNote: certified ? 'Certifierat intervall f\u00f6r blandad WLTP, modell\u00e5r 2027. Hjul och utrustning p\u00e5verkar var i intervallet bilen hamnar.'
+      : glb ? 'Blandad WLTP f\u00f6r den svenska grundversionen med fem s\u00e4ten. Hjul och tillval kan p\u00e5verka r\u00e4ckvidden.'
+      : ev3Preliminary ? '572 km är en preliminär tillverkaruppgift i väntan på homologering enligt Kias svenska faktablad, inte slutlig certifierad räckvidd. Den används inte för att bekräfta ett hårt räckviddskrav.'
       : rangeIsTarget ? 'Tillverkarens räckviddsmål enligt WLTP, inte ett slutligt certifierat värde.'
       : chrPlus ? 'Slutlig blandad WLTP med standardhjul: Active FWD 18 tum upp till 607 km, Active AWD 18 tum 548 km och Executive AWD 20 tum 507 km. Tillvalshjul och utrustning påverkar räckvidden.'
+      : idBuzz ? 'Blandad WLTP för den svenska grundkonfigurationen med kort hjulbas och fem sittplatser. Hjul och tillval kan påverka räckvidden.'
       : ev2 ? 'WLTP upp till: Standard Range 317 km och Long Range 453 km med standardhjulen 16 tum. GT Line Long Range har 19-tumshjul och anges till 413 km, inte modellens högsta 453 km. Uppgifterna gäller de femsitsiga versionerna.'
       : ev9 ? 'WLTP upp till: 443 km för RWD 76,1 kWh och 512 km för AWD 99,8 kWh med 19-tumshjul. GT Line med 21-tumshjul anges till 505 km för både sex och sju sittplatser. Hjul och utrustning påverkar räckvidden.'
       : ev6Gt ? 'Upp till 450 km blandad WLTP för EV6 GT med 84 kWh och 21-tumshjul. 550 km i den tyska tabellen gäller stadskörning. Däck, utrustning och körförhållanden påverkar räckvidden.'
@@ -56,9 +78,12 @@ export function specQualifications(row) {
       : ev5Gt ? 'Upp till 476 km enligt Kias svenska GT-sida för 306 hk. Den tyska GT-tabellen anger samma blandade WLTP-värde; 615 km där avser stadskörning, inte blandad körning.'
       : ev4Gt ? 'Upp till 505 km enligt Kias svenska GT-sida. I den tyska GT-tabellen gäller 505 km med 20-tums Pirelli och 473 km med 20-tums Michelin. Däck och utrustning påverkar räckvidden.'
       : born ? 'CUPRA:s internationella VZ-tabell anger 552–631 km WLTP för modellår 2027. Hjul och utrustning påverkar värdet; 631 km är intervallets övre gräns, inte räckvidden för varje svensk konfiguration.' : null,
-    consumptionInterval: i4 ? '14,9–17,1 kWh/100 km' : interval ? `${interval[1]}–${interval[2]} kWh/100 km` : null,
-    consumptionNote: chrPlus ? '77 kWh är bruttobatterikapacitet. Svenskt grundutförande: Active FWD 13,4, Active AWD 14,4 och Executive AWD 15,5 kWh/100 km. Active har 11 kW AC ombord, Executive 22 kW; samtliga anges till 150 kW DC.'
-      : i4 ? 'BMW:s WLTP-intervall för eDrive40, typ 61HD, inte ett individuellt förbrukningsvärde för lagerbilen. Kostnadskalkylen använder 14,9 kWh/100 km; hjul och utrustning påverkar förbrukningen. Räckvidden 588 km kommer från just lagerbil FW37556. Batteri och laddning gäller samma tekniska typ; lagerbilens produktionsår är 2026.'
+    consumptionInterval: certified ? certified[2] + '\u2013' + certified[4] + ' kWh/100 km' : i4 ? '14,9–17,1 kWh/100 km' : interval ? `${interval[1]}–${interval[2]} kWh/100 km` : null,
+    consumptionNote: certified ? 'Certifierat WLTP-intervall. Kalkylen anv\u00e4nder det l\u00e4gre f\u00f6rbrukningsv\u00e4rdet. 350 kW DC g\u00e4ller vid 800 V, och Polestar anger upp till 120 kW vid 400 V. 106 kWh \u00e4r angiven batterikapacitet, inte ett nettov\u00e4rde.'
+      : glb ? '85 kWh anv\u00e4ndbar batterikapacitet. 11 kW AC avser standardladdaren och 320 kW DC \u00e4r bilens maximala laddeffekt.'
+      : chrPlus ? '77 kWh är bruttobatterikapacitet. Svenskt grundutförande: Active FWD 13,4, Active AWD 14,4 och Executive AWD 15,5 kWh/100 km. Active har 11 kW AC ombord, Executive 22 kW; samtliga anges till 150 kW DC.'
+      : idBuzz ? 'Batteriet anges till 79 kWh netto. Volkswagen Transportbilar anger upp till 185 kW DC för det batteriet. AC-effekten 11 kW avser bilens ombordladdare.'
+      : i4 ? 'Förbrukningen är BMW:s WLTP-intervall för versionen. Kostnadskalkylen använder intervallets lägsta värde, 14,9 kWh/100 km. Räckvidden 588 km gäller det exemplar BMW redovisar, tillverkat 2026. Hjul och utrustning kan påverka värdena.'
       : ev2 ? 'Svenska produktfakta från 29 september 2026: Standard Range 15,1 och Long Range 14,9 kWh/100 km med 16-tumshjul; GT Line Long Range 16,3 med 19 tum. Ombordladdaren är 10,5 kW och maximal DC-effekt 150 kW. Den äldre broschyrens preliminära värden används inte.'
       : ev9 ? 'Svenska produktfakta från 20 augusti 2026: RWD 18,7 och AWD 22,2 kWh/100 km med 19-tumshjul; GT Line 22,8 med 21 tum. Ombordladdaren är 10,5 kW och maximal DC-effekt 210 kW. 250 kW i laddtidsvillkoret avser stationen, inte bilen.'
       : ev6Gt ? 'Blandad WLTP-förbrukning 20,9 kWh/100 km enligt Kia Sverige. Ombordladdaren är 10,5 kW och maximal DC-effekt 258 kW, styrkt av Kias tyska tabell för samma 84 kWh-GT. 650 hk gäller med Launch Control; normal maxeffekt är 609 hk.'
@@ -76,8 +101,11 @@ export function specQualifications(row) {
         : cla ? 'Tillverkarens svenska modelltabell. Hjul och tillval kan påverka WLTP-värden och laddprestanda.'
         : explorer ? 'Svensk Premium Edition MY27.25. Hjul och utrustning påverkar WLTP-värden. Laddning och dragvikt gäller det aktuella modellåret, inte äldre Explorer.'
         : born ? 'Förbrukningen 14,2 kWh/100 km gäller grundversionen i den svenska bränsledeklarationen, oktober 2026. Batteriet är 79 kWh netto (84 kWh brutto). DC 183 kW gäller den aktuella internationella 79 kWh-tabellen; AC är 11 kW ombord, inte kabelns märkning.' : null,
-    practicalNote: chrPlus ? '416 liter bak med baksätet uppfällt och fem sittplatser. Bromsad dragvikt är 750 kg för FWD och 1 500 kg för AWD, med rätt dragutrustning. Dragkrok ingår inte automatiskt; kontrollera bilens utrustning och registreringsbevis.'
-      : i4 ? 'BMW anger 1 600 kg bromsad släpvagn vid 12 % lutning för typ 61HD. Lagerbilen har utrustningskod 3AC för utfällbar dragkrok; kontrollera registreringsbeviset. 75 kg kultryck är inte dragvikt. Bagagevolymen 470 liter gäller med baksätet uppfällt. Pressbilden visar samma i4 eDrive40-modell, inte nödvändigtvis lagerbilens färg och hjul.'
+    practicalNote: certified ? '484 liter bak upp till ryggst\u00f6den med s\u00e4tena uppf\u00e4llda, inklusive utrymmet under golvet. Det fr\u00e4mre bagaget ing\u00e5r inte. Dragvikten avser bromsat sl\u00e4p.'
+      : glb ? '540 liter bak med fem s\u00e4ten i bruk, utan det fr\u00e4mre bagaget. Dragvikten avser bromsat sl\u00e4p med r\u00e4tt dragutrustning. Kontrollera bilens registreringsbevis.'
+      : chrPlus ? '416 liter bak med baksätet uppfällt och fem sittplatser. Bromsad dragvikt är 750 kg för FWD och 1 500 kg för AWD, med rätt dragutrustning. Dragkrok ingår inte automatiskt; kontrollera bilens utrustning och registreringsbevis.'
+      : idBuzz ? 'Bagagevolymen gäller med fem säten i bruk. Dragvikten är tillverkarens svenska uppgift för bromsat släp vid 12 % lutning med rätt dragutrustning. Kontrollera registreringsbeviset för bilen du överväger.'
+      : i4 ? 'BMW anger 1 600 kg bromsad dragvikt vid 12 % lutning. Exemplet har utfällbar dragkrok. Kontrollera registreringsbeviset för den bil du överväger. Bagagevolymen gäller med baksätet uppfällt.'
       : ev2 ? 'Fem sittplatser i bruk: 362 liter bak. 403 liter avser den separata fyrasitsversionens skjutbara baksäte, inte dessa bilar; 1 201 liter kräver fällt baksäte. Frunkens 15 liter ingår inte och basversionen har ingen frunk. Bromsad dragvikt är 750 kg med rätt utrustning; kontrollera registreringsbeviset.'
       : ev9 ? '333 liter bak med samtliga sittplatser i bruk. Sexsitsversionen styrks separat av Kias tyska VDA-tabell inklusive utrymmet under lastgolvet; 828 liter kräver fälld tredje rad. Frunken ingår inte. Bromsad dragvikt är 900 kg för RWD och 2 500 kg för AWD med rätt utrustning; kontrollera registreringsbeviset.'
       : ev6Gt ? 'GT: 480 liter bak med baksätet uppfällt, inklusive utrymmet under lastgolvet enligt den tyska VDA-tabellen. Frunkens 20 liter ingår inte. Bromsad dragvikt är 1 800 kg med rätt utrustning; kontrollera registreringsbeviset.'
@@ -94,6 +122,8 @@ export function specQualifications(row) {
     specSources: chrPlus ? [
       { label: 'Toyota Sverige: slutlig räckvidd per version och standardhjul', url: 'https://www.toyota.se/bilar/toyota-c-hr-plus' },
       { label: 'Toyota Sverige: utrustning, pris och tekniska motorkolumner', url: 'https://pdf.toyotasverigebroschyr.com/price-list/nya-toyota-c-hr' },
+    ] : idBuzz ? [
+      { label: 'Volkswagen Transportbilar: tekniska data för kort ID. Buzz', url: 'https://www.volkswagen-transportbilar.se/sv/modeller/id-buzz/tekniska-data.html' },
     ] : ev2 ? [
       { label: 'Kia Sverige: slutliga EV2-produktfakta, september 2026', url: 'https://www.kia.com/content/dam/kwcms/kme/se/sv/assets/contents/utility/specifications/ev2/kia-sweden-ev2-specification.pdf#page=3' },
       { label: 'Kia Sverige: exakt motor och femsitsutförande', url: 'https://www.kia.com/se/nya-bilar/ev2/specifikationer/' },
@@ -136,7 +166,7 @@ export function specQualifications(row) {
         { label: 'Kia Tyskland: nominell DC-effekt för GT', url: 'https://www.kia.com/content/dam/kwcms/kme/de/de/assets/contents/utility/Preisliste/Kia-Germany-EV3-GT-Preisliste.pdf#page=12' },
       ] : []),
     ] : i4 ? [
-      { label: 'Lagerbil FW37556: pris, räckvidd och utrustning', url: 'https://hitta.bmw.se/r/G26E-i4/i4-eDrive40-WBY61HD030FW37556' },
+      { label: 'BMW: pris, räckvidd och utrustning för exemplaret', url: 'https://hitta.bmw.se/r/G26E-i4/i4-eDrive40-WBY61HD030FW37556' },
       { label: 'BMW Sverige: teknisk typ 61HD (eDrive40)', url: 'https://www.bmw.se/sv/alla-modeller/i-series/i4/bmw-i4-gran-coupe-technical-data.html' },
     ] : born ? [
       { label: 'Räckvidd och DC: CUPRA:s internationella VZ-tabell', url: 'https://www.seat-cupra-mediacenter.com/content/dam/seat-media-center/models-all-brands/cupra-models/cupra-born/technical-data/New_CUPRA_Born_Technical_Data_26.pdf' },

@@ -81,6 +81,21 @@ class LicensedImageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 image_url(url)
 
+    def test_variant_photo_cannot_be_reused_on_wrong_edition_or_with_wrong_credit(self):
+        registry, _, _ = self.run_prepare()
+        evidence = registry['assets'][0]
+        evidence['variant_names'] = ['RWD Sport', 'AWD Sport']
+        asset = {'model_key': evidence['model_key'], 'asset_url': evidence['asset_url'],
+                 'variant_names': ['RWD Sport'], 'image_source_urls': [evidence['source_url']]}
+        folder = self.root / 'public/media/vehicles'
+        folder.mkdir(parents=True)
+        (folder / self.name).write_bytes(self.content)
+        self.assertTrue(build_report([asset], registry, date(2026, 10, 27), self.root)['all_documented'])
+        for changed in ({'variant_names': ['Base']}, {'image_source_urls': ['https://example.invalid/not-the-photo']},
+                        {'image_source_urls': []}):
+            check = build_report([{**asset, **changed}], registry, date(2026, 10, 27), self.root)['checks'][0]
+            self.assertIn('missing_or_incorrect_variant_image_scope', check['errors'])
+
 
 if __name__ == '__main__':
     unittest.main()

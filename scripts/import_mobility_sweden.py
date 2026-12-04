@@ -164,9 +164,23 @@ def is_ambiguous(model_raw: str) -> bool:
     return "/" in model_raw or "ÖVRIGA" in model_raw or "OVRIGA" in normalize(model_raw).upper()
 
 
+def requires_model_mapping(brand: str, model_raw: str, report_month: date) -> bool:
+    # The Swedish MG4 EV Urban launch in May 2026 makes the undifferentiated legacy name unsafe.
+    return is_ambiguous(model_raw) or (
+        brand == "mg" and normalize(model_raw) == "mg4 electric" and report_month >= date(2026, 5, 1)
+    )
+
+
 def parse_elbil_ranking(xlsx_path: Path, source_url: str) -> tuple[list[MarketModel], list[MonthlyStat]]:
-    workbook = load_workbook(xlsx_path, read_only=True, data_only=True)
-    worksheet = workbook["Elbil ranking"]
+    with xlsx_path.open("rb") as stream:
+        workbook = load_workbook(stream, read_only=True, data_only=True)
+        try:
+            return parse_ranking_sheet(workbook["Elbil ranking"], source_url)
+        finally:
+            workbook.close()
+
+
+def parse_ranking_sheet(worksheet, source_url: str) -> tuple[list[MarketModel], list[MonthlyStat]]:
     report_month = parse_month_from_workbook_title(worksheet.cell(row=2, column=8).value)
     month_iso = report_month.isoformat()
     market_models: list[MarketModel] = []
@@ -184,7 +198,7 @@ def parse_elbil_ranking(xlsx_path: Path, source_url: str) -> tuple[list[MarketMo
         brand_raw, model_raw = split_brand_model(str(full_name))
         normalized_brand = normalize(canonical_brand(brand_raw))
         normalized_model = normalize(model_raw)
-        needs_mapping = is_ambiguous(model_raw)
+        needs_mapping = requires_model_mapping(normalized_brand, model_raw, report_month)
         model_group = str(full_name).strip().upper() if needs_mapping else None
         key = f"{normalized_brand}:{normalized_model}:EL"
 
