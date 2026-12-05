@@ -137,3 +137,41 @@ test('catalog completeness and AWD labels', async () => {
   assert.equal(catalogCompleteness({ ...full, priceValidUntil: '2026-11-30' }, '2026-12-05'), 5);
   assert.deepEqual(['AWD', 'Fyrhjulsdrift', 'RWD', 'FWD', null].map(isAwdDrivetrain), [true, true, false, false, false]);
 });
+
+test('body type is a checked requirement and older links without it still load', async () => {
+  const { advisorCatalogRequirements } = await import('../src/advisor-presentation.js');
+  const r = ruleRequirements({ prompt: 'Vi vill ha en SUV eller kombi, inte en sedan' });
+  assert.deepEqual(r.body_types.sort(), ['Kombi', 'SUV']);
+  const row = { brand: 'Test', model: 'X', variant_name: 'A', price_sek: 400000, price_type: 'list_price', wltp_range_km: 500,
+    source_url: 'https://example.test/x', source_hash: 'h', validation_status: 'published' };
+  const result = matchAdvisorVariants([{ ...row, body_type: 'SUV' }, { ...row, model: 'Y', body_type: 'Sedan' }, { ...row, model: 'Z', body_type: null }], r, { asOf: '2026-12-05' });
+  assert.deepEqual(result.shortlist.map(item => item.model), ['X']);
+  assert.equal(result.excluded_unknown_count, 1);
+  const { body_types, ...old } = ruleRequirements({ prompt: 'Högst 500 000 kr' });
+  assert.deepEqual(advisorCatalogRequirements('krav=' + encodeURIComponent(JSON.stringify(old))).body_types, []);
+});
+
+test('trade-offs compare the suggestions with each other in verified figures', async () => {
+  const { relativeTradeoffs } = await import('../src/advisor-matching.js');
+  const r = ruleRequirements({ prompt: 'Familj, budget 600 000 kr' });
+  const base = { price_type: 'list_price', source_url: 'https://example.test', source_hash: 'h', validation_status: 'published' };
+  const a = { ...base, brand: 'A', model: 'One', price_sek: 450000, wltp_range_km: 400, boot_liters: 400 };
+  const b = { ...base, brand: 'B', model: 'Two', price_sek: 500000, wltp_range_km: 550, boot_liters: 520 };
+  const plain = lines => lines.map(line => line.replace(/[\u00a0\u202f]/g, ' '));
+  assert.deepEqual(plain(relativeTradeoffs(a, [b], r, '2026-12-05')), ['150 km kortare WLTP-räckvidd än B Two.', '120 liter mindre bagage än B Two.']);
+  assert.deepEqual(plain(relativeTradeoffs(b, [a], r, '2026-12-05')), ['50 000 kr dyrare i listpris än A One.']);
+  assert.deepEqual(relativeTradeoffs(b, [{ ...a, price_type: 'campaign_price' }], r, '2026-12-05'), [], 'campaign and list prices are not compared');
+});
+
+test('a named model that is not suggested gets the requirement that stops it', async () => {
+  const { namedModelExplanations } = await import('../src/advisor-presentation.js');
+  const variant = (model, extra) => ({ brand: 'Kia', model, canonicalModel: 'EV9', drivetrain: 'AWD', body: 'SUV', price: 900000, towingVerified: 2500, rangeVerified: 500,
+    publicVariant: { brand: 'Kia', model, variant_name: model, price_sek: 900000, price_type: 'list_price', wltp_range_km: 500, tow_kg: 2500, drivetrain: 'AWD',
+      source_url: 'https://example.test', source_hash: 'h', validation_status: 'published', ...extra } });
+  const cars = [variant('EV9 AWD', {})];
+  const r = ruleRequirements({ prompt: 'Varför inte Kia EV9? Högst 600 000 kr' });
+  const [item] = namedModelExplanations(cars, r, 'Varför inte Kia EV9? Högst 600 000 kr', [], '2026-12-05');
+  assert.equal(item.text.replace(/[\u00a0\u202f]/g, ' '), 'Kia EV9 är inte med. Den kostar 900 000 kr, över din budget på 600 000 kr.');
+  assert.deepEqual(namedModelExplanations(cars, r, 'Något helt annat', [], '2026-12-05'), []);
+  assert.deepEqual(namedModelExplanations(cars, r, 'Kia EV9', ['Kia|EV9'], '2026-12-05'), [], 'shown models are not explained');
+});
