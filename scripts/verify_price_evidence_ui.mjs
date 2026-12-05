@@ -45,9 +45,10 @@ try {
     assert.deepEqual(await card.locator('.vehicleSourceLine time').allTextContents(),['2026-07-01','2026-10-27']);
     await card.getByRole('link',{name:/Visa detaljer/}).click();
     await page.locator('.vehicleDetailHero h1').waitFor();
-    const drivetrain=page.locator('.detailInfoCard').filter({has:page.getByRole('heading',{name:'Grunden i bilen'})});
-    assert.match(await drivetrain.innerText(),/Pris kontrollerat\s+2026-10-27/);
-    assert.match(await drivetrain.innerText(),/Kontrollerat\s+2026-07-01/);
+    const drivetrain=page.locator('.detailInfoCard').filter({has:page.getByRole('heading',{name:'Pris och grunddata'})});
+    assert.match(await drivetrain.innerText(),/Pris kontrollerat 27 oktober 2026\./);
+    assert.match(await drivetrain.innerText(),/Uppgifterna kontrollerade 1 juli 2026\./);
+    assert.equal(await drivetrain.locator('time[datetime="2026-10-27"]').count(),1);
     const sourceLink=page.getByRole('link',{name:'Källor för modellen'});
     const target=new URL(await sourceLink.getAttribute('href'),base).searchParams.get('post');
     await sourceLink.click();

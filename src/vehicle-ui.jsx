@@ -97,7 +97,7 @@ export function VehicleCatalog({ advisorLink, cars, ranked, filters, setFilters,
         <div className="catalogToolbar">
           <div className="catalogResultCount" role="status"><strong>{view === 'grid' ? modelGroups.length : ranked.length}</strong> {view === 'grid' ? modelGroups.length === 1 ? 'modell' : 'modeller' : ranked.length === 1 ? 'variant' : 'varianter'}{view === 'grid' && <span> · {ranked.length} varianter</span>}</div>
           <button ref={filterTrigger} type="button" className="catalogFilterTrigger" onClick={() => setDrawerOpen(true)}><SlidersHorizontal size={16} /> Filter</button>
-          <label className="catalogSort"><span>Sortera</span><select aria-label="Sortera bilar" value={filters.sort} onChange={(event) => setFilters({ ...filters, sort: event.target.value })}><option value="name">Märke och modell</option><option value="price">Lägst pris</option><option value="range">Längst räckvidd</option><option value="efficiency">Lägst förbrukning</option></select></label>
+          <label className="catalogSort"><span>Sortera</span><select aria-label="Sortera bilar" value={filters.sort} onChange={(event) => setFilters({ ...filters, sort: event.target.value })}><option value="complete">Fullständiga uppgifter först</option><option value="name">Märke och modell</option><option value="price">Lägst pris</option><option value="range">Längst räckvidd</option><option value="efficiency">Lägst förbrukning</option></select></label>
           <div className="catalogViewToggle" role="group" aria-label="Visningsläge"><button type="button" aria-pressed={view === 'grid'} title="Kortvy" aria-label="Kortvy" onClick={() => setView('grid')}><LayoutGrid size={17} /></button><button type="button" aria-pressed={view === 'table'} title="Tabellvy" aria-label="Tabellvy" onClick={() => setView('table')}><List size={18} /></button></div>
         </div>
         <label className="catalogSearch"><Search size={18} /><input aria-label="Sök bilmodell" type="search" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="Sök på märke, modell eller variant" /></label>
@@ -119,6 +119,37 @@ export function ComparisonSelection({ cars, allCars, onCompare, renderImage, nav
         <p>{car.price ? vehicleMoney(car.price) : 'Pris ej angivet'}</p><small className="comparisonPriceType">{car.price ? vehiclePriceLabel(car) : ''}</small>
       </div>
     </article>)}
-    {cars.length < 3 && <div className="comparisonAdd"><Plus size={26} /><strong>{cars.length ? 'Lägg till ett alternativ' : 'Välj en bil att jämföra'}</strong><label htmlFor="comparison-add-car">Lägg till en bil</label><select id="comparison-add-car" value="" onChange={(event) => event.target.value && onCompare(event.target.value)}><option value="">Välj modell och variant</option>{allCars.filter((car) => !cars.some((item) => item.id === car.id)).map((car) => <option key={car.id} value={car.id}>{car.brand} {car.model}</option>)}</select><a className="homeTextLink" href={appPath('/bilar')} onClick={(event) => { if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); navigate('/bilar'); } }}>Utforska alla elbilar <ArrowRight size={16} /></a></div>}
+    {cars.length < 3 && <ComparisonPicker cars={cars} allCars={allCars} onCompare={onCompare} navigate={navigate} appPath={appPath} />}
   </div>;
+}
+
+// Choose make, then model, then version, instead of one long list of every version.
+function ComparisonPicker({ cars, allCars, onCompare, navigate, appPath }) {
+  const [brand, setBrand] = useState('');
+  const [model, setModel] = useState('');
+  const available = allCars.filter((car) => !cars.some((item) => item.id === car.id));
+  const brands = [...new Set(available.map((car) => car.brand))].sort((a, b) => a.localeCompare(b, 'sv-SE'));
+  const modelName = (car) => vehicleIdentity(car).model;
+  const models = [...new Set(available.filter((car) => car.brand === brand).map(modelName))].sort((a, b) => a.localeCompare(b, 'sv-SE'));
+  const versions = available.filter((car) => (!brand || car.brand === brand) && (!model || modelName(car) === model));
+  const groups = groupCatalogVariants(versions);
+  const chooseBrand = (value) => {
+    setBrand(value);
+    const only = [...new Set(available.filter((car) => car.brand === value).map(modelName))];
+    setModel(only.length === 1 ? only[0] : '');
+  };
+  const chooseVersion = (id) => {
+    if (!id) return;
+    onCompare(id);
+    setBrand('');
+    setModel('');
+  };
+  return <div className="comparisonAdd comparisonPicker"><Plus size={26} /><strong>{cars.length ? 'Lägg till ett alternativ' : 'Välj en bil att jämföra'}</strong>
+    <label htmlFor="comparison-brand">Märke</label>
+    <select id="comparison-brand" value={brand} onChange={(event) => chooseBrand(event.target.value)}><option value="">Välj märke</option>{brands.map((item) => <option key={item}>{item}</option>)}</select>
+    <label htmlFor="comparison-model">Modell</label>
+    <select id="comparison-model" value={model} disabled={!brand} onChange={(event) => setModel(event.target.value)}><option value="">{brand ? 'Välj modell' : 'Välj märke först'}</option>{models.map((item) => <option key={item}>{item}</option>)}</select>
+    <label htmlFor="comparison-add-car">Version</label>
+    <select id="comparison-add-car" value="" onChange={(event) => chooseVersion(event.target.value)}><option value="">{`Välj version (${versions.length})`}</option>{groups.map((group) => <optgroup key={group.key} label={`${group.variants[0].brand} ${modelName(group.variants[0])}`}>{group.variants.map((car) => <option key={car.id} value={car.id}>{vehicleIdentity(car).variant || car.model}{car.price && !expiredPrice(car) ? ` · ${vehicleMoney(car.price)}` : ''}</option>)}</optgroup>)}</select>
+    <a className="homeTextLink" href={appPath('/bilar')} onClick={(event) => { if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); navigate('/bilar'); } }}>Utforska alla elbilar <ArrowRight size={16} /></a></div>;
 }

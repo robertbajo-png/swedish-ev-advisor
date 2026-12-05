@@ -105,3 +105,35 @@ test('old advisor links redirect permanently without losing selected vehicle ver
   assert.equal(result.status, 301);
   assert.equal(result.headers.get('Location'), '/?bil=kia-ev2&bil=toyota-chr');
 });
+
+test('needs the question mentions but no checked requirement covers are listed, not silently ignored', async () => {
+  const { uncoveredNeeds } = await import('../src/advisor-presentation.js');
+  const prompt = 'Familj med två barn och hund, budget 500 000 kr, husvagn 1500 kg, Stockholm–Åre på vintern';
+  assert.deepEqual(uncoveredNeeds(prompt, ruleRequirements({ prompt })).map(need => need.key), ['boot', 'awd', 'range']);
+  assert.deepEqual(uncoveredNeeds(prompt, { min_boot_liters: 450, awd_required: true, min_wltp_range_km: 500 }), []);
+  assert.deepEqual(uncoveredNeeds('Arenan i Malmö', {}), [], 'short place names must stand alone');
+  assert.deepEqual(uncoveredNeeds('', {}), []);
+});
+
+test('boot and AWD set by the user override the interpretation, and shared links round-trip', async () => {
+  const { advisorFromSearch, advisorSharePath } = await import('../src/advisor-presentation.js');
+  const prompt = 'Vi behöver fyrhjulsdrift och 300 liter';
+  const edited = ruleRequirements({ prompt, boot: 500, awd: null, explicit_controls: { boot: true, awd: true } });
+  assert.equal(edited.min_boot_liters, 500);
+  assert.equal(edited.awd_required, false);
+  assert.equal(ruleRequirements({ prompt }).awd_required, true);
+  const advisor = { prompt: 'Familj & hund?', need: 'familj', budget: 500000, boot: null, awd: true };
+  const restored = advisorFromSearch(new URL(advisorSharePath(advisor), 'https://example.test').search);
+  assert.deepEqual(restored, advisor);
+  assert.equal(advisorFromSearch('?budget=abc'), null);
+  assert.equal(advisorFromSearch('?bil=kia-ev3-fwd'), null);
+});
+
+test('catalog completeness and AWD labels', async () => {
+  const { catalogCompleteness } = await import('../src/vehicle-catalog.js');
+  const { isAwdDrivetrain } = await import('../src/advisor-matching.js');
+  const full = { price: 400000, rangeVerified: 500, dcVerified: 150, towingVerified: 0, cargoVerified: 450, seatsVerified: 5 };
+  assert.equal(catalogCompleteness(full, '2026-12-05'), 6);
+  assert.equal(catalogCompleteness({ ...full, priceValidUntil: '2026-11-30' }, '2026-12-05'), 5);
+  assert.deepEqual(['AWD', 'Fyrhjulsdrift', 'RWD', 'FWD', null].map(isAwdDrivetrain), [true, true, false, false, false]);
+});

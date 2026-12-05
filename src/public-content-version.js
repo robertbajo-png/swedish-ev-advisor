@@ -1,1 +1,1 @@
-export const PUBLIC_CONTENT_VERSION = '2026-12-combination-d-v3';
+export const PUBLIC_CONTENT_VERSION = '2026-12-funktion-v1';

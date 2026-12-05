@@ -41,10 +41,11 @@ import { NewsPage, NewsArticlePage, NewsPreview, newsJsonLd, useNews } from './n
 import { publicArticles } from './news-presentation.js';
 import { preferredScrollBehavior, revealFocusAboveCompareBar } from './ui-navigation.js';
 import { advisorEndpoints } from './api-endpoints.js';
-import { advisorVariantMatches, ruleAdvice } from './advisor-matching.js';
+import { advisorVariantMatches, isAwdDrivetrain, ruleAdvice } from './advisor-matching.js';
 import { HomePage, RequirementChart } from './home.jsx';
 import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
+import { catalogCompleteness } from './vehicle-catalog.js';
 import './vehicles.css';
 import { InfoPage } from './info-pages.jsx';
 import licensedModelImages from './model-images.json';
@@ -58,7 +59,7 @@ import imageVariants from './image-variants.json';
 import imagePresentation from './image-presentation.json';
 import './biljournal.css';
 import './kombination-d.css';
-import { advisorCatalogRequirements, advisorControls, expiredPrice, towText } from './advisor-presentation.js';
+import { advisorCatalogRequirements, advisorControls, advisorFromSearch, advisorSharePath, expiredPrice, towText } from './advisor-presentation.js';
 import { featuredCarsForHome } from './home-featured-photos.js';
 import { catalogFactAnswer } from './catalog-fact-answer.js';
 import { normalizeNameToken, normalizeVehicleNameKey, stripLeadingBrand, displayModelName, displayVariantName, slug, vehicleSlug } from './vehicle-names.js';
@@ -167,7 +168,7 @@ function transformPublicVariant(row) {
     towingVerified,
     drivetrain: row.drivetrain || 'Ej verifierad',
     familyScore: cargoVerified ? Math.min(98, 55 + cargoVerified / 12) : 68,
-    winterScore: row.drivetrain?.toLowerCase().includes('fyr') ? 92 : 76,
+    winterScore: isAwdDrivetrain(row.drivetrain) ? 92 : 76,
     commuteScore: rangeVerified ? Math.min(98, 55 + rangeVerified / 12) : 70,
     source: row.source_url || '#quality',
     sourceHash: row.source_hash,
@@ -229,6 +230,8 @@ async function requestAdvisor(advisor) {
     need: advisor.need,
     tow: advisor.tow,
     seats: advisor.seats,
+    boot: advisor.boot,
+    awd: advisor.awd,
     explicit_controls: advisorControls(advisor),
   };
   const endpoints = advisorEndpoints('/api/advisor', {
@@ -368,7 +371,7 @@ function scoreCar(car, advisor) {
 
 // The final slider position is a distinct, unbounded option, not a price.
 const noPriceCapSliderValue = 1210000;
-const defaultFilters = { body: 'Alla', brand: 'Alla', query: '', maxPrice: null, minRange: 0, towRequired: false, priceKnown: false, sort: 'name' };
+const defaultFilters = { body: 'Alla', brand: 'Alla', query: '', maxPrice: null, minRange: 0, minTow: 0, minSeats: 0, awdOnly: false, priceKnown: false, sort: 'complete' };
 const MAX_COMPARE = 3;
 const BASE_URL = (import.meta.env.VITE_SITE_URL || 'https://elbilsagenten.se').replace(/\/$/, '');
 const APP_BASE_PATH = (import.meta.env.VITE_APP_BASE_PATH || '').replace(/\/$/, '');
@@ -405,7 +408,7 @@ const segments = [
     slug: 'vinter',
     title: 'Elbilar för vinter och längre resor',
     description: 'Elbilar som passar nordiskt väder, hög räckvidd och trygg vinterkörning.',
-    predicate: (car) => car.winterScore >= 84 || car.drivetrain === 'Fyrhjulsdrift',
+    predicate: (car) => car.winterScore >= 84 || isAwdDrivetrain(car.drivetrain),
     advisorPatch: { need: 'vinter', prompt: 'Jag vill ha en elbil för vintervägar, fjällresor och bra räckvidd.' }
   },
   {
@@ -635,6 +638,14 @@ export function App({ initialData } = {}) {
       });
   }, []);
 
+  const sharedAdvisorRun = useRef(false);
+  useEffect(() => {
+    if (sharedAdvisorRun.current || route.type !== 'home' || dataStatus !== 'ready' || !cars.length) return;
+    sharedAdvisorRun.current = true;
+    const shared = advisorFromSearch(reviewLocation().search);
+    if (shared) runAdvisor(false, shared);
+  }, [route, dataStatus, cars.length]);
+
   const effectiveAdvisor = useMemo(() => {
     if (route.type !== 'segment') return advisor;
     return { ...advisor, ...route.segment.advisorPatch };
@@ -650,12 +661,15 @@ export function App({ initialData } = {}) {
       .filter((car) => `${car.brand} ${car.canonicalModel || ''} ${car.model}`.toLocaleLowerCase('sv-SE').includes(filters.query.trim().toLocaleLowerCase('sv-SE')))
       .filter((car) => filters.maxPrice == null || !currentCatalogPrice(car, today) || car.price <= filters.maxPrice)
       .filter((car) => (car.rangeMinimum ?? car.range) >= filters.minRange)
-      .filter((car) => !filters.towRequired || car.towing > 0)
+      .filter((car) => !(filters.minTow > 0) || car.towingVerified >= filters.minTow)
+      .filter((car) => !(filters.minSeats > 0) || car.seatsVerified >= filters.minSeats)
+      .filter((car) => !filters.awdOnly || isAwdDrivetrain(car.drivetrain))
       .filter((car) => !filters.priceKnown || !!car.price)
       .sort((a, b) => {
         if (filters.sort === 'price') return (currentCatalogPrice(a, today) || 9999999) - (currentCatalogPrice(b, today) || 9999999);
         if (filters.sort === 'range') return b.range - a.range;
         if (filters.sort === 'efficiency') return (a.consumption || 999) - (b.consumption || 999);
+        if (filters.sort === 'complete') return catalogCompleteness(b, today) - catalogCompleteness(a, today) || `${a.brand} ${a.canonicalModel || a.model}`.localeCompare(`${b.brand} ${b.canonicalModel || b.model}`, 'sv-SE');
         if (filters.sort === 'name') return `${a.brand} ${a.canonicalModel || a.model}`.localeCompare(`${b.brand} ${b.canonicalModel || b.model}`, 'sv-SE');
         return b.score - a.score;
       });
@@ -667,10 +681,13 @@ export function App({ initialData } = {}) {
   const routeArticle = route.type === 'newsArticle' ? publicArticles(news.articles).find((article) => article.slug === route.slug) : null;
   const segmentSeoRows = route.type === 'segment' ? ranked : null;
 
-  async function runAdvisor(retry = false) {
+  async function runAdvisor(retry = false, patch = null) {
     if (advisorBusy.current) return;
     advisorBusy.current = true;
-    const query = { ...(retry && submittedAdvisor ? submittedAdvisor : effectiveAdvisor) };
+    if (patch) setAdvisor(previous => ({ ...previous, ...patch }));
+    const query = { ...(retry && submittedAdvisor ? submittedAdvisor : effectiveAdvisor), ...(patch || {}) };
+    // The address holds the question, so that a reload or a shared link gives the same answer.
+    if (route.type === 'home' && typeof window !== 'undefined') window.history.replaceState(window.history.state, '', appPath(advisorSharePath(query)));
     if (!retry && advisorResult && submittedAdvisor) {
       const previous = {
         question: submittedAdvisor.prompt.trim() || 'Förslag utifrån valda inställningar',
@@ -934,7 +951,11 @@ function FilterSidebar({ filters, setFilters, resultCount, totalCount, onReset, 
         }} />
     </div>
     <div className="vehicleFilterRange"><label htmlFor={prefix + '-range'}>Minsta räckvidd</label><output htmlFor={prefix + '-range'}>{filters.minRange ? detailValue(filters.minRange, 'km') : 'Alla räckvidder'}</output><input id={prefix + '-range'} type="range" min="0" max="1000" step="20" value={filters.minRange} onChange={(event) => update('minRange', Number(event.target.value))} /></div>
-    <div className="filterToggles"><label><input type="checkbox" checked={filters.towRequired} onChange={(event) => update('towRequired', event.target.checked)} /> Dragvikt angiven</label><label><input type="checkbox" checked={filters.priceKnown} onChange={(event) => update('priceKnown', event.target.checked)} /> Pris angivet</label></div>
+    <label htmlFor={prefix + '-tow'}>Dragvikt</label>
+    <select id={prefix + '-tow'} value={filters.minTow} onChange={(event) => update('minTow', Number(event.target.value))}>{[[0, 'Alla'], [750, 'Minst 750 kg'], [1000, 'Minst 1 000 kg'], [1500, 'Minst 1 500 kg'], [2000, 'Minst 2 000 kg']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+    <label htmlFor={prefix + '-seats'}>Sittplatser</label>
+    <select id={prefix + '-seats'} value={filters.minSeats} onChange={(event) => update('minSeats', Number(event.target.value))}>{[[0, 'Alla'], [5, 'Minst 5'], [6, 'Minst 6'], [7, 'Minst 7']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+    <div className="filterToggles"><label><input type="checkbox" checked={filters.awdOnly} onChange={(event) => update('awdOnly', event.target.checked)} /> Fyrhjulsdrift</label><label><input type="checkbox" checked={filters.priceKnown} onChange={(event) => update('priceKnown', event.target.checked)} /> Pris angivet</label></div>
     <p className="vehicleFilterNote">{resultCount} av {totalCount} varianter</p>
   </aside>;
 }
@@ -1033,7 +1054,7 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
       <AiSummaryCard car={car} />
       <EV2VersionGuide car={car} cars={cars} appPath={appPath} />
       <section className="detailSectionGrid" id="specifikationer" aria-label="Detaljerade specifikationer">
-        <DetailInfoCard eyebrow="Drivlina" title="Grunden i bilen" source={car.source} verifiedAt={car.verifiedAt} priceSource={car.priceSource} priceVerifiedAt={car.priceVerifiedAt} offerEnd={priceOfferEnd(car.priceType,car.priceValidUntil)} items={[[priceLabel(car), car.price ? formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet'], ['Säten', detailValue(car.seatsVerified)], ['Drivning', car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain], ['Kaross', car.body === 'Elbil' ? 'Uppgift saknas' : car.body]]} />
+        <DetailInfoCard eyebrow="Översikt" title="Pris och grunddata" source={car.source} verifiedAt={car.verifiedAt} priceSource={car.priceSource} priceVerifiedAt={car.priceVerifiedAt} offerEnd={priceOfferEnd(car.priceType,car.priceValidUntil)} items={[[priceLabel(car), car.price ? formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet'], ['Drivning', car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain], ['Kaross', car.body === 'Elbil' ? 'Uppgift saknas' : car.body]]} />
         <DetailInfoCard eyebrow="Räckvidd och laddning" title="Energi i vardagen" source={car.source} verifiedAt={car.verifiedAt} note={car.consumptionNote} items={[[ car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], ['Batteri', detailValue(car.batteryVerified, 'kWh')], ['DC-laddning', detailValue(car.dcVerified, 'kW')], ['AC-laddning', detailValue(car.acVerified, 'kW')], [car.consumptionInterval ? 'Förbrukning, WLTP-intervall' : car.consumptionNote ? 'Förbrukning, grundutförande' : 'Förbrukning', car.consumptionInterval || (car.consumptionVerified != null ? formatDecimal(car.consumptionVerified) + ' kWh/100 km' : 'Uppgift saknas')]]} />
         <DetailInfoCard eyebrow="Praktikalitet" title="Plats för ditt liv" source={car.source} verifiedAt={car.verifiedAt} note={car.practicalNote} items={[[ 'Dragvikt', towText(car.towingVerified)], ['Bagage', detailValue(car.cargoVerified, 'liter')], ['Säten', detailValue(car.seatsVerified)]]} />
       </section>
@@ -1084,6 +1105,11 @@ function SummaryBlock({ title, items }) {
   );
 }
 
+const swedishDate = (value) => {
+  const date = /^\d{4}-\d{2}-\d{2}/.test(value || '') ? new Date(value.slice(0, 10) + 'T12:00:00Z') : null;
+  return date && !Number.isNaN(date.valueOf()) ? new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date) : value;
+};
+
 function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceVerifiedAt, offerEnd, note }) {
   return (
     <article className="detailInfoCard">
@@ -1098,8 +1124,8 @@ function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceV
         ))}
       </dl>
       {note && <p className="specQualificationNote">{note}</p>}
-      {priceSource && priceVerifiedAt && <p className="sectionSource">Pris kontrollerat <time dateTime={priceVerifiedAt}>{priceVerifiedAt}</time>. {offerEnd && <>Giltigt t.o.m. <time dateTime={offerEnd}>{offerEnd}</time>.</>}</p>}
-      {verifiedAt && <p className="sectionSource">Kontrollerat <time dateTime={verifiedAt}>{verifiedAt}</time>.</p>}
+      {priceSource && priceVerifiedAt && <p className="sectionSource"><span>{priceVerifiedAt === verifiedAt ? 'Pris och uppgifter kontrollerade' : 'Pris kontrollerat'} <time dateTime={priceVerifiedAt}>{swedishDate(priceVerifiedAt)}</time>.{offerEnd && <> Gäller till och med <time dateTime={offerEnd}>{swedishDate(offerEnd)}</time>.</>}</span></p>}
+      {verifiedAt && !(priceSource && priceVerifiedAt === verifiedAt) && <p className="sectionSource"><span>Uppgifterna kontrollerade <time dateTime={verifiedAt}>{swedishDate(verifiedAt)}</time>.</span></p>}
     </article>
   );
 }

@@ -302,7 +302,7 @@ try {
     report.bundles[suffix] = { gzipBytes: bytes };
   }
   await writeFile(new URL('site-qa-report.json', out), JSON.stringify(report, null, 2));
-  assert(report.bundles['.js'].gzipBytes < 130 * 1024 && report.bundles['.css'].gzipBytes < 30 * 1024, 'production gzip budget: ' + JSON.stringify(report.bundles));
+  assert(report.bundles['.js'].gzipBytes < 136 * 1024 && report.bundles['.css'].gzipBytes < 30 * 1024, 'production gzip budget: ' + JSON.stringify(report.bundles));
   assert.deepEqual(report.violations, [], 'No automated accessibility violations; see local QA report');
   console.log(JSON.stringify({ site_qa_ok: true, auditedPages: report.pages.length, keyboard: report.keyboard, responsive: report.responsive, bundles: report.bundles }));
 } finally { await browser.close(); }

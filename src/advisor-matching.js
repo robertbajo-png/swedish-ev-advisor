@@ -50,6 +50,8 @@ export function normalizeRequirements(raw, request = {}) {
     min_wltp_range_km: formNumber('range', raw.min_wltp_range_km, LIMITS.min_wltp_range_km),
     min_tow_kg: optionalControl('tow', request.tow, 0, LIMITS.min_tow_kg) ? request.tow : raw.min_tow_kg,
     min_seats: optionalControl('seats', request.seats, 1, LIMITS.min_seats) ? request.seats : raw.min_seats,
+    min_boot_liters: optionalControl('boot', request.boot, 0, LIMITS.min_boot_liters) ? request.boot : raw.min_boot_liters,
+    awd_required: request.explicit_controls?.awd === true ? request.awd === true : raw.awd_required,
     brand: raw.brand === null ? null : text(raw.brand, 80),
     model: raw.model === null ? null : text(raw.model, 80),
     unsupported: [...new Set(raw.unsupported)],
@@ -77,6 +79,10 @@ export function ruleRequirements(request = {}) {
     priority: /snabb.*ladd|dc.ladd/.test(prompt) ? 'charging' : /pengarna|prisvard|billig/.test(prompt) ? 'value' : /lang.*rackvidd/.test(prompt) ? 'range' : need === 'familj' ? 'practicality' : 'balanced',
     unsupported: [],
   }, request);
+}
+
+export function isAwdDrivetrain(value) {
+  return awd({ drivetrain: value }) === true;
 }
 
 function awd(row) {
@@ -173,6 +179,7 @@ function recommendation(row, r, asOf) {
   const rangeText = row.wltp_range_interval || (specQualifications(row).rangeMinimum !== null && specQualifications(row).rangeInterval) || grouped(row.wltp_range_km) + ' km';
   if (number(row.wltp_range_km) !== null) reasons.push(`${rangeText} WLTP${r.min_wltp_range_km > 0 ? ` mot ditt krav p\u00e5 ${grouped(r.min_wltp_range_km)} km` : ''}.`);
   if (r.min_tow_kg > 0) reasons.push(`Verifierad dragvikt: ${grouped(row.tow_kg)} kg.`);
+  if (r.min_boot_liters > 0 && number(row.boot_liters) !== null) reasons.push(`Bagage: ${grouped(row.boot_liters)} liter mot ditt krav p\u00e5 ${grouped(r.min_boot_liters)} liter.`);
   else if (r.awd_required) reasons.push('Fyrhjulsdrift anges i bilens verifierade uppgifter.');
   else if (r.priority === 'charging' && number(row.dc_charge_kw) !== null) reasons.push(`DC-laddning: upp till ${grouped(row.dc_charge_kw)} kW.`);
   else if (r.need === 'familj' && number(row.boot_liters) !== null) reasons.push(`Bagage: ${grouped(row.boot_liters)} liter. Kontrollera att barnvagnen f\u00e5r plats.`);

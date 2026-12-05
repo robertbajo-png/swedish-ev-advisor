@@ -268,3 +268,13 @@
   .combinationD { --layout-gutter: 16px; }
   .dForm textarea { font-size: 30px; }
 }
+
+/* Needs in the question that no checked requirement covers. */
+.dUncovered { margin-block: 20px; padding: 14px 16px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-ink); background: var(--color-surface); }
+.dUncovered > p { margin: 0; }
+.dUncovered ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.dUncovered li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 15px; }
+.dUncovered li span { flex: 1 1 320px; }
+.dUncovered .dUncoveredHint { margin-top: 10px; color: var(--color-muted); font-size: 13px; }
+.dShare { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; font-size: 14px; color: var(--color-muted); }
+.dShare input { min-width: min(100%, 420px); padding: 6px 8px; border: 1px solid var(--color-control-border); font: inherit; color: var(--color-ink); }
