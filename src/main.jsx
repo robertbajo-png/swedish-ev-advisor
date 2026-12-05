@@ -41,7 +41,7 @@ import { NewsPage, NewsArticlePage, NewsPreview, newsJsonLd, useNews } from './n
 import { publicArticles } from './news-presentation.js';
 import { preferredScrollBehavior, revealFocusAboveCompareBar } from './ui-navigation.js';
 import { advisorEndpoints } from './api-endpoints.js';
-import { advisorVariantMatches, isAwdDrivetrain, ruleAdvice } from './advisor-matching.js';
+import { advisorVariantMatches, isAwdDrivetrain, matchAdvisorVariants, ruleAdvice } from './advisor-matching.js';
 import { HomePage, RequirementChart } from './home.jsx';
 import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
@@ -222,8 +222,9 @@ async function loadPublicCars() {
   return null;
 }
 
-async function requestAdvisor(advisor) {
+async function requestAdvisor(advisor, previous = null) {
   const payload = {
+    ...(previous ? { previous } : {}),
     prompt: advisor.prompt,
     budget: advisor.budget,
     range: advisor.range,
@@ -283,10 +284,15 @@ async function requestCompareReport(cars) {
   throw lastError;
 }
 
-function localAdvisorResult(advisor, cars) {
+function localVariants(cars) {
+  return cars.map((car) => ({ ...car.publicVariant, id: car.id, variant_key: car.canonicalKey, price_sek: car.price }));
+}
+
+function localAdvisorResult(advisor, cars, previous = null) {
   const variants = cars.map((car) => ({
     ...car.publicVariant, id: car.id, variant_key: car.canonicalKey, price_sek: car.price,
   }));
+  // Follow-ups are settled on the server (with or without AI); this offline fallback answers the question on its own.
   return ruleAdvice(variants, { ...advisor, explicit_controls: advisorControls(advisor) }, { mode: 'local' });
 }
 
@@ -596,6 +602,7 @@ export function App({ initialData } = {}) {
   const [advisorResult, setAdvisorResult] = useState(null);
   const [advisorHistory, setAdvisorHistory] = useState([]);
   const advisorBusy = useRef(false);
+  const advisorPrevious = useRef(null);
   const [submittedAdvisor, setSubmittedAdvisor] = useState(null);
   const [advisorStatus, setAdvisorStatus] = useState({ state: 'idle', message: '' });
   const [compareReport, setCompareReport] = useState(null);
@@ -685,8 +692,16 @@ export function App({ initialData } = {}) {
   async function runAdvisor(retry = false, patch = null) {
     if (advisorBusy.current) return;
     advisorBusy.current = true;
-    if (patch) setAdvisor(previous => ({ ...previous, ...patch }));
-    const query = { ...(retry && submittedAdvisor ? submittedAdvisor : effectiveAdvisor), ...(patch || {}) };
+    const { fresh = false, requirements: sharedRequirements = null, ...fields } = patch || {};
+    if (patch) setAdvisor(previous => ({ ...previous, ...fields }));
+    const query = { ...(retry && submittedAdvisor ? submittedAdvisor : effectiveAdvisor), ...fields };
+    // A new question while an answer is shown is sent with that answer's requirements; the AI decides whether it continues it.
+    const answered = advisorResult?.interpreted_requirements && !['catalog_fact', 'catalog_unknown'].includes(advisorResult.mode);
+    const previousContext = retry ? advisorPrevious.current : !fresh && answered ? {
+      requirements: advisorResult.interpreted_requirements,
+      shortlist: (advisorResult.shortlist || []).slice(0, 3).map(item => item.canonicalKey || [item.brand, item.model, item.variant_name].join('|')),
+    } : null;
+    advisorPrevious.current = previousContext;
     // The address holds the question, so that a reload or a shared link gives the same answer.
     if (route.type === 'home' && typeof window !== 'undefined') window.history.replaceState(window.history.state, '', appPath(advisorSharePath(query)));
     if (!retry && advisorResult && submittedAdvisor) {
@@ -704,12 +719,15 @@ export function App({ initialData } = {}) {
     setSubmittedAdvisor(query);
     setAdvisorStatus({ state: 'loading', message: 'Tolkar dina önskemål och söker passande bilar...' });
     try {
-      const result = catalogFactAnswer(query.prompt, cars, compareCars.length ? compareCars : homeCars, compareCars.length ? 'ditt jämförelseurval' : 'startsidans bilurval') ?? (isPreview || isOfflineReview() ? localAdvisorResult(query,cars) : await requestAdvisor(query));
+      const result = sharedRequirements ? { ...matchAdvisorVariants(localVariants(cars), sharedRequirements, { mode: 'local', interpretation: 'shared' }), follow_up: false, ask: 'none' }
+        : catalogFactAnswer(query.prompt, cars, compareCars.length ? compareCars : homeCars, compareCars.length ? 'ditt jämförelseurval' : 'startsidans bilurval') ?? (isPreview || isOfflineReview() ? localAdvisorResult(query,cars,previousContext) : await requestAdvisor(query,previousContext));
       setAdvisorResult(result);
+      // A follow-up depends on the earlier answer, so its link carries the settled requirements.
+      if (route.type === 'home' && typeof window !== 'undefined' && (result.follow_up || sharedRequirements)) window.history.replaceState(window.history.state, '', appPath(advisorSharePath(query, result.interpreted_requirements)));
       setAdvisorStatus({state:'ready',message:'Rådet bygger på publicerade biluppgifter.'});
     } catch (error) {
       try {
-        setAdvisorResult(localAdvisorResult(query, cars));
+        setAdvisorResult(localAdvisorResult(query, cars, previousContext));
         setAdvisorStatus({
           state: 'fallback',
           message: 'AI-rådgivaren är tillfälligt otillgänglig. Här visas databaserade förslag; fritextkrav kan inte tolkas fullt ut.'

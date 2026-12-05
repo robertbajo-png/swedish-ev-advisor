@@ -1,5 +1,6 @@
-import { isPublicVariant, normalizeRequirements, ruleAdvice, matchAdvisorVariants } from '../../src/advisor-matching.js';
-import { REQUIREMENTS_SCHEMA, requirementsPrompt } from './advisor-requirements.mjs';
+import { isPublicVariant, normalizeRequirements } from '../../src/advisor-matching.js';
+import { conversationAdvice, ruleConversationAdvice } from '../../src/advisor-conversation.js';
+import { ADVISOR_SCHEMA, advisorPrompt } from './advisor-requirements.mjs';
 import { AiBudgetError } from './ai-budget.mjs';
 import { displayModelName } from '../../src/vehicle-names.js';
 import { MANUFACTURER_FROM_PRICE, PRICE_TYPES, hasPriceEvidence, priceEvidence, verifiedManufacturerFrom } from '../../src/price-evidence.js';
@@ -116,7 +117,7 @@ export function normalizePublicVariants(rows) {
 }
 
 export function deterministicAdvice(variants, request = {}) {
-  return ruleAdvice(variants, request);
+  return ruleConversationAdvice(variants, request);
 }
 
 function compareScore(row, usePrice = true) {
@@ -287,17 +288,18 @@ export async function createAdvisorResult({ request, variants, apiKey, model, bu
   if (apiKey && variants.length && String(request.prompt || '').trim()) {
     try {
       const result = await openAiJson({
-        input: requirementsPrompt(request),
+        input: advisorPrompt(request),
         schemaName: 'ev_search_requirements',
-        schema: REQUIREMENTS_SCHEMA,
+        schema: ADVISOR_SCHEMA,
         apiKey,
         model,
         fetchImpl,
         budget,
         maxOutputTokens: 512,
       });
-      const requirements = normalizeRequirements(result, request);
-      return matchAdvisorVariants(variants, requirements, { mode: 'openai', interpretation: 'openai' });
+      const { continues_previous: continues, adjust, ask, ...fields } = result || {};
+      const requirements = normalizeRequirements(fields, request);
+      return conversationAdvice(variants, request, requirements, { continues: continues === true, adjustment: adjust, ask, complete: true, mode: 'openai', interpretation: 'openai' });
     } catch (error) {
       aiStatus = error instanceof AiBudgetError ? error.budgetCode : 'provider_unavailable';
       console.error('OpenAI advisor unavailable; returning canonical fallback.', failureCode(error));
