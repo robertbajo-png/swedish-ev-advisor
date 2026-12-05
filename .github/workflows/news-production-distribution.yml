@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '47 */4 * * *'
   workflow_dispatch:
+    inputs:
+      redeploy_hash:
+        description: 'Optional: exact SHA-256 of unchanged published news for a Pages upload check'
+        required: false
+        type: string
   workflow_run:
     workflows: [Automated EV news]
     types: [completed]
@@ -59,6 +64,7 @@ jobs:
       PUBLIC_PRIVACY_REVIEWED: 'true'
       PUBLIC_IMAGE_RIGHTS_REVIEWED: 'true'
       NEWS_BUILD_SYNC: '0'
+      NEWS_PRODUCTION_REDEPLOY_HASH: ${{ inputs.redeploy_hash }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { configuration, checkTarget, snapshot, verify, ORIGIN, FUNCTION_SOURCE_PATHS } from './production_news_distribution.mjs';
+import { configuration, checkTarget, snapshot, verify, authorizeProductionRedeploy, productionDeliveryDiagnostic, ORIGIN, FUNCTION_SOURCE_PATHS } from './production_news_distribution.mjs';
 import { newsHash } from './sync_news_snapshot.mjs';
 import { PUBLIC_CONTENT_VERSION } from '../src/public-content-version.js';
 
@@ -32,6 +32,15 @@ for (const patch of [{ name: 'seekev-ai-preview' }, { production_branch: 'anothe
 for (const opts of [{ green: false }, { current: false }]) {
   await assert.rejects(checkTarget(config, { fetchImpl: ciFetch(project, opts) }));
 }
+for (const status of [401, 403, 429, 503]) {
+  const fetchImpl = (url, opts) => url.startsWith('https://api.cloudflare.com/')
+    ? new Response('private provider response; do not log', { status })
+    : ciFetch()(url, opts);
+  await assert.rejects(checkTarget(config, { fetchImpl }), error => {
+    const message = productionDeliveryDiagnostic(error);
+    return message.includes(`HTTP ${status}`) && !message.includes('private provider response');
+  });
+}
 
 const article = { id: 'synthetic-1', slug: 'syntetisk-testartikel', published_at: '2026-11-01T12:00:00Z',
   title: 'Syntetiskt test & kontroll', intro: 'En syntetisk testinledning.', category: 'technology',
@@ -53,10 +62,20 @@ const snapshotFetch = (rows, live = [article], feed = () => rss(rows), home = cu
     'content-range': rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0' } });
 };
 const publicConfig = { url: 'https://eutcryxbitudllcnpnex.supabase.co', key: publicKey };
-assert.equal((await snapshot(publicConfig, { fetchImpl: snapshotFetch([article]) })).upload_required, false);
+const unchanged = await snapshot(publicConfig, { fetchImpl: snapshotFetch([article]) });
+assert.equal(unchanged.upload_required, false);
+assert.equal(authorizeProductionRedeploy(unchanged), unchanged);
+const redeploy = { GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main',
+  NEWS_PRODUCTION_REDEPLOY_HASH: unchanged.snapshot_hash };
+assert.deepEqual(authorizeProductionRedeploy(unchanged, redeploy), { ...unchanged, upload_required: true, unchanged_redeploy: true });
+for (const patch of [{ GITHUB_EVENT_NAME: 'schedule' }, { GITHUB_EVENT_NAME: 'workflow_run' },
+  { GITHUB_REF: 'refs/heads/untrusted' }, { NEWS_PRODUCTION_REDEPLOY_HASH: 'b'.repeat(64) }]) {
+  assert.throws(() => authorizeProductionRedeploy(unchanged, { ...redeploy, ...patch }));
+}
 const staticUpgrade = await snapshot(publicConfig, { fetchImpl: snapshotFetch([article], [article], () => rss([article]), '<html>Legacy empty root</html>') });
 assert(staticUpgrade.upload_required && staticUpgrade.public_content_update_required && !staticUpgrade.rss_update_required,
   'Reviewed public-content upgrade must deploy even without a new article');
+assert.throws(() => authorizeProductionRedeploy(staticUpgrade, redeploy));
 assert.equal((await snapshot(publicConfig, { fetchImpl: snapshotFetch([article], []) })).upload_required, true);
 for (const feed of [() => new Response('<html>Legacy SPA fallback</html>', { headers: { 'content-type': 'text/html' } }),
                     () => new Response('', { status: 404 }), () => rss([])]) {
@@ -117,6 +136,8 @@ for (const file of ['news.yml', 'news-production-distribution.yml']) {
     const source = JSON.stringify(worker);
     assert(!source.includes('SUPABASE_SERVICE_ROLE_KEY'));
     assert(!source.includes('OPENAI_API_KEY'));
+    assert.equal(wf.on.workflow_dispatch.inputs.redeploy_hash.required, false);
+    assert.equal(worker.env.NEWS_PRODUCTION_REDEPLOY_HASH, '${{ inputs.redeploy_hash }}');
     const upload = worker.steps.find(s => s.name === 'Upload only to the existing production project');
     assert(upload.run.includes('--project-name=elbilsagenten --branch=main'));
     assert.equal(upload['working-directory'], 'news-deploy');

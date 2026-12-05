@@ -30,7 +30,10 @@ export async function readApi(url, token, provider, fetchImpl) {
       redirect: 'error', signal: AbortSignal.timeout(15000),
     });
   } catch { throw new Error(`${provider} API could not be reached.`); }
-  if (!response.ok) throw new Error(`${provider} API returned HTTP ${response.status}. Check account, project and permissions.`);
+  if (!response.ok) {
+    throw Object.assign(new Error(`${provider} API returned HTTP ${response.status}. Check account, project and permissions.`),
+      { provider, httpStatus: response.status });
+  }
   try { return await response.json(); }
   catch { throw new Error(`${provider} API did not return valid JSON.`); }
 }
