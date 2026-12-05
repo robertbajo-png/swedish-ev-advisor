@@ -17,6 +17,7 @@ async function main() {
     ['node_modules/vite/bin/vite.js', 'build', '--configLoader', 'runner'],
     ['scripts/run_python.mjs', 'scripts/prerender_static_routes.py'],
     ['scripts/render_public_pages.mjs'],
+    ['scripts/verify_news_photos.mjs'],
     ['scripts/run_python.mjs', 'scripts/verify_programmatic_seo.py'],
   ]) {
     const result = spawnSync(process.execPath, args, { env, stdio: 'inherit', windowsHide: true });

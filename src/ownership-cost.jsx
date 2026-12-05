@@ -1,7 +1,8 @@
 
 import React, { useState } from 'react';
 import { calculateOwnership } from './ownership-cost.js';
-import { priceTypeLabel, priceOfferEnd } from './price-evidence.js';
+import { vehiclePriceLabel } from './vehicle-catalog.js';
+import { priceOfferEnd } from './price-evidence.js';
 
 const currency = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 0 });
 const money = (value) => currency.format(value) + ' kr';
@@ -68,7 +69,7 @@ function VariantCosts({ car, assumptions, today }) {
   const manualConsumption = assumptions.overrideConsumption !== '' && assumptions.overrideConsumption != null;
   return <article className="bilCostVariant" data-ownership-variant={car.id}>
     <h2>{car.brand} {car.model}</h2><p>{car.variantName}</p>
-    <p className="bilCostMeta">{priceTypeLabel(car.priceType) || 'Prisuppgift saknas'}{car.priceVerifiedAt && <> · Kontrollerat <time dateTime={car.priceVerifiedAt}>{car.priceVerifiedAt}</time></>}{car.price ? <> · {money(car.price)}</> : null}
+    <p className="bilCostMeta">{car.price ? vehiclePriceLabel(car, today) : 'Prisuppgift saknas'}{car.priceVerifiedAt && <> · Kontrollerat <time dateTime={car.priceVerifiedAt}>{car.priceVerifiedAt}</time></>}{car.price ? <> · {money(car.price)}</> : null}
       {until && <> · Giltigt t.o.m. <time dateTime={until}>{until}</time></>}</p>
     {result.reason ? <p role="status">Fyll i giltiga antaganden för att visa beräkningen.</p> : <>
       <p className="bilCostMeta">{currency.format(result.km)} km på {result.duration} månader. {result.consumption} kWh/100 km

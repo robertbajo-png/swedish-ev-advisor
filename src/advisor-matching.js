@@ -32,11 +32,19 @@ export function normalizeRequirements(raw, request = {}) {
   if (typeof raw.awd_required !== 'boolean' || !NEEDS.includes(raw.need) || !PRIORITIES.includes(raw.priority)) throw new Error('Invalid requirement type.');
   if (!Array.isArray(raw.unsupported) || raw.unsupported.length > 3 || raw.unsupported.some((value) => !UNSUPPORTED.includes(value))) throw new Error('Invalid unsupported requirements.');
   for (const key of ['brand', 'model']) if (raw[key] !== null && (typeof raw[key] !== 'string' || !raw[key].trim() || raw[key].length > 80)) throw new Error('Invalid vehicle name requirement.');
-  const formNumber = (value, fallback, max) => { const n = number(value); return n !== null && n >= 0 && n <= max ? n : fallback; };
+  const formNumber = (key, interpreted, max) => {
+    if (request.explicit_controls?.[key] !== true && interpreted !== null) return interpreted;
+    const n = request.explicit_controls?.[key] === false ? null : number(request[key]);
+    return n !== null && n >= 0 && n <= max ? n : null;
+  };
+  const optionalControl = (key, value, min, max) =>
+    request.explicit_controls?.[key] === true && (value === null || (Number.isInteger(value) && value >= min && value <= max));
   return {
     ...raw,
-    budget_sek: request.explicit_controls?.budget === true ? formNumber(request.budget, 700000, LIMITS.budget_sek) : raw.budget_sek ?? formNumber(request.budget, 700000, LIMITS.budget_sek),
-    min_wltp_range_km: request.explicit_controls?.range === true ? formNumber(request.range, 450, LIMITS.min_wltp_range_km) : raw.min_wltp_range_km ?? formNumber(request.range, 450, LIMITS.min_wltp_range_km),
+    budget_sek: formNumber('budget', raw.budget_sek, LIMITS.budget_sek),
+    min_wltp_range_km: formNumber('range', raw.min_wltp_range_km, LIMITS.min_wltp_range_km),
+    min_tow_kg: optionalControl('tow', request.tow, 0, LIMITS.min_tow_kg) ? request.tow : raw.min_tow_kg,
+    min_seats: optionalControl('seats', request.seats, 1, LIMITS.min_seats) ? request.seats : raw.min_seats,
     brand: raw.brand === null ? null : text(raw.brand, 80),
     model: raw.model === null ? null : text(raw.model, 80),
     unsupported: [...new Set(raw.unsupported)],
@@ -48,14 +56,14 @@ export function ruleRequirements(request = {}) {
   const numeric = (match, multiplier = 1) => match ? Number(match[1].replace(/\s/g, '').replace(',', '.')) * multiplier : null;
   const budget = prompt.match(/(?<![-\d])(\d[\d ]*(?:[.,]\d+)?)\s*(?:(mkr|tkr)\b|(miljoner?|tusen|k)?\s*(?:kr\b|kronor\b|sek\b))/);
   const budgetUnit = budget?.[2] || budget?.[3] || '';
-  const range = prompt.match(/(?:minst|minimum|minsta|rackvidd(?: pa)?)[ :]*(\d[\d ]*)\s*km\b/);
+  const range = prompt.match(/(?:minst|minimum|minsta|klara|rackvidd(?: pa)?)[ :]*(\d[\d ]*(?:[.,]\d+)?)\s*(km|mil)\b/);
   const noTow = /(?:inte|ingen|inget|utan|ej)[^.!?]{0,25}(?:dragkrok|dragvikt|slap)/.test(prompt);
   const tow = !noTow && /drag|husvagn|slap/.test(prompt) ? prompt.match(/(\d[\d ]*(?:[.,]\d+)?)\s*(kg|ton)\b/) : null;
   const noAwd = /(?:inte|ingen|inget|utan|ej)[^.!?]{0,25}(?:fyrhjulsdrift|awd|4wd)|(?:fyrhjulsdrift|awd|4wd)[^.!?]{0,20}(?:inte|ej)[^.!?]{0,15}(?:krav|nodvandig)/.test(prompt);
   const need = /familj|barn/.test(prompt) ? 'familj' : /husvagn|dragkrok|slap/.test(prompt) && !noTow ? 'dragkrok' : /fjall|vinter/.test(prompt) ? 'vinter' : /langres/.test(prompt) ? 'langresa' : /budget|billig|prisvard/.test(prompt) ? 'budget' : NEEDS.includes(request.need) ? request.need : request.need === 'langresor' ? 'langresa' : 'allround';
   return normalizeRequirements({
     budget_sek: numeric(budget, /mkr|miljon/.test(budgetUnit) ? 1e6 : /tkr|tusen|k/.test(budgetUnit) ? 1000 : 1),
-    min_wltp_range_km: numeric(range), min_tow_kg: tow ? numeric(tow, tow[2] === 'ton' ? 1000 : 1) : !noTow && /dragkrok|dragvikt/.test(prompt) ? 1 : null,
+    min_wltp_range_km: numeric(range, range?.[2] === 'mil' ? 10 : 1), min_tow_kg: tow ? numeric(tow, tow[2] === 'ton' ? 1000 : 1) : !noTow && /dragkrok|dragvikt/.test(prompt) ? 1 : null,
     awd_required: !noAwd && /fyrhjulsdrift|\bawd\b|\b4wd\b/.test(prompt),
     min_seats: numeric(prompt.match(/(?:minst\s*)?(\d)\s*(?:sittplatser|saten|platser)\b/)),
     min_boot_liters: numeric(prompt.match(/(?:minst\s*)?(\d[\d ]*)\s*liter\b/)),
@@ -125,6 +133,21 @@ function score(row, r, asOf) {
   return Math.min(100, Math.max(0, Math.round(value)));
 }
 
+export function advisorVariantMatches(row, requirements, asOf = new Date().toISOString().slice(0, 10)) {
+  return isPublicVariant(row) && evaluate(row, requirements, asOf) === 'yes';
+}
+
+export function distinctAdvisorModels(items, vehicle = item => item) {
+  const models = new Set();
+  return items.filter(item => {
+    const { brand, model, canonicalModel } = vehicle(item);
+    const key = (brand + '|' + (canonicalModel || model)).toLowerCase();
+    if (models.size === 3 || models.has(key)) return false;
+    models.add(key);
+    return true;
+  });
+}
+
 function recommendation(row, r, asOf) {
   const reasons = [];
   const tradeoffs = [];
@@ -164,7 +187,7 @@ export function matchAdvisorVariants(variants, requirements, { mode = 'determini
     }
   }
   eligible.sort((a, b) => score(b, r, asOf) - score(a, r, asOf) || String(a.variant_key || a.id).localeCompare(String(b.variant_key || b.id), 'sv-SE'));
-  const shortlist = eligible.slice(0, 3).map((row) => recommendation(row, r, asOf));
+  const shortlist = distinctAdvisorModels(eligible).map((row) => recommendation(row, r, asOf));
   const notes = [unknown ? 'Vissa bilar saknar verifierade uppgifter f\u00f6r dina krav och har inte tagits med.' : '',
     configurationUncertain ? 'F\u00f6r vissa bilar ligger ditt r\u00e4ckviddskrav inom WLTP-intervallet. Exakt konfiguration beh\u00f6ver kontrolleras.' : '',
     fromPriceUncertain ? 'Ett fr\u00e5npris bekr\u00e4ftar inte slutpriset.' : '',

@@ -110,7 +110,8 @@ try {
       await page.route('**/api/compare', (route) => route.fulfill({ json: { mode: 'deterministic_fallback', summary: 'Transportfixtur för rapportens gränssnitt.', winner: { variant_key: 'fixture', name: 'Rapportens testbil' }, compared: [], reasons: ['Endast testdata.'], tradeoffs: ['Ingen personlig prioritering.'] } }));
       await page.getByRole('button', { name: 'Skapa rapport', exact: true }).click();
       await page.getByText('Högst i rapportens viktning').waitFor();
-      await page.locator('.comparisonVehiclePhoto button').first().click();
+      await page.locator('.comparisonVehicle').first().getByRole('button', { name: /^Ta bort / }).press('Enter');
+      assert.equal(await page.locator('.comparisonVehicle').count(), 1);
       await page.getByText('Högst i rapportens viktning').waitFor({ state: 'hidden' });
       assert.equal(await page.getByText('Högst i rapportens viktning').count(), 0, 'Changed selection clears stale report');
     }
@@ -250,7 +251,7 @@ try {
   assert.match(await targetRow.innerText(), /Tillverkarens mål/);
   const compareTarget = targetRow.getByRole('button');
   if (await compareTarget.getAttribute('aria-pressed') !== 'true') await compareTarget.click();
-  await page.locator('.siteHeader').getByRole('link', { name: 'Jämför', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Huvudnavigation' }).getByRole('link', { name: /^Jämför \(\d+\)$/ }).click();
   const [targetCsv] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exportera CSV', exact: true }).click()]);
   const csvText = await readFile(await targetCsv.path(), 'utf8');
   assert(csvText.includes('Räckviddens status') && csvText.includes('inte ett slutligt certifierat värde'));
@@ -262,7 +263,7 @@ try {
   await page.locator('.carCard').first().waitFor();
   assert.equal(await page.locator('.homeVehiclePrice span').innerText(), 'Prisuppgift', 'Unknown price type is not a list price');
   await page.locator('.carCard').getByRole('link', { name: 'Visa detaljer' }).click();
-  assert.match(await page.locator('.vehicleHeroStats').innerText(), /0 kg/);
+  assert.match(await page.locator('.vehicleHeroStats').innerText(), /Ej godkänd för släp/);
   assert.match(await page.locator('.vehicleHeroStats').innerText(), /Uppgift saknas/);
   assert.match(await page.locator('.vehicleHeroStats').innerText(), /Prisuppgift/);
   assert.equal(await page.locator('#nyckeltal').getByText('Uppgift saknas', { exact: true }).count(), 3, 'Unknown list price and absent peer data do not produce value metrics');

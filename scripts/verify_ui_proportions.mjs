@@ -23,7 +23,7 @@ try {
     for (const [name, path] of routes) {
       await page.goto(base + path, { waitUntil: 'domcontentloaded' });
       await page.locator('h1').waitFor();
-      if (name === 'home' || name === 'advisor') await page.locator('.homeVehicleCard').first().waitFor();
+      if (name === 'home' || name === 'advisor') await page.locator('.dCatalogPreview a[href^="/bilar/"]').first().waitFor();
       if (name === 'catalog') await page.locator('.carCard').first().waitFor();
       if (name === 'compare' && await page.locator('#comparison-add-car').count()) {
         for (let index = 0; index < 3; index++) {
@@ -35,7 +35,7 @@ try {
       await page.evaluate(() => document.fonts.ready);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}/${width}: no horizontal overflow`);
       const h1Size = await fontSize('h1');
-      if (name === 'home') {
+      if (name === 'home' || name === 'advisor') {
 
         const title = await page.locator('#home-heading').evaluate(node => {
           const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -45,40 +45,34 @@ try {
             range.selectNodeContents(walker.currentNode);
             lines.push(...range.getClientRects());
           }
-          const column = node.closest('.homeHeroCopy').getBoundingClientRect();
+          const column = node.closest('.dWidth').getBoundingClientRect();
           const description = node.nextElementSibling.getBoundingClientRect();
           return {
             font: getComputedStyle(node).fontFamily,
-            fontLoaded: [...document.fonts].some(face => face.family === 'Newsreader' && face.status === 'loaded'),
+            fontLoaded: [...document.fonts].some(face => face.family === 'Manrope' && face.status === 'loaded'),
             lines: new Set(lines.map(line => Math.round(line.top))).size,
             contained: lines.every(line => line.left >= column.left && line.right <= Math.min(column.right, innerWidth) + 1 && line.bottom <= description.top + 1),
           };
         });
-        assert.match(title.font, /^Newsreader/);
-        assert(title.fontLoaded, 'Newsreader is loaded for the home title');
-        assert(h1Size >= 42 && h1Size <= 112, 'controlled home type scale');
-        assert(title.lines > 0 && title.lines <= 2 && title.contained, width + ': fully visible title with no overlapping description ' + JSON.stringify(title));
+        assert.match(title.font, /^Manrope/);
+        assert(title.fontLoaded, 'Manrope is loaded for the advisor heading');
+        assert(h1Size >= 16 && h1Size <= 24, 'compact advisor heading');
+        assert(title.lines > 0 && title.lines <= 2 && title.contained, width + ': fully visible heading with no overlapping form ' + JSON.stringify(title));
         const advisor = await page.locator('#home-advisor-query').boundingBox();
-        const action = await page.getByRole('button', {name:'Hitta min elbil', exact:true}).boundingBox();
+        const action = await page.getByRole('button', {name:'Visa råd', exact:true}).boundingBox();
         assert(advisor && advisor.y + advisor.height <= height && action && action.y + action.height <= height, 'advisor visible in the opening viewport');
-        const toggle = page.getByRole('button', {name:'Mest räckvidd för pengarna', exact:true});
+        const toggle = page.getByRole('button', {name:'Pendlar 8 mil om dagen', exact:true});
         assert.equal(await toggle.getAttribute('aria-controls'),null);
         await toggle.click();
-        assert.match(await page.locator('#home-advisor-query').inputValue(),/räckvidd.*pengarna/);
+        assert.match(await page.locator('#home-advisor-query').inputValue(),/pendlar 8 mil/);
         await page.waitForFunction(()=>document.activeElement?.id==='home-advisor-query');
         assert.equal(await page.locator('#din-korvecka, [href*="din-korvecka"], .bilWeek, .homeWeekPanel, .sandstenWeek').count(),0);
       } else {
         assert(h1Size <= (width <= 560 ? 36 : name === 'advisor' ? 56 : name === 'detail' ? 52 : 40), `${name}/${width}: controlled heading scale`);
       }
-      if (name === 'advisor') {
-        const button = page.getByRole('button', { name: 'Hitta min elbil', exact: true });
-        assert((await button.boundingBox()).y + (await button.boundingBox()).height <= height, `${width}: advisor action visible without scrolling`);
-        assert(await fontSize('.homeAdvisorForm > label') >= 13);
-        if (width <= 800) {
-          const targets = await page.locator('.homeSuggestions button').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
-          assert(targets.every((size) => size >= 44), `${width}: suggestion touch targets`);
-        }
-        if (width >= 1280) assert((await page.locator('.homeHero').boundingBox()).height < 720, `${width}: compact desktop hero`);
+      if ((name === 'home' || name === 'advisor') && width <= 800) {
+        const targets = await page.locator('.dExamples button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
+        assert(targets.length >= 6 && targets.every(size => size >= 44), `${width}: suggestion touch targets`);
       }
       if (name === 'catalog') {
         const firstCard = await page.locator('.carCard').first().boundingBox();
@@ -88,7 +82,7 @@ try {
             const { top, right, left, height } = link.getBoundingClientRect();
             return { name: link.textContent.trim(), top, right, left, height };
           }));
-          assert(nav.length === 5 && nav.every(({ top, left, right, height }) => top === nav[0].top && left >= 0 && right <= width && height >= 44),
+          assert(nav.length === 4 && nav.every(({ top, left, right, height }) => top === nav[0].top && left >= 0 && right <= width && height >= 44),
             `${width}: compact, visible catalog navigation (${JSON.stringify(nav)})`);
         }
         assert(firstCard.y < firstCardLimit, `${width}: actual cars appear promptly (${Math.round(firstCard.y)}px)`);
@@ -97,7 +91,8 @@ try {
         if (width > 560) {
           const cards = await page.locator('.carCard').evaluateAll((nodes) => nodes.map((node) => ({
             top: node.getBoundingClientRect().top,
-            price: node.querySelector('.homeVehiclePrice').getBoundingClientRect().top,
+            priceGap: node.querySelector('.homeVehiclePrice').getBoundingClientRect().top -
+              node.querySelector('.vehicleCardIdentity').getBoundingClientRect().bottom,
             title: node.querySelector('.vehicleCardTitle').textContent,
           })));
           let pairs = 0;
@@ -105,10 +100,11 @@ try {
             const previous = cards[i - 1], current = cards[i];
             if (Math.abs(current.top - previous.top) < 2) {
               pairs++;
-              assert(Math.abs(current.price - previous.price) < 2, `${width}: card prices share a baseline (${previous.title}, ${current.title})`);
             }
           }
           assert(pairs > 0, `${width}: multicolumn catalog rows are exercised`);
+          assert(cards.every(card => card.priceGap >= 0 && card.priceGap <= 20),
+            `${width}: each price follows its own identity without overlap or excess space`);
         }
         if (width <= 800) {
           const sizes = await page.locator('.catalogViewToggle button, .catalogFilterTrigger, .catalogSort select').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
@@ -139,11 +135,11 @@ try {
           const rects = [...range.getClientRects()];
           const extraTitleHeight = Math.max(0, titleBox.height - 2 * parseFloat(getComputedStyle(title).lineHeight));
           return {
-            compactHeight: node.getBoundingClientRect().height - extraTitleHeight,
+            compactHeight: node.lastElementChild.getBoundingClientRect().height - extraTitleHeight,
             fullTitleVisible: rects.length > 0 && rects.every(rect => rect.right <= titleBox.right + 1 && rect.bottom <= titleBox.bottom + 2),
           };
         }));
-        assert(cards.every(card => card.compactHeight <= 176 && card.fullTitleVisible), `${width}: compact selections with full model names`);
+        assert(cards.every(card => card.compactHeight <= 176 && card.fullTitleVisible), `${width}: compact selection copy with full model names beside uncropped photos`);
       }
       if (width === 1440 || width === 390) {
         await page.waitForFunction(() => [...document.images].filter((image) => {

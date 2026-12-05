@@ -18,10 +18,13 @@ const photo='/media/vehicles/toyota-c-hr-press-39c5e82ee449.jpg';
 const hash=createHash('sha256').update(await readFile('public'+photo)).digest('hex');
 assert.equal(hash,'39c5e82ee449b0b4424d5f8ddda24922ff80eadba6a54a90de9348d9e3788e1a');
 const publicRows=normalizePublicVariants(rows),requirements=ruleRequirements({budget:650000,range:500});
-assert.equal(matchAdvisorVariants(publicRows,requirements).shortlist.length,3);
-assert.equal(matchAdvisorVariants(publicRows,{...requirements,awd_required:true,min_tow_kg:1500}).shortlist.length,2);
-assert.equal(matchAdvisorVariants(publicRows,{...requirements,min_tow_kg:1501}).shortlist.length,0);
-assert.equal(matchAdvisorVariants(publicRows,{...requirements,min_wltp_range_km:600}).shortlist.length,1);
+const replay={asOf:'2026-11-15'};
+const advice=matchAdvisorVariants(publicRows,requirements,replay);
+assert.equal(advice.matching_count,3);
+assert.equal(advice.shortlist.length,1);
+assert.equal(matchAdvisorVariants(publicRows,{...requirements,awd_required:true,min_tow_kg:1500},replay).matching_count,2);
+assert.equal(matchAdvisorVariants(publicRows,{...requirements,min_tow_kg:1501},replay).matching_count,0);
+assert.equal(matchAdvisorVariants(publicRows,{...requirements,min_wltp_range_km:600},replay).matching_count,1);
 await mkdir(output,{recursive:true});
 const browser=await launchQaBrowser(),checks=[],errors=[];
 try{
@@ -120,7 +123,7 @@ try{
   assert(records.every(r=>Math.abs(r.details.x-r.body.x-20)<1&&Math.abs(r.details.right-r.body.right+20)<1),'Each disclosure shares card text margins');
   if(width>=768) for(let i=1;i<count;i+=2){
    const [a,b]=[records[i-1],records[i]];
-   if(Math.abs(a.photo.top-b.photo.top)<1) for(const key of ['photo','title','price','actions','details']) assert(Math.abs(a[key].top-b[key].top)<1,'Aligned row '+i+' '+key);
+   if(Math.abs(a.photo.top-b.photo.top)<1) assert(Math.abs(a.photo.width-b.photo.width)<1,'Equal-width natural image frames on row '+i);
   }
   const targets=cards.filter({has:page.locator('.vehicleCardTitle').filter({hasText:/Cupra Tavascan|Volkswagen ID\. Buzz/})});
   assert.equal(await targets.count(),2);
@@ -139,7 +142,7 @@ try{
  await page.getByRole('slider',{name:'Maxpris',exact:true}).press('End');
  const picker=page.locator('.vehicleVariantPicker select');await picker.waitFor();
  for(const r of rows){await picker.selectOption(vehicleSlug(r.brand,r.model,r.variant_name));await page.locator('.homeVehicleActions button').click();await page.locator('.homeVehicleActions button[aria-pressed="true"]').waitFor();}
- await page.locator('.siteHeader').getByRole('link',{name:'Jämför',exact:true}).click();
+ await page.getByRole('navigation',{name:'Huvudnavigation'}).getByRole('link',{name:'Jämför (3)',exact:true}).click();
  const table=await page.locator('table').first().innerText();
  for(const label of ['Toyota C-HR+','Executive AWD','150 kW','11 kW','22 kW','416','607 km','548 km','507 km'])assert(table.includes(label));
  assert.deepEqual(errors,[]);

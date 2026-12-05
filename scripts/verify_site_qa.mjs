@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { join } from 'node:path';
 import { AxeBuilder } from '@axe-core/playwright';
 import { launchQaBrowser } from './qa_browser.mjs';
 import { isolatePublicDataFixture } from './qa_public_data_fixture.mjs';
@@ -52,7 +53,7 @@ try {
   const go = async (path) => {
     await page.goto(base + path, { waitUntil: 'domcontentloaded' });
     await page.locator('h1').waitFor();
-    if (path === '/' || path === '/radgivare') await page.locator('.homeVehicleCard').first().waitFor();
+    if (path === '/' || path === '/radgivare') await page.getByRole('textbox',{name:'Din fråga om elbilar'}).waitFor();
     if (path === '/bilar' || path === '/familj') await page.locator('.carCard').first().waitFor();
     if (path.startsWith('/bilar/')) await page.locator('.vehicleHeroStats').waitFor();
     if (path === '/nyheter') await page.locator('.newsStory').first().waitFor();
@@ -92,10 +93,10 @@ try {
   };
   const verifyCoverCredit = async () => {
     const cover = photoCredit(coverPhoto);
-    const footer = page.getByRole('contentinfo').getByRole('link', { name: 'Källor och bildkrediter', exact: true });
-    assert.equal(await page.getByRole('link', { name: 'Källor och bildkrediter', exact: true }).count(), 1);
+    const footer = page.getByRole('contentinfo').getByRole('link', { name: 'Källor och bilder', exact: true });
+    assert.equal(await footer.count(), 1);
     await footer.click();
-    await goToSource(page.getByRole('link', { name: 'Bildkrediter', exact: true }), 'bilder');
+    await goToSource(page.getByRole('link', { name: 'Bildkällor', exact: true }), 'bilder');
     const credit = sourceRegion.locator('#bilder').locator('..').getByRole('listitem')
       .filter({ has: page.getByRole('heading', { name: cover.title, exact: true }) });
     assert.match(await credit.innerText(), /© M 93 \/ Wikimedia Commons.*CC-BY-SA-3.0-DE/s);
@@ -142,9 +143,8 @@ try {
       if (name === 'home') {
         assert.equal(await page.locator('.homeHeroFirst img, .bilCoverPhoto, .homeHeroFirst .homeSpotlight').count(), 0);
         assert.equal(await page.getByText('Hyundai Inster Prime', { exact: true }).count(), 0);
-        await page.locator('.sandstenRoad img').evaluate(img => img.decode());
-        assert.equal(await page.locator('.sandstenCredit').getByText('Bildkrediter för förstasidan').count(), 1);
-        assert.doesNotMatch(await page.locator('main').innerText(), /Wikimedia Commons|CC[- ]BY|Bildkälla/);
+        assert.equal(await page.locator('.sandstenRoad, .sandstenCredit, .dQuestion img').count(), 0, 'No decorative road photo or old credit banner');
+        assert.equal(await page.locator('.dResults').count(), 0, 'No answer before submission');
         await verifyCoverCredit();
         await go(path);
       }
@@ -178,14 +178,17 @@ try {
   assert(await page.getByRole('main').evaluate((node) => node === document.activeElement));
   const primaryNav = page.getByRole('navigation', { name: 'Huvudnavigation' });
   const verifyAdvisorFocus = async () => {
-    await primaryNav.getByRole('link', { name: 'Rådgivare', exact: true }).focus();
+    await primaryNav.getByRole('link', { name: 'Rådgivaren', exact: true }).focus();
     await page.keyboard.press('Enter');
     await page.locator('#home-advisor-query').waitFor();
-    assert(await page.getByRole('main').evaluate(node => node === document.activeElement));
+    const query = page.locator('#home-advisor-query');
+    assert(await query.evaluate(node => node === document.activeElement));
     await page.keyboard.press('Tab');
-    await page.waitForFunction(() => document.activeElement?.id === 'home-advisor-query', null, { timeout: 2000 });
+    const firstControl = page.locator('.dChips button').first();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert(await page.locator('#home-advisor-query').evaluate(node => node === document.activeElement), 'Route focus must not reclaim input focus');
+    assert(await firstControl.evaluate(node => node === document.activeElement), 'Next Tab reaches the first available requirement control');
+    await page.keyboard.press('Shift+Tab');
+    assert(await query.evaluate(node => node === document.activeElement), 'Backwards Tab returns to the question');
   };
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -206,9 +209,9 @@ try {
     const intoView = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function (options) { window.qaScroll.push(options?.behavior); return intoView.call(this, options); };
   });
-  await page.getByRole('button', { name: 'Fyrhjulsdrift', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Hitta min elbil', exact: true }).click();
-  await page.locator('#advisor-results-title').filter({ hasText: 'Dina rekommendationer' }).waitFor();
+  await page.getByRole('button', { name: 'Fyrhjulsdrift i Jämtland', exact: true }).click();
+  await page.getByRole('button', { name: 'Visa råd', exact: true }).click();
+  await page.locator('#advisor-results-title').filter({ hasText: /klarar (?:alla )?krav/ }).waitFor();
   const behaviours = await page.evaluate(() => window.qaScroll);
   assert(behaviours.length > 0 && behaviours.every((value) => value !== 'smooth'));
   report.keyboard.push('reduced motion respected by scripted scrolling');
@@ -292,14 +295,14 @@ try {
   assert.deepEqual(errors, [], 'No browser runtime errors');
   assert.equal(await readFile(carFile, 'utf8'), originalCars, 'Public car export unchanged');
   assert.equal(await readFile(newsFile, 'utf8'), originalNews, 'Public news export unchanged');
-  const assets = new URL('../dist/assets/', import.meta.url);
+  const assets = process.env.SITE_QA_DIST ? join(process.env.SITE_QA_DIST,'assets') : fileURLToPath(new URL('../dist/assets/', import.meta.url));
   for (const suffix of ['.js', '.css']) {
     const files = (await readdir(assets)).filter((name) => name.endsWith(suffix));
-    const bytes = (await Promise.all(files.map(async (name) => gzipSync(await readFile(new URL(name, assets))).length))).reduce((sum, value) => sum + value, 0);
+    const bytes = (await Promise.all(files.map(async (name) => gzipSync(await readFile(join(assets,name))).length))).reduce((sum, value) => sum + value, 0);
     report.bundles[suffix] = { gzipBytes: bytes };
-    assert(bytes < (suffix === '.js' ? 130 : 30) * 1024, suffix + ': production gzip budget');
   }
   await writeFile(new URL('site-qa-report.json', out), JSON.stringify(report, null, 2));
+  assert(report.bundles['.js'].gzipBytes < 130 * 1024 && report.bundles['.css'].gzipBytes < 30 * 1024, 'production gzip budget: ' + JSON.stringify(report.bundles));
   assert.deepEqual(report.violations, [], 'No automated accessibility violations; see local QA report');
   console.log(JSON.stringify({ site_qa_ok: true, auditedPages: report.pages.length, keyboard: report.keyboard, responsive: report.responsive, bundles: report.bundles }));
 } finally { await browser.close(); }

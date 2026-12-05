@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, Copy, ExternalLink, Newspaper, RotateCcw, Rss, X } from 'lucide-react';
-import { NEWS_CATEGORIES, NEWS_TOPICS, approvedNewsImage, articleBlocks, isPublishedArticle, newsDate, newsReadingMinutes, publicArticles, relatedNews, safeNewsLink, isSwedishPriceNews } from './news-presentation.js';
-import { editorialNewsImage } from './news-editorial-images.js';
+import { NEWS_CATEGORIES, NEWS_TOPICS, articleBlocks, isPublishedArticle, newsDate, newsReadingMinutes, publicArticles, relatedNews, safeNewsLink, isSwedishPriceNews } from './news-presentation.js';
+import { editorialNewsImage, topicNewsImage } from './news-editorial-images.js';
 import './news.css';
 import { assetPath, sitePath, isOfflineReview, isPreview } from './preview-paths.js';
 import { articleSourcePath } from './biljournal-sources.jsx';
@@ -63,15 +63,21 @@ function NewsLink({ path, navigate, children, className, ...props }) {
   }}>{children}</a>;
 }
 
-function NewsImage({ image, priority = false, caption = false, onUnavailable }) {
+function NewsImage({ article, priority = false, card = false }) {
+  const preferred = editorialNewsImage(article, { allowTopic: !card });
   const [failedUrl, setFailedUrl] = useState(null);
-  if (!image || failedUrl === image.url) return null;
-  const src = assetPath(image.url);
+  const image = preferred?.url === failedUrl ? (card ? null : topicNewsImage(article)) : preferred;
+  const ref = useRef(null);
+  const src = image && assetPath(image.url);
+  useEffect(() => {
+    // The static HTML image can finish loading before React attaches onError.
+    if (src && ref.current?.complete && !ref.current.naturalWidth) setFailedUrl(preferred.url);
+  }, [src, preferred?.url]);
   if (!src) return null;
-  return <figure className="journalImage">
-    <img src={src} width={image.width} height={image.height} alt={image.alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => { setFailedUrl(image.url); onUnavailable?.(); }} />
-    {caption && <figcaption>
-      {image.caption && <strong>{image.caption}</strong>}
+  return <figure className="journalImage" style={{ '--journal-image-ratio': image.width / image.height }}>
+    <img ref={ref} src={src} width={image.width} height={image.height} alt={image.alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => setFailedUrl(preferred.url)} />
+    {image.caption && <figcaption>
+      <strong>{image.caption}</strong>{card && image.credit && <span>{image.credit}{safeNewsLink(image.license_url) && image.license_name ? <>{' · '}<a href={image.license_url} target="_blank" rel="noreferrer">{image.license_name}</a></> : ''}</span>}
     </figcaption>}
   </figure>;
 }
@@ -86,29 +92,21 @@ function NewsMeta({ article, readingTime = false }) {
   </div>;
 }
 
-function NewsCard({ article, navigate, variant = 'teaser', headingLevel = 3, priority = false, homepageImage }) {
-  const [failedUrl, setFailedUrl] = useState(null);
+function NewsHeadline({ title }) {
+  return title.startsWith('Rapporterat:') ? <><span className="dReported">Rapporterat:</span>{title.slice(12)}</> : title;
+}
+
+function NewsCard({ article, navigate, headingLevel = 3 }) {
   const Heading = 'h' + headingLevel;
-  const isTeaser = variant === 'teaser';
-  const image = homepageImage || (isTeaser ? approvedNewsImage(article) : editorialNewsImage(article));
-  const hasImage = !!image && failedUrl !== image.url;
-  const isLead = variant === 'lead';
-  const photo = hasImage && <NewsImage image={image} priority={priority} caption={!isTeaser} onUnavailable={() => setFailedUrl(image.url)} />;
-  const headline = <>
-    <NewsMeta article={article} />
-    <Heading className="newsStoryTitle"><NewsLink path={'/nyheter/' + article.slug} navigate={navigate}>{article.title}</NewsLink></Heading>
-  </>;
   const publishers = [...new Set((article.sources || []).map((source) => source.publisher).filter(Boolean))].slice(0, 2);
-  return <article className={'newsStory newsStory--' + variant + (hasImage ? ' newsStory--withMedia' : '')}>
-    {isLead && <header className="newsStoryHeader">{headline}</header>}
-    {photo && (isTeaser
-      ? <NewsLink className="newsStoryImageLink" path={'/nyheter/' + article.slug} navigate={navigate} aria-label={'Läs: ' + article.title}>{photo}</NewsLink>
-      : photo)}
+  return <article className="newsStory dNewsCard">
+    <NewsImage article={article} card />
     <div className="newsStoryContent">
-      {!isLead && headline}
+      <NewsMeta article={article} />
+      <Heading className="newsStoryTitle"><NewsLink path={'/nyheter/' + article.slug} navigate={navigate}><NewsHeadline title={article.title} /></NewsLink></Heading>
       <p className="newsStoryIntro">{article.intro}</p>
       <div className="newsStoryFooter"><span>{publishers.join(' / ') || 'Elbilsagenten'}</span><NewsLink className="newsReadLink" path={'/nyheter/' + article.slug} navigate={navigate} aria-label={'Läs nyheten: ' + article.title}>Läs nyheten <ArrowUpRight size={16} /></NewsLink></div>
-      {(isLead || isSwedishPriceNews(article)) && !!article.related_models?.length && <div className="newsStoryModels"><span>Bilar i nyheten</span>{article.related_models.filter((model) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(model.car_slug || '')).slice(0, 2).map((model) => <NewsLink key={model.key} path={'/bilar/' + model.car_slug} navigate={navigate}>{model.brand} {model.model} <ArrowRight size={13} /></NewsLink>)}</div>}
+      {!!article.related_models?.length && <div className="newsStoryModels"><span>Bilar i nyheten</span>{article.related_models.filter((model) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(model.car_slug || '')).slice(0, 2).map((model) => <NewsLink key={model.key} path={'/bilar/' + model.car_slug} navigate={navigate}>{model.brand} {model.model} <ArrowRight size={13} /></NewsLink>)}</div>}
     </div>
   </article>;
 }
@@ -129,12 +127,14 @@ function NewsLoading({ article = false }) {
   </div>;
 }
 
-export function NewsPreview({ articles, navigate, title = 'Det senaste i elbilsvärlden', sandsten = false, relatedKey, showEmpty = false, loading = false, error = false }) {
-  const shown = publicArticles(articles).filter((article) => !relatedKey || (article.related_models || []).some((model) => model.key === relatedKey)).slice(0, 3);
+export function NewsPreview({ articles, navigate, title = 'Det senaste i elbilsvärlden', relatedKey, illustrated = false, showEmpty = false, loading = false, error = false }) {
+  const relevant = publicArticles(articles).filter((article) => !relatedKey || (article.related_models || []).some((model) => model.key === relatedKey));
+  const withPhoto = illustrated ? relevant.filter(article => editorialNewsImage(article,{allowTopic:false})) : [];
+  const shown = [...new Set([...withPhoto, ...relevant])].slice(0, 3);
   if (!shown.length && !showEmpty) return null;
   return <section className="newsPreview journalPreview" aria-label={title}>
-    <div className="newsSectionHeading"><div><span className="journalEyebrow">Elbilsagenten Journal</span><h2>{title}</h2></div><NewsLink path="/nyheter" navigate={navigate}>Alla nyheter <ArrowRight size={17} /></NewsLink></div>
-    {shown.length ? <div className="journalPreviewGrid">{shown.map((article,index) => <NewsCard key={article.id || article.slug} article={article} navigate={navigate} priority={sandsten && index === 0} homepageImage={sandsten && index === 0 && article.slug === 'nyhet-2f7b6517-7b42-5d5a-9d67-74eade31c4d6' ? {url:'/media/biljournal/renault-5-news.webp',width:960,height:527,alt:'Renault 5 E-Tech Electric'} : undefined} />)}</div> : <p className="newsPreviewEmpty" role="status">{loading ? 'Hämtar nyheter...' : error ? 'Nyheterna kunde inte hämtas just nu.' : 'Inga nyheter är publicerade ännu.'}</p>}
+    <div className="newsSectionHeading"><h2>{title}</h2><NewsLink path="/nyheter" navigate={navigate}>Alla nyheter <ArrowRight size={17} /></NewsLink></div>
+    {shown.length ? <div className="dNewsGrid">{shown.map(article => <NewsCard key={article.id || article.slug} article={article} navigate={navigate} />)}</div> : <p className="newsPreviewEmpty" role="status">{loading ? 'Hämtar nyheter...' : error ? 'Nyheterna kunde inte hämtas just nu.' : 'Inga nyheter är publicerade ännu.'}</p>}
   </section>;
 }
 
@@ -144,9 +144,9 @@ export function NewsPage({ articles, loading, error, navigate }) {
   const published = useMemo(() => publicArticles(articles), [articles]);
   const brands = useMemo(() => [...new Set(published.flatMap((article) => article.brands || []))].sort((a, b) => a.localeCompare(b, 'sv-SE')), [published]);
   const selectedTopic = NEWS_TOPICS.find((item) => item.id === topic);
-  const categories = selectedTopic?.categories || [];
-  const filtered = published.filter((article) => (brand === 'Alla' || (article.brands || []).includes(brand)) &&
-    (!categories.length || categories.includes(article.category)) && (!selectedTopic?.swedishPriceNews || isSwedishPriceNews(article)));
+  const inTopic = (article, item) => (!item?.categories?.length || item.categories.includes(article.category)) &&
+    (!item?.swedishPriceNews || isSwedishPriceNews(article));
+  const filtered = published.filter(article => (brand === 'Alla' || (article.brands || []).includes(brand)) && inTopic(article, selectedTopic));
   const activeFilters = brand !== 'Alla' || topic !== 'all';
   const reset = () => { setBrand('Alla'); setTopic('all'); };
 
@@ -155,20 +155,16 @@ export function NewsPage({ articles, loading, error, navigate }) {
       <div><h1 id="journal-title">Elbilsnyheter</h1></div>
       {!!published.length && <div className="journalLastPublished"><span>Senast publicerat</span><time dateTime={published[0].published_at}>{newsDate(published[0].published_at)}</time></div>}
     </header>
-    <div className="journalTopicNav" role="group" aria-label="Nyhetskategorier">{NEWS_TOPICS.map((item) => <button type="button" key={item.id} aria-pressed={topic === item.id} onClick={() => setTopic(item.id)} disabled={loading || !published.length}>{item.label}</button>)}</div>
+    <div className="journalTopicNav" role="group" aria-label="Nyhetskategorier">{NEWS_TOPICS.filter(item => item.id === 'all' || topic === item.id || published.some(article => inTopic(article,item))).map((item) => <button type="button" key={item.id} aria-pressed={topic === item.id} onClick={() => setTopic(item.id)} disabled={loading || !published.length}>{item.label}</button>)}</div>
     <div className="journalFilterRow">
       <label htmlFor="journal-brand">Märke<select id="journal-brand" aria-label="Märke" value={brand} onChange={(event) => setBrand(event.target.value)} disabled={loading || !published.length}><option>Alla</option>{brands.map((name) => <option key={name}>{name}</option>)}</select></label>
       <span role="status">{loading ? 'Hämtar nyheter' : filtered.length + (filtered.length === 1 ? ' nyhet' : ' nyheter')}</span>
       <a className="newsReadLink" href={assetPath('/nyheter/rss.xml')} download={isOfflineReview() ? 'elbilsagenten-rss.xml' : undefined} title="Följ Elbilsagentens nyheter via RSS"><Rss size={16} aria-hidden="true" /> RSS</a>
       {activeFilters && <button type="button" className="journalReset" onClick={reset}><X size={14} /> Rensa filter</button>}
     </div>
-    {loading ? <NewsLoading /> : !filtered.length ? <NewsEmpty error={error} filtered={!!published.length} onReset={reset} navigate={navigate} /> : <>
-      <div className={'journalLeadLayout' + (filtered.length === 1 ? ' journalLeadLayout--solo' : '')}>
-        <NewsCard article={filtered[0]} navigate={navigate} variant="lead" headingLevel={2} priority />
-        {filtered.length > 1 && <div className="journalSecondary" aria-label="Fler aktuella nyheter">{filtered.slice(1, 3).map((article) => <NewsCard key={article.id || article.slug} article={article} navigate={navigate} variant="secondary" headingLevel={2} />)}</div>}
-      </div>
-      {filtered.length > 3 && <section className="journalRecent" aria-labelledby="journal-recent-title"><div className="newsSectionHeading"><h2 id="journal-recent-title">Fler nyheter</h2></div><div className="journalRecentGrid">{filtered.slice(3).map((article) => <NewsCard key={article.id || article.slug} article={article} navigate={navigate} variant="recent" />)}</div></section>}
-    </>}
+    {loading ? <NewsLoading /> : !filtered.length ? <NewsEmpty error={error} filtered={!!published.length} onReset={reset} navigate={navigate} /> : <div className="dNewsGrid">
+      {filtered.map(article => <NewsCard key={article.id || article.slug} article={article} navigate={navigate} headingLevel={2} />)}
+    </div>}
   </section>;
 }
 
@@ -202,7 +198,7 @@ export function NewsArticlePage({ article, articles = [], loading, error, naviga
   return <article className="newsArticlePage journalArticle">
     <div className="journalArticleTop"><NewsLink className="newsBackLink" path="/nyheter" navigate={navigate}><ArrowLeft size={16} /> Alla nyheter</NewsLink><span className="journalEyebrow">Elbilsagenten Journal</span></div>
     <header className="newsArticleHeader"><NewsMeta article={article} readingTime /><h1>{article.title}</h1><p>{article.intro}</p><div className="journalByline"><span>Elbilsagenten{article.editorial_method ? ' · ' + article.editorial_method : ''}</span><ArticleShare key={article.id || article.slug} /></div></header>
-    <NewsImage image={editorialNewsImage(article)} priority caption />
+    <NewsImage article={article} priority />
     <div className="journalReadingLayout">
       <div className="newsArticleBody">{blocks.map((block, index) => <section key={index} className={block.kind === 'analysis' ? 'journalBuyerPerspective' : 'journalReporting'} aria-label={block.kind === 'analysis' ? 'Köparperspektiv' : undefined}>{block.kind === 'analysis' && <><h2>För dig som jämför elbilar</h2></>}{block.paragraphs.map((text, paragraphIndex) => <p key={paragraphIndex}>{text}</p>)}</section>)}</div>
     </div>

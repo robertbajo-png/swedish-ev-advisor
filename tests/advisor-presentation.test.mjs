@@ -1,0 +1,107 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { advisorCatalogPath, advisorCatalogRequirements, collectAdvisorSources, requirementMargin, requirementMeasurements, towText } from '../src/advisor-presentation.js';
+import { matchAdvisorVariants, ruleRequirements } from '../src/advisor-matching.js';
+import { MANUFACTURER_FROM_PRICE } from '../src/price-evidence.js';
+import { onRequest } from '../functions/radgivare.js';
+
+test('marginal at the exact published threshold is not classified as narrow', () => {
+  for (const [key, near, edge, target] of [
+    ['price', 597001, 597000, 600000], ['range', 524, 525, 500], ['tow', 1649, 1650, 1500],
+  ]) {
+    assert.equal(requirementMargin(key, near, target).tone, 'narrow');
+    assert.equal(requirementMargin(key, edge, target).tone, 'positive');
+  }
+  assert.equal(requirementMargin('tow', 1400, 1500).tone, 'below');
+  assert.equal(requirementMargin('tow', null, 1500), null);
+});
+
+test('expired prices, from prices and missing or qualified specs are not graphed as verified figures', () => {
+  const requirements = ruleRequirements({ prompt: 'Högst 600 000 kr och minst 500 km' });
+  const groups = requirementMeasurements([
+    {price:500000, priceValidUntil:'2026-01-02', rangeIsTarget:true, rangeVerified:500, towingVerified:0},
+    {price:390000, priceType:MANUFACTURER_FROM_PRICE, rangeInterval:'400–490 km', towingVerified:null},
+  ], requirements, '2026-12-05');
+  assert.deepEqual(groups[0].cars.map(({ pct, margin }) => [pct, margin]), [[null,null],[null,null]]);
+  assert.equal(groups[0].cars[0].value, 'Tidigare pris');
+  assert.deepEqual(groups[1].cars.map(({ pct }) => pct), [null,null]);
+  assert.equal(towText(0), 'Ej godkänd för släp');
+  assert.equal(towText(null), 'Uppgift saknas');
+});
+
+test('scope, user-edited requirements and URL transfer use the same validated representation', () => {
+  const requirements = ruleRequirements({prompt:'Vi behöver klara 52 mil och dra 900 kg med släp. Minst 5 platser.',
+    tow:1500, seats:null, explicit_controls:{tow:true,seats:true}});
+  assert.equal(requirements.min_wltp_range_km, 520);
+  assert.equal(requirements.min_tow_kg, 1500);
+  assert.equal(requirements.min_seats, null);
+  const url = new URL(advisorCatalogPath(requirements), 'https://example.test');
+  assert.equal(url.pathname, '/bilar');
+  assert.deepEqual(advisorCatalogRequirements(url.search), requirements);
+  assert.equal(advisorCatalogRequirements('krav=%7B%22invalid%22%3A1%7D'), null);
+});
+
+test('only accepted controls or stated values become numeric requirements', () => {
+  const prompt = 'Vi söker en familjebil med plats för barnvagnen.';
+  const suggested = {prompt,budget:620000,range:520,explicit_controls:{budget:false,range:false}};
+  const empty = ruleRequirements(suggested);
+  assert.equal(empty.budget_sek,null);
+  assert.equal(empty.min_wltp_range_km,null);
+  const adjusted = ruleRequirements({...suggested,prompt:'Högst 700 000 kr med minst 400 km',budget:701000,explicit_controls:{budget:true}});
+  assert.equal(adjusted.budget_sek,701000);
+  assert.equal(adjusted.min_wltp_range_km,400);
+  assert.equal(ruleRequirements({...suggested,prompt:'Högst 700 000 kr',budget:null,explicit_controls:{budget:true}}).budget_sek,null);
+  assert.deepEqual(advisorCatalogRequirements(new URL(advisorCatalogPath(empty),'https://example.test').search),empty);
+});
+
+test('alternative models are distinct while all matching versions remain countable', () => {
+  const variant = {brand:'Test',model:'Enyaq',price_sek:400000,price_type:'list_price',
+    wltp_range_km:600,source_url:'https://example.test/bil',source_hash:'exact',validation_status:'published'};
+  const rows = [
+    {...variant,id:'a',variant_name:'85'}, {...variant,id:'b',variant_name:'85x'},
+    {...variant,id:'c',model:'Elroq',variant_name:'50',wltp_range_km:570},
+    {...variant,id:'d',model:'ID.4',variant_name:'GTX',wltp_range_km:560},
+  ];
+  const advice = matchAdvisorVariants(rows,ruleRequirements());
+  assert.equal(advice.matching_count,4);
+  assert.deepEqual(advice.shortlist.map(row => row.id),['a','c','d']);
+  assert.equal(matchAdvisorVariants(rows.slice(0,2),ruleRequirements()).shortlist.length,1);
+});
+
+test('the chart presents per-version price type and expiry beside the amount', () => {
+  const [group] = requirementMeasurements([
+    {price:619000,priceType:'list_price'},
+    {price:599500,priceType:'campaign_price',priceValidUntil:'2026-12-31'},
+    {price:499500,priceType:'campaign_price',priceValidUntil:'2026-11-30'},
+  ],{budget_sek:701000},'2026-12-05');
+  assert.deepEqual(group.cars.map(({kind}) => kind),['Listpris','Kampanjpris · gäller till 2026-12-31','Tidigare pris · gällde till 2026-11-30']);
+  assert.equal(group.cars[2].pct,null);
+  assert.equal(group.cars[2].margin,null);
+});
+
+test('explicit luggage and DC charging requirements have real chart markers', () => {
+  const prompt = 'Vi söker en familjebil med minst 500 liter bagage och snabbladdning på minst 150 kW.';
+  const rows = requirementMeasurements([{cargoVerified:600,dcVerified:180}],ruleRequirements({prompt}));
+  assert.deepEqual(rows.filter(row => row.targetPct != null).map(row => [row.key,row.target]), [['boot',500],['dc',150]]);
+  for (const row of rows.filter(row => row.targetPct != null)) {
+    assert(row.targetPct > 0 && row.targetPct < row.cars[0].pct);
+  }
+});
+
+test('footnotes merge duplicate official sources and do not claim unverifiable price evidence', () => {
+  const url = 'https://bil.example/spec';
+  const { entries, sources } = collectAdvisorSources([
+    {car:{brand:'Test',model:'A',source:url,price:200000,priceSource:url,priceSourceHash:'hash'}},
+    {car:{brand:'Test',model:'B',source:url,price:300000,priceSource:'https://bil.example/price'}},
+    {car:{brand:'Test',model:'C',source:'http://bil.example/spec'}},
+  ]);
+  assert.deepEqual(entries.map(row => [row.specRef,row.priceRef]), [[1,1],[1,null],[null,null]]);
+  assert.equal(sources[0].descriptions.size, 3);
+});
+
+test('old advisor links redirect permanently without losing selected vehicle versions', () => {
+  const request = new Request('https://example.test/radgivare/?bil=kia-ev2&bil=toyota-chr');
+  const result = onRequest({ request, next: () => assert.fail('Unexpected fallthrough') });
+  assert.equal(result.status, 301);
+  assert.equal(result.headers.get('Location'), '/?bil=kia-ev2&bil=toyota-chr');
+});

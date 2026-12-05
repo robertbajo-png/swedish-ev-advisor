@@ -1,3 +1,12 @@
+import { priceTypeLabel } from './price-evidence.js';
+
+export function vehiclePriceLabel(car, today = new Date().toISOString().slice(0, 10)) {
+  const label = priceTypeLabel(car.priceType) || 'Prisuppgift';
+  return car.priceValidUntil && car.priceValidUntil < today
+    ? `Tidigare pris · gällde till ${car.priceValidUntil}`
+    : label;
+}
+
 export function groupCatalogVariants(cars) {
   const models = new Map();
   for (const car of cars) {

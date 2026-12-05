@@ -49,7 +49,7 @@ try{
  const picker=page.locator('.vehicleVariantPicker select');await picker.waitFor();
  const selected=[rows.find(r=>r.drivetrain==='RWD'),rows.find(r=>r.variant_name==='EV9 AWD'),rows.find(r=>r.seats===6)];
  for(const r of selected){await picker.selectOption(vehicleSlug(r.brand,r.model,r.variant_name));await page.locator('.homeVehicleActions button').click();await page.locator('.homeVehicleActions button[aria-pressed="true"]').waitFor();}
- await page.locator('.siteHeader').getByRole('link',{name:'Jämför',exact:true}).click();
+ await page.getByRole('navigation',{name:'Huvudnavigation'}).getByRole('link',{name:`Jämför (${selected.length})`,exact:true}).click();
  const table=await page.locator('table').first().innerText();
  for(const label of ['Kia EV9 RWD','Kia EV9 AWD','6-sits','210 kW','10,5 kW','333'])assert(table.includes(label));
  assert.deepEqual(errors,[]);

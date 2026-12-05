@@ -54,5 +54,61 @@
     "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "license_name": "CC BY-SA 4.0",
     "edits": "Webbanpassad i helbild"
+  },
+  "nyhet-df0852ca-7342-599a-8272-7f02e0479ed4": {
+    "article_id": "df0852ca-7342-599a-8272-7f02e0479ed4",
+    "url": "/media/news/opel-eisenach.webp",
+    "width": 960,
+    "height": 345,
+    "sha256": "e4a2d42b2a8e975037c7e27a3fcbd634f766fbda9c6cd8d6ebbe9a64cc9a8f11",
+    "alt": "Opels fabriksanläggning i Eisenach",
+    "caption": "Arkivbild · Opels fabrik i Eisenach",
+    "credit": "CEphoto, Uwe Aranas / Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Eisenach_Germany_Opel-Werke-02.jpg",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "license_name": "CC BY-SA 3.0",
+    "edits": "Hela originalbilden har skalats ned och konverterats till WebP. Miniatyrer kan beskäras."
+  },
+  "nyhet-06b755d8-76dd-5d1b-9dcc-61736ea84d45": {
+    "article_id": "06b755d8-76dd-5d1b-9dcc-61736ea84d45",
+    "url": "/media/news/xiaomi-showroom.webp",
+    "width": 960,
+    "height": 480,
+    "sha256": "0232b76d9741f14deb05c8760d20c914fb489d62fd5bcee5e35b77c67268e7c5",
+    "alt": "En gul Xiaomi SU7 Ultra i en bilhall i Guangzhou",
+    "caption": "Arkivbild · Xiaomis bilhall i Guangzhou, februari 2026",
+    "credit": "Daniel Lu (User:dllu) / Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Xiaomi_SU7_Ultra_yellow_showroom_side_view_2026_dllu.jpg",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license_name": "CC BY-SA 4.0",
+    "edits": "Hela originalbilden har skalats ned och konverterats till WebP. Miniatyrer kan beskäras."
+  },
+  "svenskt-listpris-kia-ev2-plus-5-sits-20541c6d": {
+    "article_id": "20541c6d-c4fa-5a9c-a731-95230b2b8752",
+    "url": "/media/news/kia-ev2.webp",
+    "width": 960,
+    "height": 641,
+    "sha256": "66765265da46a7bbd3eeb3a9fa37b4390a30f8edbdf201e55bbbf10373bd5b81",
+    "alt": "Kia EV2 på bilutställning i Loughborough",
+    "caption": "Arkivbild · Kia EV2 på bilutställning i Loughborough. Utrustningen kan skilja sig från den svenska versionen.",
+    "credit": "Aethonatic / Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Kia_EV2_-_21_June_2026.jpg",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "license_name": "CC0",
+    "edits": "Hela originalbilden har skalats ned och konverterats till WebP. Miniatyrer kan beskäras."
+  },
+  "volkswagen-id-cross-svenska-cirkapriser-presenterade-4cf366d6": {
+    "article_id": "4cf366d6-ad31-5a55-a6d9-652dbaf41c8d",
+    "url": "/media/news/vw-id-cross.webp",
+    "width": 960,
+    "height": 640,
+    "sha256": "36fc7b10911a7a778092d0bd231c10845389486eec6b2b9e65b63fa1c6a24467",
+    "alt": "Volkswagen ID. Cross på bilsalongen i Paris",
+    "caption": "Arkivbild · Volkswagen ID. Cross på bilsalongen i Paris",
+    "credit": "Y.Leclercq / Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Volkswagen_ID._Cross_au_Mondial_de_l%27Auto_2026_(01).jpg",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "license_name": "CC BY-SA 4.0",
+    "edits": "Hela originalbilden har skalats ned och konverterats till WebP. Miniatyrer kan beskäras."
   }
 }

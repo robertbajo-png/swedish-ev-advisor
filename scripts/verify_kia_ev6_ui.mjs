@@ -69,7 +69,7 @@ try{
   await add.click();
   await page.locator('.homeVehicleActions button[aria-pressed="true"]').waitFor();
  }
- await page.locator('.siteHeader').getByRole('link',{name:'Jämför',exact:true}).click();
+ await page.getByRole('navigation',{name:'Huvudnavigation'}).getByRole('link',{name:'Jämför (3)',exact:true}).click();
  const table=await page.locator('table').first().innerText();
  assert.match(table,/Kia EV6 RWD/);assert.match(table,/Kia EV6 AWD/);assert.match(table,/Kia EV6 GT/);
  assert.match(table,/258 kW/);assert.match(table,/10,5 kW/);assert.match(table,/480/);

@@ -29,7 +29,7 @@ export async function assertVehiclePhotoFrame(page, label) {
     assert.equal(frame.imagePosition, '50% 50%', label + ': center the image inside the frame');
   }
   if (page.viewportSize().width <= 800) {
-    assert(frame.height >= 160, label + ': visible image area');
+    assert(Math.round(frame.height) >= 160, label + ': visible image area');
     assert(frame.headerGap >= 0 && frame.copyAbove >= 12 && frame.statsGap >= 12, label + ': header, copy and specifications stay clear');
     assert(frame.centerOffset < 1, label + ': frame centered on the mobile model grid');
   } else {

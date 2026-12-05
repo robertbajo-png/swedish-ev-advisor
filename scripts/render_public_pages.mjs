@@ -70,6 +70,9 @@ async function main() {
   try {
     const { renderPublicPage } = await server.ssrLoadModule('/src/entry-server.jsx');
     const locations = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]));
+    if (root === 'dist' && process.env.BILJOURNAL_REVIEW_NEWS) {
+      for (const article of publicArticles(news.records)) locations.add(origin + '/nyheter/' + article.slug);
+    }
     for (const path of ['/kallor', '/radgivare']) locations.add(origin + path);
     const paths = [...locations].map((location) => new URL(location));
     for (const url of paths) {

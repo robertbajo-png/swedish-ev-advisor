@@ -1,22 +1,22 @@
 :root {
-  color: #17201c;
-  background: #f7f8f5;
+  color: var(--color-ink);
+  background: var(--color-ground);
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #17201c;
-  --muted: #6b746f;
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
   --line: rgba(30, 45, 38, 0.12);
-  --paper: #ffffff;
-  --mist: #eef3ee;
-  --pine: #164b3d;
-  --sage: #dce9df;
-  --lime: #d8f07a;
-  --sky: #dbeaf2;
-  --blue: #375f77;
+  --paper: var(--color-surface);
+  --mist: var(--color-ground);
+  --pine: var(--color-ink-soft);
+  --sage: var(--color-track);
+  --lime: var(--color-track);
+  --sky: var(--color-track);
+  --blue: var(--color-muted);
   --shadow: 0 24px 70px rgba(32, 48, 40, 0.12);
 }
 
@@ -33,7 +33,7 @@ body {
   min-width: 320px;
   background:
     radial-gradient(circle at top left, rgba(219, 234, 242, 0.82), transparent 28rem),
-    linear-gradient(180deg, #fbfcfa 0%, #f7f8f5 52rem, #eef3ee 100%);
+    linear-gradient(180deg, var(--color-surface) 0%, var(--color-ground) 52rem, var(--color-ground) 100%);
 }
 
 button,
@@ -114,14 +114,14 @@ footer a {
   height: 2.25rem;
   place-items: center;
   border-radius: 8px;
-  color: #f9fff5;
+  color: var(--color-surface);
   background: var(--pine);
-  box-shadow: 0 10px 28px rgba(22, 75, 61, 0.2);
+  box-shadow: none;
 }
 
 .siteHeader nav {
   gap: clamp(0.8rem, 3vw, 2rem);
-  color: #5b6760;
+  color: var(--color-muted);
   font-size: 0.94rem;
 }
 
@@ -148,15 +148,15 @@ footer a {
 .heroCopy h1 {
   max-width: 14ch;
   margin: 0.9rem 0;
-  font-size: clamp(2.6rem, 4.5vw, 4.4rem);
+  font-size: 4.4rem;
   line-height: 1.02;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .heroCopy p {
   max-width: 38rem;
   color: var(--muted);
-  font-size: clamp(1rem, 1.5vw, 1.18rem);
+  font-size: 1.18rem;
 }
 
 .verificationBadge {
@@ -184,7 +184,7 @@ footer a {
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.86);
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 
 .heroSearchBox > label {
@@ -201,7 +201,7 @@ footer a {
   padding: 0.9rem;
   border: 1px solid rgba(30, 45, 38, 0.1);
   border-radius: 18px;
-  background: #fbfcfa;
+  background: var(--color-surface);
 }
 
 .promptBox svg {
@@ -216,7 +216,7 @@ footer a {
   resize: vertical;
   color: var(--ink);
   background: transparent;
-  font-size: clamp(0.98rem, 1.4vw, 1.08rem);
+  font-size: 1.08rem;
   line-height: 1.4;
 }
 
@@ -234,7 +234,7 @@ footer a {
   border: 1px solid var(--line);
   border-radius: 18px;
   color: var(--muted);
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .heroControls strong,
@@ -252,10 +252,10 @@ input[type="range"] {
   gap: 0.5rem;
   min-height: 3rem;
   border-radius: 16px;
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
   font-weight: 820;
-  box-shadow: 0 18px 34px rgba(22, 75, 61, 0.22);
+  box-shadow: none;
 }
 
 .advisorActions {
@@ -284,7 +284,7 @@ input[type="range"] {
   border: 1px solid var(--line);
   border-radius: 16px;
   color: var(--pine);
-  background: #fff;
+  background: var(--color-surface);
   font-weight: 850;
 }
 
@@ -301,13 +301,13 @@ input[type="range"] {
   padding: 0.65rem 0.75rem;
   border: 1px solid rgba(22, 75, 61, 0.12);
   border-radius: 14px;
-  background: #f7faf6;
+  background: var(--color-ground);
 }
 
 .advisorStatus.error {
-  color: #7a2d1d;
+  color: var(--color-accent-strong);
   border-color: rgba(122, 45, 29, 0.18);
-  background: #fff6f2;
+  background: var(--color-ground);
 }
 
 .shortlistHeader {
@@ -339,7 +339,7 @@ input[type="range"] {
   border: 1px solid rgba(255, 255, 255, 0.82);
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 18px 50px rgba(32, 48, 40, 0.1);
+  box-shadow: none;
 }
 
 .heroRecommendation > span {
@@ -381,7 +381,7 @@ input[type="range"] {
   padding: 0.9rem;
   border: 1px solid rgba(30, 45, 38, 0.1);
   border-radius: 18px;
-  background: #f7faf6;
+  background: var(--color-ground);
 }
 
 .mockResponse h3 {
@@ -400,7 +400,7 @@ input[type="range"] {
   padding: 0.32rem 0.52rem;
   border: 1px solid rgba(22, 75, 61, 0.12);
   border-radius: 999px;
-  color: #274137;
+  color: var(--color-ink-soft);
   background: var(--sage);
   font-size: 0.82rem;
   font-weight: 760;
@@ -456,7 +456,7 @@ input[type="range"] {
 
 .matchPill {
   padding: 0.28rem 0.45rem;
-  color: #132016;
+  color: var(--color-ink);
   background: rgba(216, 240, 122, 0.72);
 }
 
@@ -474,7 +474,7 @@ input[type="range"] {
   color: var(--pine);
   font-size: 0.7rem;
   font-weight: 860;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 
@@ -490,7 +490,7 @@ input[type="range"] {
   gap: 0.6rem;
   padding-top: 0.55rem;
   border-top: 1px solid rgba(30, 45, 38, 0.08);
-  color: #5b6760;
+  color: var(--color-muted);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -528,16 +528,16 @@ input[type="range"] {
   font-size: 0.82rem;
   font-weight: 850;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
 }
 
 .sectionIntro h2,
 .advisorText h2,
 .decisionReport h2 {
   margin-bottom: 0.65rem;
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  font-size: 2.8rem;
   line-height: 1.08;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .sectionIntro p,
@@ -563,13 +563,13 @@ input[type="range"] {
   text-align: left;
   color: var(--ink);
   background: rgba(255, 255, 255, 0.76);
-  box-shadow: 0 12px 34px rgba(32, 48, 40, 0.06);
+  box-shadow: none;
 }
 
 .needCard.active {
   border-color: rgba(22, 75, 61, 0.32);
-  background: #ffffff;
-  box-shadow: var(--shadow);
+  background: var(--color-surface);
+  box-shadow: none;
 }
 
 .needCard span {
@@ -596,7 +596,7 @@ input[type="range"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
-  background: #eef3ee;
+  background: var(--color-ground);
   color: var(--ink);
 }
 
@@ -607,7 +607,7 @@ input[type="range"] {
   border: 1px solid var(--line);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.78);
-  box-shadow: 0 12px 34px rgba(32, 48, 40, 0.06);
+  box-shadow: none;
 }
 
 .advisorPanel article svg {
@@ -625,7 +625,7 @@ input[type="range"] {
 }
 
 .carsSection {
-  background: #fbfcfa;
+  background: var(--color-surface);
 }
 
 .carsLayout {
@@ -644,7 +644,7 @@ input[type="range"] {
   border: 1px solid var(--line);
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 14px 36px rgba(32, 48, 40, 0.07);
+  box-shadow: none;
 }
 
 .filterTitle {
@@ -731,7 +731,7 @@ input[type="range"] {
   padding: 0.6rem 1rem;
   border: 0;
   border-radius: 14px;
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
   font-weight: 820;
 }
@@ -740,8 +740,8 @@ input[type="range"] {
   overflow: hidden;
   border: 1px solid rgba(30, 45, 38, 0.1);
   border-radius: 28px;
-  background: #fff;
-  box-shadow: 0 18px 46px rgba(32, 48, 40, 0.08);
+  background: var(--color-surface);
+  box-shadow: none;
 }
 
 .carImageWrap {
@@ -768,10 +768,10 @@ input[type="range"] {
   justify-content: center;
   gap: 0.55rem;
   border: 1px solid rgba(22, 75, 61, 0.12);
-  color: #52645b;
+  color: var(--color-muted);
   background:
     radial-gradient(circle at 22% 18%, rgba(219, 234, 242, 0.8), transparent 34%),
-    linear-gradient(135deg, #f8faf7 0%, #e8f0ea 100%);
+    linear-gradient(135deg, var(--color-ground) 0%, var(--color-track) 100%);
   font-size: 0.92rem;
   font-weight: 820;
 }
@@ -786,12 +786,12 @@ input[type="range"] {
   right: 1.2rem;
   padding: 0.42rem 0.65rem;
   border-radius: 999px;
-  color: #132016;
+  color: var(--color-ink);
   background: var(--lime);
   font-size: 0.86rem;
   font-weight: 850;
   cursor: help;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+  box-shadow: none;
 }
 
 .carContent {
@@ -812,7 +812,7 @@ input[type="range"] {
 
 .carContent h3 {
   margin-bottom: 0;
-  font-size: clamp(1.2rem, 2vw, 1.45rem);
+  font-size: 1.45rem;
   line-height: 1.1;
 }
 
@@ -831,8 +831,8 @@ input[type="range"] {
   padding: 0.22rem 0.48rem;
   border: 1px solid rgba(30, 45, 38, 0.09);
   border-radius: 999px;
-  color: #425148;
-  background: #f7faf6;
+  color: var(--color-ink-soft);
+  background: var(--color-ground);
   font-size: 0.73rem;
   font-weight: 850;
   line-height: 1;
@@ -847,14 +847,14 @@ input[type="range"] {
 
 .decisionSignal.watch {
   border-color: rgba(145, 115, 38, 0.18);
-  color: #70561c;
-  background: #fff8df;
+  color: var(--color-accent);
+  background: var(--color-ground);
 }
 
 .decisionSignal.warn {
   border-color: rgba(122, 45, 29, 0.16);
-  color: #7a2d1d;
-  background: #fff4ee;
+  color: var(--color-accent-strong);
+  background: var(--color-ground);
 }
 
 .marketStatusBadges {
@@ -875,8 +875,8 @@ input[type="range"] {
   padding: 0.24rem 0.5rem;
   border: 1px solid rgba(30, 45, 38, 0.1);
   border-radius: 999px;
-  color: #425148;
-  background: #f7faf6;
+  color: var(--color-ink-soft);
+  background: var(--color-ground);
   font-size: 0.73rem;
   font-weight: 850;
   line-height: 1;
@@ -896,20 +896,20 @@ input[type="range"] {
 
 .marketStatusBadge.unconfirmed {
   border-color: rgba(145, 115, 38, 0.18);
-  color: #70561c;
-  background: #fff8df;
+  color: var(--color-accent);
+  background: var(--color-ground);
 }
 
 .marketStatusBadge.low {
   border-color: rgba(55, 95, 119, 0.16);
-  color: #375f77;
-  background: #eef6fa;
+  color: var(--color-muted);
+  background: var(--color-ground);
 }
 
 .marketStatusBadge.watch {
   border-color: rgba(122, 45, 29, 0.16);
-  color: #7a2d1d;
-  background: #fff4ee;
+  color: var(--color-accent-strong);
+  background: var(--color-ground);
 }
 
 .carContent p,
@@ -930,11 +930,11 @@ input[type="range"] {
   padding: 0.58rem;
   border: 1px solid rgba(30, 45, 38, 0.08);
   border-radius: 14px;
-  background: #f7faf6;
+  background: var(--color-ground);
 }
 
 .metricItem span {
-  color: #5b6760;
+  color: var(--color-muted);
   font-size: 0.76rem;
   font-weight: 700;
 }
@@ -983,12 +983,12 @@ input[type="range"] {
 .cardActions a {
   border: 1px solid var(--line);
   color: var(--pine);
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .cardActions button {
   border: 0;
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
 }
 
@@ -1004,7 +1004,7 @@ input[type="range"] {
   border: 1px solid rgba(255, 255, 255, 0.78);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.88);
-  box-shadow: var(--shadow);
+  box-shadow: none;
   backdrop-filter: blur(18px);
 }
 
@@ -1026,14 +1026,14 @@ input[type="range"] {
   padding: 0.42rem 0.62rem;
   border: 0;
   border-radius: 999px;
-  color: #274137;
+  color: var(--color-ink-soft);
   background: var(--mist);
   font-size: 0.84rem;
   font-weight: 820;
 }
 
 .compareBar div button:hover {
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
 }
 
@@ -1043,7 +1043,7 @@ input[type="range"] {
   border: 1px solid var(--line);
   border-radius: 14px;
   color: var(--pine);
-  background: #fff;
+  background: var(--color-surface);
   font-weight: 820;
 }
 
@@ -1052,13 +1052,13 @@ input[type="range"] {
   gap: 0.35rem;
   padding: 0.65rem 0.8rem;
   border-radius: 15px;
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
   font-weight: 820;
 }
 
 .compareSection {
-  background: #eef3ee;
+  background: var(--color-ground);
 }
 
 .decisionReport {
@@ -1072,9 +1072,9 @@ input[type="range"] {
 .reportCard {
   padding: 1.2rem;
   border-radius: 28px;
-  color: #fbfff9;
+  color: var(--color-surface);
   background: var(--pine);
-  box-shadow: 0 18px 48px rgba(22, 75, 61, 0.18);
+  box-shadow: none;
 }
 
 .reportCard svg {
@@ -1117,12 +1117,12 @@ input[type="range"] {
   color: var(--lime);
   font-size: 0.78rem;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 
 .reportWinner strong {
-  color: #fbfff9;
+  color: var(--color-surface);
   font-size: 1.08rem;
   line-height: 1.12;
 }
@@ -1136,7 +1136,7 @@ input[type="range"] {
 
 .reportWinner a {
   justify-self: start;
-  color: #fbfff9;
+  color: var(--color-surface);
   font-size: 0.8rem;
   font-weight: 850;
 }
@@ -1161,7 +1161,7 @@ input[type="range"] {
   color: var(--lime);
   font-size: 0.72rem;
   font-weight: 900;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   text-transform: uppercase;
 }
 
@@ -1195,7 +1195,7 @@ input[type="range"] {
 
 .reportCompared strong {
   overflow-wrap: anywhere;
-  color: #fbfff9;
+  color: var(--color-surface);
   font-size: 0.88rem;
 }
 
@@ -1212,7 +1212,7 @@ input[type="range"] {
 
 .reportCompared a {
   justify-self: end;
-  color: #fbfff9;
+  color: var(--color-surface);
   font-size: 0.76rem;
   font-weight: 850;
 }
@@ -1223,7 +1223,7 @@ input[type="range"] {
   padding: 0 0.85rem;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 14px;
-  color: #102016;
+  color: var(--color-ink);
   background: var(--lime);
   font-weight: 850;
   cursor: pointer;
@@ -1242,15 +1242,15 @@ input[type="range"] {
 }
 
 .reportStatus.error {
-  color: #ffd7c9;
+  color: var(--color-surface);
 }
 
 .comparisonTable {
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 28px;
-  background: #fff;
-  box-shadow: 0 16px 42px rgba(32, 48, 40, 0.07);
+  background: var(--color-surface);
+  box-shadow: none;
 }
 
 .tableRow {
@@ -1269,17 +1269,17 @@ input[type="range"] {
 
 .tableRow span {
   color: var(--muted);
-  background: #fbfcfa;
+  background: var(--color-surface);
 }
 
 .tableRow strong.bestCell {
-  color: #102016;
+  color: var(--color-ink);
   background: rgba(216, 240, 122, 0.34);
 }
 
 .tableHead span,
 .tableHead strong {
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
 }
 
@@ -1312,12 +1312,12 @@ input[type="range"] {
   border: 1px solid var(--line);
   border-radius: 12px;
   color: var(--pine);
-  background: #fff;
+  background: var(--color-surface);
   font-weight: 820;
 }
 
 .qualitySection {
-  background: #fbfcfa;
+  background: var(--color-surface);
 }
 
 .compactTrust {
@@ -1328,14 +1328,14 @@ input[type="range"] {
   padding-block: clamp(2rem, 4vw, 3rem);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.54), rgba(220, 233, 223, 0.42)),
-    #f7faf6;
+    var(--color-ground);
 }
 
 .compactTrust h2 {
   max-width: 20ch;
   margin-bottom: 0.45rem;
   color: var(--ink);
-  font-size: clamp(1.65rem, 3vw, 2.45rem);
+  font-size: 2.45rem;
   line-height: 1.05;
 }
 
@@ -1343,7 +1343,7 @@ input[type="range"] {
   max-width: 52rem;
   margin: 0;
   color: var(--muted);
-  font-size: clamp(0.98rem, 1.5vw, 1.1rem);
+  font-size: 1.1rem;
 }
 
 .trustPills {
@@ -1365,11 +1365,11 @@ input[type="range"] {
   color: var(--pine);
   background: rgba(255, 255, 255, 0.76);
   font-weight: 840;
-  box-shadow: 0 10px 28px rgba(32, 48, 40, 0.06);
+  box-shadow: none;
 }
 
 .trustPills button {
-  color: #fafff5;
+  color: var(--color-surface);
   border-color: transparent;
   background: var(--pine);
 }
@@ -1382,7 +1382,7 @@ input[type="range"] {
 
 .segmentHeader,
 .notFoundPage {
-  background: #fbfcfa;
+  background: var(--color-surface);
 }
 
 .segmentHeader h1,
@@ -1390,9 +1390,9 @@ input[type="range"] {
 .carDetailHero h1 {
   max-width: 12ch;
   margin-bottom: 0.75rem;
-  font-size: clamp(2.4rem, 5vw, 4.8rem);
+  font-size: 4.8rem;
   line-height: 1;
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
 }
 
 .segmentHeader p,
@@ -1427,14 +1427,14 @@ input[type="range"] {
 .notFoundPage button,
 .detailActions button {
   border: 0;
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
 }
 
 .detailActions a {
   border: 1px solid var(--line);
   color: var(--pine);
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .carDetailHero {
@@ -1449,13 +1449,13 @@ input[type="range"] {
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 28px;
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 
 .carDetailHero .missingCarImage {
   aspect-ratio: 16 / 10;
   border-radius: 28px;
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
 
 .detailActions {
@@ -1482,12 +1482,12 @@ input[type="range"] {
   padding: 1.2rem;
   border: 1px solid var(--line);
   border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 12px 34px rgba(32, 48, 40, 0.06);
+  background: var(--color-surface);
+  box-shadow: none;
 }
 
 .detailNarrative h2 {
-  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  font-size: 2.4rem;
   line-height: 1.08;
 }
 
@@ -1525,8 +1525,8 @@ input[type="range"] {
   padding: 1.2rem;
   border: 1px solid var(--line);
   border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 12px 34px rgba(32, 48, 40, 0.06);
+  background: var(--color-surface);
+  box-shadow: none;
 }
 
 .qualityGrid svg {
@@ -1546,8 +1546,8 @@ footer {
   justify-content: space-between;
   gap: 1rem;
   padding: 1.2rem clamp(1rem, 5vw, 5rem);
-  color: #5c6962;
-  background: #e4ece5;
+  color: var(--color-muted);
+  background: var(--color-track);
 }
 
 footer span,
@@ -1667,7 +1667,7 @@ body {
     linear-gradient(180deg, rgba(4, 14, 12, 0.04), transparent 18rem),
     radial-gradient(circle at 18% 0%, rgba(168, 240, 191, 0.18), transparent 24rem),
     radial-gradient(circle at 100% 10%, rgba(128, 170, 156, 0.2), transparent 26rem),
-    #f4f3ee;
+    var(--color-ground);
 }
 
 .siteHeader:not(.siteHeaderCinematic) {
@@ -1675,7 +1675,7 @@ body {
   top: 0;
   border-bottom: 1px solid rgba(11, 35, 29, 0.08);
   background: rgba(246, 245, 240, 0.78);
-  box-shadow: 0 14px 44px rgba(22, 35, 30, 0.06);
+  box-shadow: none;
   backdrop-filter: blur(24px);
 }
 
@@ -1718,7 +1718,7 @@ body {
   z-index: -1;
   height: 12rem;
   content: "";
-  background: linear-gradient(180deg, transparent, #f4f3ee);
+  background: linear-gradient(180deg, transparent, var(--color-ground));
 }
 
 .heroCopy,
@@ -1730,10 +1730,10 @@ body {
 
 .heroCopy h1 {
   max-width: 12ch;
-  color: #fff;
-  font-size: clamp(3rem, 6vw, 5.6rem);
+  color: var(--color-surface);
+  font-size: 5.6rem;
   line-height: 0.96;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 
 .heroCopy p {
@@ -1741,7 +1741,7 @@ body {
 }
 
 .heroSearch .verificationBadge {
-  color: #eaffef;
+  color: var(--color-surface);
   border-color: rgba(194, 255, 210, 0.22);
   background: rgba(24, 92, 69, 0.42);
   backdrop-filter: blur(18px);
@@ -1750,7 +1750,7 @@ body {
 .heroSearchBox {
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(250, 252, 248, 0.9);
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
   backdrop-filter: blur(24px);
 }
 
@@ -1770,8 +1770,8 @@ body {
 .filterFooter button,
 .notFoundPage button {
   border: 0;
-  background: linear-gradient(180deg, #287256, #15513e);
-  box-shadow: 0 18px 42px rgba(5, 38, 28, 0.2);
+  background: linear-gradient(180deg, var(--color-muted), var(--color-ink-soft));
+  box-shadow: none;
 }
 
 .secondaryCta,
@@ -1790,10 +1790,10 @@ body {
 
 .heroRecommendation {
   overflow: hidden;
-  color: #fff;
+  color: var(--color-surface);
   border-color: rgba(255, 255, 255, 0.16);
   background: rgba(7, 15, 13, 0.48);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
   backdrop-filter: blur(22px);
 }
 
@@ -1803,12 +1803,12 @@ body {
 }
 
 .heroRecommendation h2 {
-  color: #fff;
+  color: var(--color-surface);
 }
 
 .heroRecommendation img,
 .heroRecommendation .missingCarImage {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: none;
 }
 
 .needSection,
@@ -1825,8 +1825,8 @@ body {
   border-radius: 30px;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(233, 241, 234, 0.82)),
-    #eef3ee;
-  box-shadow: 0 24px 70px rgba(32, 48, 40, 0.08);
+    var(--color-ground);
+  box-shadow: none;
 }
 
 .advisorPanel article,
@@ -1837,7 +1837,7 @@ body {
   border-color: rgba(22, 75, 61, 0.09);
   border-radius: 22px;
   background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 18px 50px rgba(32, 48, 40, 0.08);
+  box-shadow: none;
 }
 
 .needCard {
@@ -1874,13 +1874,13 @@ body {
 }
 
 .carCard:hover {
-  box-shadow: 0 28px 80px rgba(20, 38, 31, 0.14);
+  box-shadow: none;
 }
 
 .carImageWrap {
   background:
     linear-gradient(180deg, rgba(6, 20, 17, 0.04), rgba(6, 20, 17, 0)),
-    #f8faf7;
+    var(--color-ground);
 }
 
 .carImageWrap img,
@@ -1889,8 +1889,8 @@ body {
 }
 
 .matchBadge {
-  color: #f8fff7;
-  background: linear-gradient(180deg, #2a7a5c, #15513e);
+  color: var(--color-surface);
+  background: linear-gradient(180deg, var(--color-muted), var(--color-ink-soft));
 }
 
 .metricItem {
@@ -1901,11 +1901,11 @@ body {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 30px;
-  color: #fff;
+  color: var(--color-surface);
   background:
     linear-gradient(120deg, rgba(5, 17, 15, 0.95), rgba(12, 48, 38, 0.84)),
     radial-gradient(circle at 90% 20%, rgba(168, 240, 191, 0.16), transparent 18rem);
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.18);
+  box-shadow: none;
 }
 
 .decisionReport p,
@@ -1920,7 +1920,7 @@ body {
 
 .comparisonTable {
   border-radius: 26px;
-  box-shadow: 0 20px 60px rgba(32, 48, 40, 0.08);
+  box-shadow: none;
 }
 
 .qualitySection {
@@ -1931,7 +1931,7 @@ body {
 footer {
   margin-top: 0;
   color: rgba(255, 255, 255, 0.76);
-  background: #06110f;
+  background: var(--color-ink);
 }
 
 @media (max-width: 980px) {
@@ -1960,7 +1960,7 @@ footer {
   }
 
   .heroCopy h1 {
-    font-size: clamp(2.7rem, 13vw, 4.5rem);
+    font-size: 2.7rem;
   }
 
   .advisorPanel {
@@ -1988,14 +1988,14 @@ footer {
 }
 
 .siteHeaderCinematic .brandMark {
-  color: #a8f0bf;
+  color: var(--color-surface);
   background: rgba(20, 78, 61, 0.72);
 }
 
 .cinematicDetailPage {
   padding: 0;
   overflow: hidden;
-  background: #f6f5f0;
+  background: var(--color-ground);
 }
 
 .cinematicDetailPage .carDetailHero {
@@ -2004,11 +2004,11 @@ footer {
   align-items: center;
   min-height: 90vh;
   padding: clamp(7rem, 12vh, 10rem) clamp(1.25rem, 6vw, 6rem) clamp(9rem, 16vh, 12rem);
-  color: #fff;
+  color: var(--color-surface);
   background:
     linear-gradient(90deg, rgba(3, 11, 10, 0.92) 0%, rgba(7, 17, 15, 0.78) 34%, rgba(7, 17, 15, 0.22) 66%),
     linear-gradient(0deg, rgba(3, 9, 8, 0.94) 0%, rgba(3, 9, 8, 0.14) 45%),
-    var(--hero-image, radial-gradient(circle at 78% 42%, rgba(132, 171, 145, 0.58), transparent 34%), linear-gradient(135deg, #08120f, #1d3128 52%, #09100e));
+    var(--hero-image, radial-gradient(circle at 78% 42%, rgba(132, 171, 145, 0.58), transparent 34%), linear-gradient(135deg, var(--color-ink), var(--color-ink) 52%, var(--color-ink)));
   background-position: center;
   background-size: cover;
 }
@@ -2027,7 +2027,7 @@ footer {
 .cinematicDetailPage .verificationBadge {
   width: fit-content;
   margin-bottom: 1.2rem;
-  color: #dff7e7;
+  color: var(--color-surface);
   border-color: rgba(178, 245, 200, 0.24);
   background: rgba(20, 83, 64, 0.42);
   backdrop-filter: blur(16px);
@@ -2036,10 +2036,10 @@ footer {
 .cinematicDetailPage .carDetailHero h1 {
   max-width: 12ch;
   margin: 0 0 1rem;
-  color: #fff;
-  font-size: clamp(3rem, 7.5vw, 6.8rem);
+  color: var(--color-surface);
+  font-size: 6.8rem;
   line-height: 0.94;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   text-wrap: balance;
 }
 
@@ -2052,7 +2052,7 @@ footer {
   max-width: 34rem;
   margin-bottom: 1.15rem;
   color: rgba(255, 255, 255, 0.82);
-  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  font-size: 1.2rem;
   line-height: 1.6;
 }
 
@@ -2068,7 +2068,7 @@ footer {
 }
 
 .cinematicDetailPage .marketBadges .warning {
-  color: #ffe49a;
+  color: var(--color-surface);
   border-color: rgba(255, 207, 87, 0.28);
   background: rgba(124, 83, 10, 0.28);
 }
@@ -2086,13 +2086,13 @@ footer {
 }
 
 .cinematicDetailPage .detailActions button {
-  color: #fafff6;
-  background: linear-gradient(180deg, #287256, #15513e);
-  box-shadow: 0 18px 42px rgba(5, 38, 28, 0.36);
+  color: var(--color-surface);
+  background: linear-gradient(180deg, var(--color-muted), var(--color-ink-soft));
+  box-shadow: none;
 }
 
 .cinematicDetailPage .detailActions a {
-  color: #fff;
+  color: var(--color-surface);
   border-color: rgba(255, 255, 255, 0.28);
   background: rgba(0, 0, 0, 0.22);
   backdrop-filter: blur(14px);
@@ -2110,7 +2110,7 @@ footer {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 26px;
   background: rgba(12, 18, 16, 0.72);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.36);
+  box-shadow: none;
   backdrop-filter: blur(22px);
 }
 
@@ -2134,12 +2134,12 @@ footer {
 
 .cinematicDetailPage .detailStats .metricItem svg {
   margin-bottom: 0.35rem;
-  color: #a8f0bf;
+  color: var(--color-surface);
 }
 
 .cinematicDetailPage .detailStats .metricItem strong {
-  color: #fff;
-  font-size: clamp(1rem, 1.45vw, 1.35rem);
+  color: var(--color-surface);
+  font-size: 1.35rem;
   line-height: 1.1;
 }
 
@@ -2160,14 +2160,14 @@ footer {
   border: 1px solid rgba(28, 45, 38, 0.08);
   border-radius: 26px;
   background: rgba(255, 255, 255, 0.86);
-  box-shadow: 0 24px 70px rgba(28, 45, 38, 0.1);
+  box-shadow: none;
 }
 
 .cinematicDetailPage .aiSummaryCard h2,
 .cinematicDetailPage .detailInfoCard h2 {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(1.55rem, 3vw, 2.6rem);
+  font-size: 2.6rem;
   line-height: 1.02;
 }
 
@@ -2182,7 +2182,7 @@ footer {
   padding: 1rem;
   border: 1px solid rgba(28, 45, 38, 0.08);
   border-radius: 20px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .summaryColumns h3 {
@@ -2228,7 +2228,7 @@ footer {
   display: grid;
   gap: 0.8rem;
   min-height: 100%;
-  box-shadow: 0 14px 34px rgba(32, 48, 40, 0.06);
+  box-shadow: none;
 }
 
 .detailInfoCard dl {
@@ -2295,13 +2295,13 @@ footer {
     padding: 6rem 1rem 8rem;
     background:
       linear-gradient(180deg, rgba(3, 11, 10, 0.72), rgba(3, 11, 10, 0.94)),
-      var(--hero-image, linear-gradient(135deg, #08120f, #1d3128));
+      var(--hero-image, linear-gradient(135deg, var(--color-ink), var(--color-ink)));
     background-position: center;
     background-size: cover;
   }
 
   .cinematicDetailPage .carDetailHero h1 {
-    font-size: clamp(3rem, 15vw, 4.4rem);
+    font-size: 3rem;
   }
 
   .cinematicDetailPage .detailStats {
@@ -2380,7 +2380,7 @@ footer button {
 
 .heroCopy h1 {
   max-width: 13.5ch;
-  font-size: clamp(2.75rem, 5.15vw, 4.9rem);
+  font-size: 4.9rem;
   line-height: 0.98;
 }
 
@@ -2437,7 +2437,7 @@ footer button {
   max-width: 84rem;
   padding: 0.72rem 0.85rem;
   border-color: rgba(22, 75, 61, 0.1);
-  box-shadow: 0 18px 55px rgba(32, 48, 40, 0.12);
+  box-shadow: none;
 }
 
 .compareBar > span {
@@ -2455,17 +2455,17 @@ footer button {
   padding: 0 1rem;
   border: 0;
   border-radius: 15px;
-  color: #fafff5;
+  color: var(--color-surface);
   background: var(--pine);
   font-weight: 850;
-  box-shadow: 0 12px 28px rgba(22, 75, 61, 0.16);
+  box-shadow: none;
 }
 
 .compareSection {
   padding-top: clamp(2.25rem, 4vw, 4rem);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(238, 243, 238, 0.92)),
-    #eef3ee;
+    var(--color-ground);
 }
 
 .decisionReport {
@@ -2480,14 +2480,14 @@ footer button {
   color: var(--ink);
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(238, 243, 238, 0.88)),
-    #fff;
-  box-shadow: 0 24px 70px rgba(32, 48, 40, 0.1);
+    var(--color-surface);
+  box-shadow: none;
 }
 
 .decisionReport h2 {
   max-width: 15ch;
   color: var(--ink);
-  font-size: clamp(2.2rem, 4vw, 4rem);
+  font-size: 4rem;
 }
 
 .decisionReport p,
@@ -2503,8 +2503,8 @@ footer button {
   color: var(--ink);
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(220, 233, 223, 0.72)),
-    #f7faf6;
-  box-shadow: 0 16px 44px rgba(32, 48, 40, 0.09);
+    var(--color-ground);
+  box-shadow: none;
 }
 
 .decisionReport .reportCard svg {
@@ -2521,7 +2521,7 @@ footer button {
 }
 
 .decisionReport .reportBody button {
-  color: #fafff5;
+  color: var(--color-surface);
   border: 0;
   background: var(--pine);
 }
@@ -2533,7 +2533,7 @@ footer button {
 }
 
 .decisionReport .reportStatus.error {
-  color: #8f3420;
+  color: var(--color-accent-strong);
 }
 
 .comparisonTable {
@@ -2548,12 +2548,12 @@ footer button {
 
 .tableHead span,
 .tableHead strong {
-  background: #1e5948;
+  background: var(--color-ink-soft);
 }
 
 .advisorHint {
   margin: 0.55rem 0 0;
-  color: #66756c;
+  color: var(--color-muted);
   font-size: 0.86rem;
   line-height: 1.45;
 }
@@ -2569,7 +2569,7 @@ footer button {
   padding: 0.32rem 0.55rem;
   border: 1px solid rgba(216, 240, 122, 0.4);
   border-radius: 999px;
-  color: #102016;
+  color: var(--color-ink);
   background: rgba(216, 240, 122, 0.28);
   font-size: 0.74rem;
   font-weight: 860;
@@ -2577,25 +2577,25 @@ footer button {
 
 .missingDataNote {
   margin: -0.1rem 0 0.75rem;
-  color: #66756c;
+  color: var(--color-muted);
   font-size: 0.83rem;
   line-height: 1.4;
 }
 
 .metricItem.isMissing strong {
-  color: #6c776f;
-  font-size: clamp(0.9rem, 1.2vw, 1rem);
+  color: var(--color-muted);
+  font-size: 1rem;
 }
 
 .metricItem small {
-  color: #829087;
+  color: var(--color-muted);
   font-size: 0.7rem;
   font-weight: 780;
 }
 
 .reportBody .secondaryReportAction {
   border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #fbfff9;
+  color: var(--color-surface);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -2607,14 +2607,14 @@ footer button {
   padding: clamp(1.1rem, 2vw, 1.5rem);
   border: 1px solid rgba(22, 75, 61, 0.12);
   border-radius: 28px;
-  background: linear-gradient(135deg, #ffffff, #f4f7f3);
-  box-shadow: 0 18px 48px rgba(32, 48, 40, 0.08);
+  background: linear-gradient(135deg, var(--color-surface), var(--color-ground));
+  box-shadow: none;
 }
 
 .decisionMetricsCard h2 {
   margin-bottom: 0.45rem;
-  color: #102016;
-  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  color: var(--color-ink);
+  font-size: 2.25rem;
   line-height: 1.04;
 }
 
@@ -2640,7 +2640,7 @@ footer button {
 
 .decisionMetricGrid span {
   display: block;
-  color: #66756c;
+  color: var(--color-muted);
   font-size: 0.76rem;
   font-weight: 850;
 }
@@ -2649,12 +2649,12 @@ footer button {
   display: block;
   margin: 0.35rem 0;
   color: var(--pine);
-  font-size: clamp(1.1rem, 1.7vw, 1.55rem);
+  font-size: 1.55rem;
   line-height: 1;
 }
 
 .decisionMetricGrid p {
-  color: #728077;
+  color: var(--color-muted);
   font-size: 0.78rem;
 }
 
@@ -2694,7 +2694,7 @@ footer button {
   padding: 24px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
   box-shadow: none;
 }
 
@@ -2734,7 +2734,7 @@ footer button {
 
 .specQualificationNote {
   margin: 1rem 0 0;
-  color: #697374;
+  color: var(--color-muted);
   font-size: 0.875rem;
   line-height: 1.6;
 }
@@ -2747,7 +2747,7 @@ footer button {
   margin: 0.9rem 0 0;
   padding-top: 0.75rem;
   border-top: 1px solid rgba(30, 45, 38, 0.08);
-  color: #6c776f;
+  color: var(--color-muted);
   font-size: 0.8rem;
 }
 
@@ -2767,7 +2767,7 @@ footer button {
 
   .heroCopy h1 {
     max-width: 12ch;
-    font-size: clamp(2.8rem, 10vw, 4.4rem);
+    font-size: 2.8rem;
   }
 
   .heroSearchBox,
@@ -2852,7 +2852,7 @@ footer button {
   }
 
   .heroCopy h1 {
-    font-size: clamp(2.65rem, 14vw, 3.55rem);
+    font-size: 2.65rem;
   }
 
   .heroSearchBox,
@@ -2891,7 +2891,7 @@ footer button {
   }
 
   .decisionReport h2 {
-    font-size: clamp(2rem, 12vw, 3rem);
+    font-size: 2rem;
   }
 
   .tableRow span,
@@ -2913,12 +2913,12 @@ footer button {
   padding: 0.28rem 0.36rem;
   border-radius: 12px;
   background: rgba(4, 15, 13, 0.46);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
   backdrop-filter: blur(16px);
 }
 
 .siteHeaderCinematic .brand span:last-child {
-  color: #fff;
+  color: var(--color-surface);
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
 }
 
@@ -2930,18 +2930,18 @@ footer button {
 .filterFooter button {
   min-height: 2.45rem;
   padding-inline: 0.85rem;
-  color: #fafff5;
+  color: var(--color-surface);
   border-color: transparent;
   background: var(--pine);
 }
 
 .filterFooter button:hover {
-  background: #0f3d31;
+  background: var(--color-ink);
 }
 
 @media (min-width: 1100px) {
   .heroCopy h1 {
-    font-size: clamp(2.75rem, 4.7vw, 4.5rem);
+    font-size: 4.5rem;
   }
 }
 
@@ -2973,7 +2973,7 @@ footer button {
   }
 
   .cinematicDetailPage .carDetailHero h1 {
-    font-size: clamp(3rem, 14vw, 4rem);
+    font-size: 3rem;
   }
 }
 
@@ -3007,8 +3007,8 @@ footer button {
   padding: clamp(1rem, 2.4vw, 1.75rem);
   border: 1px solid rgba(22, 75, 61, 0.12);
   border-radius: 20px;
-  background: #fbfcfa;
-  box-shadow: 0 20px 54px rgba(32, 48, 40, 0.08);
+  background: var(--color-surface);
+  box-shadow: none;
 }
 
 .tcoHeader {
@@ -3028,7 +3028,7 @@ footer button {
 .tcoHeader h2 {
   margin: 0.3rem 0 0.45rem;
   color: var(--ink);
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  font-size: 2.8rem;
   line-height: 1.02;
 }
 
@@ -3049,11 +3049,11 @@ footer button {
   border: 1px solid rgba(22, 75, 61, 0.14);
   border-radius: 50%;
   color: var(--pine);
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .tcoReset:hover {
-  background: #edf3ee;
+  background: var(--color-ground);
 }
 
 .tcoLayout {
@@ -3069,7 +3069,7 @@ footer button {
   padding: 1rem;
   border: 1px solid rgba(22, 75, 61, 0.09);
   border-radius: 12px;
-  background: #f0f4ef;
+  background: var(--color-ground);
 }
 
 .tcoRange {
@@ -3082,7 +3082,7 @@ footer button {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
-  color: #58685f;
+  color: var(--color-muted);
   font-size: 0.78rem;
   font-weight: 760;
 }
@@ -3122,7 +3122,7 @@ footer button {
   display: grid;
   gap: 0.28rem;
   min-width: 0;
-  color: #627168;
+  color: var(--color-muted);
   font-size: 0.72rem;
   font-weight: 760;
 }
@@ -3134,7 +3134,7 @@ footer button {
   padding: 0.42rem 0.5rem;
   border: 1px solid rgba(22, 75, 61, 0.12);
   border-radius: 8px;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .tcoNumberInput input {
@@ -3151,7 +3151,7 @@ footer button {
 }
 
 .tcoNumberInput small {
-  color: #7a877f;
+  color: var(--color-muted);
   font-size: 0.65rem;
   white-space: nowrap;
 }
@@ -3170,14 +3170,14 @@ footer button {
   flex-direction: column;
   border: 1px solid rgba(22, 75, 61, 0.1);
   border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 12px 30px rgba(32, 48, 40, 0.06);
+  background: var(--color-surface);
+  box-shadow: none;
 }
 
 .tcoResultCard.isBest {
   border-color: rgba(123, 157, 73, 0.55);
-  background: linear-gradient(180deg, rgba(232, 247, 183, 0.46), #fff 38%);
-  box-shadow: 0 16px 38px rgba(83, 110, 47, 0.12);
+  background: linear-gradient(180deg, rgba(232, 247, 183, 0.46), var(--color-surface) 38%);
+  box-shadow: none;
 }
 
 .tcoResultHeading {
@@ -3190,7 +3190,7 @@ footer button {
 
 .tcoResultCard > span,
 .tcoResultHeading span {
-  color: #728077;
+  color: var(--color-muted);
   font-size: 0.7rem;
   font-weight: 820;
   text-transform: uppercase;
@@ -3207,8 +3207,8 @@ footer button {
   max-width: 7.5rem;
   padding: 0.34rem 0.45rem;
   border-radius: 6px;
-  color: #29452c;
-  background: #dff194;
+  color: var(--color-ink-soft);
+  background: var(--color-track);
   font-size: 0.62rem;
   line-height: 1.2;
   text-align: center;
@@ -3222,13 +3222,13 @@ footer button {
 
 .tcoPrimaryValue strong {
   color: var(--pine);
-  font-size: clamp(1.55rem, 2.6vw, 2.2rem);
+  font-size: 2.2rem;
   line-height: 1;
 }
 
 .tcoPrimaryValue span,
 .tcoSecondaryValues span {
-  color: #79867e;
+  color: var(--color-muted);
   font-size: 0.7rem;
 }
 
@@ -3245,7 +3245,7 @@ footer button {
   padding: 0.52rem;
   border: 1px solid rgba(22, 75, 61, 0.08);
   border-radius: 6px;
-  background: #f8faf7;
+  background: var(--color-ground);
 }
 
 .tcoSecondaryValues strong {
@@ -3260,7 +3260,7 @@ footer button {
   margin: 1rem 0 0.65rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #e9eee9;
+  background: var(--color-track);
 }
 
 .tcoStack span {
@@ -3277,7 +3277,7 @@ footer button {
   display: inline-flex;
   align-items: center;
   gap: 0.24rem;
-  color: #738078;
+  color: var(--color-muted);
   font-size: 0.62rem;
 }
 
@@ -3293,21 +3293,21 @@ footer button {
   gap: 0.3rem;
   margin: auto 0 0;
   padding-top: 1rem;
-  color: #53655b;
+  color: var(--color-muted);
   font-size: 0.72rem;
   font-weight: 780;
 }
 
 .tcoConsumptionNote small {
   margin-left: auto;
-  color: #89948e;
+  color: var(--color-muted);
   font-size: 0.62rem;
   font-weight: 700;
 }
 
 .tcoResultCard.isMissing {
-  color: #748078;
-  background: #f7f8f6;
+  color: var(--color-muted);
+  background: var(--color-ground);
 }
 
 .tcoMissingPrice {
@@ -3345,7 +3345,7 @@ footer button {
   justify-items: center;
   border: 1px dashed rgba(22, 75, 61, 0.2);
   border-radius: 8px;
-  color: #6f7d74;
+  color: var(--color-muted);
   text-align: center;
 }
 
@@ -3366,7 +3366,7 @@ footer button {
   margin-top: 1rem;
   padding-top: 0.85rem;
   border-top: 1px solid rgba(22, 75, 61, 0.08);
-  color: #6e7b73;
+  color: var(--color-muted);
   font-size: 0.72rem;
   line-height: 1.45;
 }

@@ -303,6 +303,7 @@ Permanent project rules for the Swedish EV Advisor codebase.
   Europe/UK use declared single narrative scopes and existing date guards.
   Regional sources never confirm Swedish availability or update canonical cars.
 - News sources never overwrite canonical vehicle prices/specs. Enqueue official-source verification instead.
+- Every new public news article must have a relevant, credited image on its article page and news card. Prefer an approved article photo or a reviewed archive photo of the subject. When neither exists, use a packaged, rights-reviewed illustration labelled with its actual subject and location. Verify the image in the rendered release before publication.
 - News publication requires attribution, evidence, originality, duplicate checks and an independent audit; confidence alone is insufficient.
 - Factual notices use short, deterministic source-bound templates, not free-form AI text.
   Use official pressrooms/ACEA, typed source-bound facts and three templates (model, price, registrations).

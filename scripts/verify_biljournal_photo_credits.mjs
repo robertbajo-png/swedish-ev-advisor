@@ -14,15 +14,15 @@ const cover = photoCredit(coverPhoto);
 const rightsText = /Bildkälla|Bildvillkor|M 93|Alexander-93|Wikimedia Commons|CC[- ]BY|creativecommons\.org/i;
 
 async function checkEntry(page, mobile) {
-  const footerLink = page.getByRole('contentinfo').getByRole('link', {name:'Källor och bildkrediter', exact:true});
-  assert.equal(await page.getByRole('link', {name:'Källor och bildkrediter', exact:true}).count(), 1);
+  const footerLink = page.getByRole('contentinfo').getByRole('link', {name:'Källor och bilder', exact:true});
+  assert.equal(await page.getByRole('link', {name:'Källor och bilder', exact:true}).count(), 1);
   assert.doesNotMatch(await page.locator('body').innerText(), rightsText);
   await (mobile ? footerLink.tap() : footerLink.click());
   const nav = page.getByRole('navigation', {name:'På källsidan'});
-  await nav.getByRole('link', {name:'Bildkrediter', exact:true}).focus();
+  await nav.getByRole('link', {name:'Bildkällor', exact:true}).focus();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.activeElement.id === 'bilder');
-  const photos = page.getByRole('region', {name:'Bildkrediter', exact:true});
+  const photos = page.getByRole('region', {name:'Bildkällor', exact:true});
   const hero = photos.getByRole('listitem').filter({has:page.getByRole('heading',{name:cover.title, exact:true})});
   assert.equal(await hero.count(),1);
   assert.match(await hero.innerText(), /© M 93 \/ Wikimedia Commons.*CC-BY-SA-3.0-DE/s);

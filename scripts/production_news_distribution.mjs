@@ -14,7 +14,7 @@ export const ORIGIN = 'https://elbilsagenten.se';
 const ACCOUNT = 'e52a9db99ad554c58db919e0c8296e81';
 const BUDGET_ID = '206ce4df-f219-4d67-be24-e4b56f52a6be';
 export const FUNCTION_SOURCE_PATHS = ['functions', 'src/advisor-matching.js', 'src/price-evidence.js',
-  'src/vehicle-names.js', 'src/spec-qualifications.js'];
+  'src/vehicle-names.js', 'src/spec-qualifications.js', 'src/advisor-redirect.js'];
 
 export function functionSourceFiles(sha) {
   const files = execFileSync('git', ['ls-tree','-r','--name-only',sha,'--',...FUNCTION_SOURCE_PATHS],

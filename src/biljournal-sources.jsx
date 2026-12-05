@@ -1,7 +1,7 @@
 
 import React, { useEffect } from 'react';
 import { publicArticles, safeNewsLink } from './news-presentation.js';
-import { editorialNewsImage } from './news-editorial-images.js';
+import { editorialNewsImage, topicNewsImage } from './news-editorial-images.js';
 import { coverPhoto, photoCredit } from './biljournal-images.js';
 import { assetPath, isOfflineReview } from './preview-paths.js';
 import responsive from './image-variants.json';
@@ -32,7 +32,7 @@ function Photos({ cars, articles }) {
     if (!photos.has(key)) photos.set(key, { photo, contexts: new Set() });
     photos.get(key).contexts.add(context);
   }
-  // The contextual link to Bildkrediter leads directly to the current three
+  // The contextual link to Bildkällor leads directly to the current three
   // homepage photographs; model-view and article credits follow as before.
   for (const car of featuredCarsForHome(cars, true)) {
     const alternate = featuredHomePhoto(car);
@@ -44,10 +44,11 @@ function Photos({ cars, articles }) {
     if (!isOfflineReview() || assetPath(candidate || car.image)) add(car.image,photoCredit(car.image),car.brand+' '+car.model+' · modellvyer');
   }
   for (const article of articles) {
-    const image = editorialNewsImage(article);
-    if (image && (!isOfflineReview() || assetPath(image.url))) add(image.url,{ ...image, title: image.caption || image.alt, license_id: image.license_name, changes: image.edits },article.title);
+    for (const image of [editorialNewsImage(article), topicNewsImage(article)]) {
+      if (image && (!isOfflineReview() || assetPath(image.url))) add(image.url,{ ...image, title: image.caption || image.alt, license_id: image.license_name, changes: image.edits },article.title);
+    }
   }
-  return <section aria-labelledby="bilder"><h2 id="bilder" tabIndex={-1}>Bildkrediter</h2>
+  return <section aria-labelledby="bilder"><h2 id="bilder" tabIndex={-1}>Bildkällor</h2>
     <ul className="bilSourcesList">{[...photos].map(([key,{photo,contexts}]) =>
       <li key={key}><h3>{photo.title || [...contexts][0]}</h3><p>{photo.credit || photo.author} · <External url={photo.source_url}>Bildkälla</External> · <External url={photo.license_url}>{photo.license_id || 'Bildvillkor'}</External></p>
         <p>{[...contexts].join(' · ')}</p>
@@ -61,6 +62,10 @@ function VariantEvidence({ car }) {
     {url:car.source,label:car.sourceName || 'Bilens faktakälla'},
     ...(car.practicalSource ? [{url:car.practicalSource,label:'Bagagevolym och mätvillkor'}] : []),
     ...(car.specSources || []),
+    ...(car.id === 'bmw-i4-edrive40-m-sport-business-edition-lagerbil-fw37556' ? [{
+      url: 'https://www.bmw.se/sv/alla-modeller/i-series/i4/bmw-i4-gran-coupe-technical-data.html/bmw-i4-edrive40-gran-coup%C3%A9/automatisk.bmw',
+      label: 'BMW i4 eDrive40 · Mått / Vikter · bromsad dragvikt med tillval. Individbilens utrustning är obekräftad.',
+    }] : []),
   ];
   const unique = [...new Map(sources.filter(s=>safeNewsLink(s.url)).map(s=>[s.url,s])).values()];
   return <li className="bilSourceItem"><h4 id={'bil-'+car.id} tabIndex={-1}>{car.brand} {car.model} · {car.variantName}</h4>
@@ -88,8 +93,8 @@ export function BiljournalSources({ cars, articles, target, link }) {
     }
   },[target,cars.length,published.length]);
   return <div className="bilSources bilWidth">
-    <h1>Källor och bildkrediter</h1><p>Här finns uppgifternas originalkällor, kontrolldatum och villkoren för bilderna.</p>
-    <nav aria-label="På källsidan">{link('/kallor?post=artiklar','Artiklar')}{link('/kallor?post=bilfakta','Bilfakta och priser')}{link('/kallor?post=kalkyl','Kalkylmetod')}{link('/kallor?post=bilder','Bildkrediter')}</nav>
+    <h1>Källor och bilder</h1><p>Här finns uppgifternas originalkällor, kontrolldatum och villkoren för bilderna.</p>
+    <nav aria-label="På källsidan">{link('/kallor?post=artiklar','Artiklar')}{link('/kallor?post=bilfakta','Bilfakta och priser')}{link('/kallor?post=kalkyl','Kalkylmetod')}{link('/kallor?post=bilder','Bildkällor')}</nav>
     <section aria-labelledby="kallor"><h2 id="kallor" tabIndex={-1}>Källor</h2>
       <h3 id="artiklar" tabIndex={-1}>Artiklar</h3>
       <ul className="bilSourcesList">{published.map(article => <li key={article.id}><h4 id={'artikel-'+article.slug} tabIndex={-1}>{article.title}</h4>
