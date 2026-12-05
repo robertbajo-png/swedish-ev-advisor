@@ -142,7 +142,7 @@ try {
     assert.equal(loaded.fit, 'contain');
     assert(loaded.width > 0 && responsive.variants.some(asset => asset.url === loaded.src));
     const specs = (await hero.locator('.vehicleHeroStats').innerText()).replace(/\s+/gu, ' ');
-    for (const value of ['999 000 kr','524\u2013601 km','350 kW','2200 kg']) assert(specs.includes(value), value);
+    for (const value of ['999 000 kr','524\u2013601 km','350 kW','2 200 kg']) assert(specs.includes(value), value);
     assert.match(await page.locator('#specifikationer').innerText(), /20,5\u201323,1 kWh\/100 km/);
     assert.equal(await page.getByRole('link', {name:/^Foto: Polestar/}).first().getAttribute('href'), photo.source_url);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

@@ -72,7 +72,7 @@ const formatDecimal = (value) =>
 
 function detailValue(value, unit = '') {
   if (value === null || value === undefined || value === '') return 'Uppgift saknas';
-  const display = typeof value === 'number' && !Number.isInteger(value)
+  const display = typeof value === 'number'
     ? new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 2 }).format(value) : value;
   return `${display}${unit ? ` ${unit}` : ''}`;
 }
@@ -343,6 +343,9 @@ function exportCompareCsv(cars) {
   URL.revokeObjectURL(url);
 }
 
+// An expired campaign or list price is history, not a current price: never rank or filter on it.
+const currentCatalogPrice = (car, today) => expiredPrice(car, today) ? null : car.price;
+
 function scoreCar(car, advisor) {
   const text = advisor.prompt.toLowerCase();
   const price = car.priceType === MANUFACTURER_FROM_PRICE ? null : car.price;
@@ -365,7 +368,7 @@ function scoreCar(car, advisor) {
 
 // The final slider position is a distinct, unbounded option, not a price.
 const noPriceCapSliderValue = 1210000;
-const defaultFilters = { body: 'Alla', brand: 'Alla', query: '', maxPrice: null, minRange: 0, towRequired: false, priceKnown: false, sort: 'match' };
+const defaultFilters = { body: 'Alla', brand: 'Alla', query: '', maxPrice: null, minRange: 0, towRequired: false, priceKnown: false, sort: 'name' };
 const MAX_COMPARE = 3;
 const BASE_URL = (import.meta.env.VITE_SITE_URL || 'https://elbilsagenten.se').replace(/\/$/, '');
 const APP_BASE_PATH = (import.meta.env.VITE_APP_BASE_PATH || '').replace(/\/$/, '');
@@ -645,14 +648,15 @@ export function App({ initialData } = {}) {
       .filter((car) => filters.body === 'Alla' || car.body === filters.body)
       .filter((car) => filters.brand === 'Alla' || car.brand === filters.brand)
       .filter((car) => `${car.brand} ${car.canonicalModel || ''} ${car.model}`.toLocaleLowerCase('sv-SE').includes(filters.query.trim().toLocaleLowerCase('sv-SE')))
-      .filter((car) => filters.maxPrice == null || !car.price || car.price <= filters.maxPrice)
+      .filter((car) => filters.maxPrice == null || !currentCatalogPrice(car, today) || car.price <= filters.maxPrice)
       .filter((car) => (car.rangeMinimum ?? car.range) >= filters.minRange)
       .filter((car) => !filters.towRequired || car.towing > 0)
       .filter((car) => !filters.priceKnown || !!car.price)
       .sort((a, b) => {
-        if (filters.sort === 'price') return (a.price || 9999999) - (b.price || 9999999);
+        if (filters.sort === 'price') return (currentCatalogPrice(a, today) || 9999999) - (currentCatalogPrice(b, today) || 9999999);
         if (filters.sort === 'range') return b.range - a.range;
         if (filters.sort === 'efficiency') return (a.consumption || 999) - (b.consumption || 999);
+        if (filters.sort === 'name') return `${a.brand} ${a.canonicalModel || a.model}`.localeCompare(`${b.brand} ${b.canonicalModel || b.model}`, 'sv-SE') || b.score - a.score;
         return b.score - a.score;
       });
   }, [cars, effectiveAdvisor, filters, route, today]);
@@ -929,7 +933,7 @@ function FilterSidebar({ filters, setFilters, resultCount, totalCount, onReset, 
           update('maxPrice', value === noPriceCapSliderValue ? null : value);
         }} />
     </div>
-    <div className="vehicleFilterRange"><label htmlFor={prefix + '-range'}>Minsta räckvidd</label><output htmlFor={prefix + '-range'}>{filters.minRange ? filters.minRange + ' km' : 'Alla räckvidder'}</output><input id={prefix + '-range'} type="range" min="0" max="1000" step="20" value={filters.minRange} onChange={(event) => update('minRange', Number(event.target.value))} /></div>
+    <div className="vehicleFilterRange"><label htmlFor={prefix + '-range'}>Minsta räckvidd</label><output htmlFor={prefix + '-range'}>{filters.minRange ? detailValue(filters.minRange, 'km') : 'Alla räckvidder'}</output><input id={prefix + '-range'} type="range" min="0" max="1000" step="20" value={filters.minRange} onChange={(event) => update('minRange', Number(event.target.value))} /></div>
     <div className="filterToggles"><label><input type="checkbox" checked={filters.towRequired} onChange={(event) => update('towRequired', event.target.checked)} /> Dragvikt angiven</label><label><input type="checkbox" checked={filters.priceKnown} onChange={(event) => update('priceKnown', event.target.checked)} /> Pris angivet</label></div>
     <p className="vehicleFilterNote">{resultCount} av {totalCount} varianter</p>
   </aside>;
@@ -1015,7 +1019,7 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
         <a className="vehicleBackLink" href={appPath('/bilar')} onClick={(event) => { if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); navigate('/bilar'); } }}>Alla elbilar <ArrowRight size={15} /></a>
         <span className="vehicleHeroSource"><BadgeCheck size={15} /> Uppgifter med svenska källor</span>
         <h1 id="vehicle-title">{car.brand} {identity.model}<span>{identity.variant}</span></h1>
-        <p className="vehicleHeroDescription">{car.rangeVerified != null ? (car.rangeInterval || car.rangeVerified + ' km') + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP. ' : ''}{car.dcVerified != null ? 'DC-laddning upp till ' + detailValue(car.dcVerified, 'kW') + '.' : ''}</p>
+        <p className="vehicleHeroDescription">{car.rangeVerified != null ? (car.rangeInterval || detailValue(car.rangeVerified, 'km')) + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP. ' : ''}{car.dcVerified != null ? 'DC-laddning upp till ' + detailValue(car.dcVerified, 'kW') + '.' : ''}</p>
         <div className="vehicleHeroActions"><button className="uiPrimary" type="button" aria-pressed={selected} onClick={() => onCompare(car.id)}>{selected ? <Check size={17} /> : <Plus size={17} />}{selected ? 'Tillagd i jämförelse' : 'Lägg till i jämförelse'}</button><AppLink path={advisorPath([car.id])}>Fråga om bilen</AppLink><AppLink path={'/kostnad/'+car.id}>Ägandekostnad <ArrowRight size={16} /></AppLink>{selected && <button className="vehicleHeroCompareLink" type="button" onClick={() => navigate('/jamfor')}>Jämför nu <ArrowRight size={16} /></button>}</div>
       </div>
       <div className="vehicleHeroMedia"><CarImage key={car.id} car={car} priority wholeFrame /></div>
@@ -1042,7 +1046,7 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
 }
 
 function AiSummaryCard({ car }) {
-  const strengths = [car.rangeVerified != null ? (car.rangeInterval || car.rangeVerified + ' km') + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP.' : null, car.dcVerified != null ? 'DC-laddning upp till ' + detailValue(car.dcVerified, 'kW') + '.' : null, car.towingVerified != null ? 'Angiven dragvikt: ' + car.towingVerified + ' kg.' : null].filter(Boolean);
+  const strengths = [car.rangeVerified != null ? (car.rangeInterval || detailValue(car.rangeVerified, 'km')) + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP.' : null, car.dcVerified != null ? 'DC-laddning upp till ' + detailValue(car.dcVerified, 'kW') + '.' : null, car.towingVerified != null ? (car.towingVerified === 0 ? 'Ej godkänd för släp.' : 'Angiven dragvikt: ' + detailValue(car.towingVerified, 'kg') + '.') : null].filter(Boolean);
   const missing = [[car.price, 'svenskt pris'], [car.dcVerified, 'DC-laddning'], [car.towingVerified, 'dragvikt']].filter(([value]) => value == null).map(([, label]) => label);
   const practical = [car.seatsVerified != null ? car.seatsVerified + ' säten.' : null, car.cargoVerified != null ? 'Bagageutrymme: ' + car.cargoVerified + ' liter.' : null].filter(Boolean);
   return <section className="vehicleAssessment" id="bilprofil"><div><h2>Uppgifter för den här versionen</h2><p>Räckvidden mäts enligt WLTP. Väder, hastighet och last påverkar hur långt du kommer.</p></div><div className="vehicleAssessmentColumns"><SummaryBlock title="Säten och bagage" items={practical.length ? practical : ['Verifierade uppgifter saknas.']} /><SummaryBlock title="Räckvidd, laddning och dragvikt" items={strengths.length ? strengths : ['Uppgift saknas i databasen.']} />{!!missing.length && <SummaryBlock title="Uppgifter som saknas" items={missing} />}</div></section>;
@@ -1177,7 +1181,7 @@ function RecommendationText({ cars, report, status, onRunReport, onExportCsv }) 
               <span>{Math.round(item.decision_score)} poäng</span>
               <small>
                 {item.price_sek ? (cars.some(car => car.canonicalKey === item.variant_key && car.priceType === MANUFACTURER_FROM_PRICE)
-                  ? 'Fr\u00e5n ' + formatSEK(item.price_sek) : formatSEK(item.price_sek)) : 'Pris saknas'} · {item.wltp_range_km ? `${item.wltp_range_km} km WLTP` : 'WLTP saknas'}
+                  ? 'Fr\u00e5n ' + formatSEK(item.price_sek) : formatSEK(item.price_sek)) : 'Pris saknas'} · {item.wltp_range_km ? `${detailValue(item.wltp_range_km, 'km')} WLTP` : 'WLTP saknas'}
               </small>
               {item.source_url && <AppLink path="/kallor?post=bilfakta">Källor för bilfakta</AppLink>}
             </div>

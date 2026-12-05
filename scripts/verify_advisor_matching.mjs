@@ -14,9 +14,13 @@ const matched = matchAdvisorVariants(rows, requirements);
 assert.deepEqual(matched.shortlist.map((r) => r.id), ['good']);
 assert.equal(matched.excluded_unknown_count, 4);
 assert.equal(matched.shortlist[0].source_url, raw.source_url);
-assert.ok(matched.shortlist[0].reasons.some((line) => line.includes('1500 kg')));
+assert.ok(matched.shortlist[0].reasons.some((line) => /^Verifierad dragvikt: 1\u00a0500 kg\.$/.test(line)));
 assert.ok(matched.shortlist[0].reasons.some((line) => line.includes('600 km')));
 assert.equal(matched.recommendation_method, 'database_rules');
+// A lead car that only just meets a requirement ranks below one that meets every requirement with margin.
+const marginRows = [make({ id: 'exact-tow', brand: 'Edge', wltp_range_km: 700, boot_liters: 600 }), make({ id: 'roomy-tow', brand: 'Roomy', tow_kg: 1800 })];
+assert.deepEqual(matchAdvisorVariants(marginRows, requirements).shortlist.map((r) => r.id), ['roomy-tow', 'exact-tow']);
+assert.deepEqual(matchAdvisorVariants([marginRows[0]], requirements).shortlist.map((r) => r.id), ['exact-tow'], 'A narrow margin never excludes a car');
 assert.deepEqual(matchAdvisorVariants(rows, { ...requirements, budget_sek: 100000 }).shortlist, []);
 assert.deepEqual(matchAdvisorVariants([make({ tow_kg: 0 })], { ...requirements, min_tow_kg: 1 }).shortlist, []);
 assert.equal(matchAdvisorVariants([make({ tow_kg: 0 })], { ...requirements, min_tow_kg: null }).shortlist.length, 1);

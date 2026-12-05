@@ -74,7 +74,10 @@ try {
     await overflow('answer');
     await shot('answer');
 
-    const sources = page.getByRole('link',{name:/Källa \d+/});
+    const leadNotes = await page.locator('.dAnswerLead .dLeadFootnote a').evaluateAll(links => links.map(link => link.getAttribute('href')));
+    assert(leadNotes.length >= 1 && leadNotes.every(href => /^#k\d+$/.test(href)),'The answer summary cites its sources with footnotes');
+    assert.doesNotMatch(await page.locator('.dResults').innerText(),/\d{4} (?:kg|km|kr|kW|l)\b/,'Numbers use Swedish thousand separators');
+    const sources = page.locator('.dClaimSources').getByRole('link',{name:/Källa \d+/});
     const hitAreas = [];
     for (const link of await sources.all()) {
       hitAreas.push(await link.evaluate(node => {
@@ -106,13 +109,14 @@ try {
           repeated:/\d/.test(price) && [...prose].some(p=>p.textContent.replace(/\s+/g,' ').includes(price)),
           border:getComputedStyle(card).borderTopWidth,
           photoGutter:frame ? Math.abs(frame.width-image.getBoundingClientRect().width) / frame.width : null,
-          photoAspect:frame ? Math.abs(frame.height-frame.width*image.naturalHeight/image.naturalWidth) : null,
+          alternative:card.classList.contains('dAlternativeCar'),
+          photoAspect:frame ? Math.abs(frame.height-frame.width*(card.classList.contains('dAlternativeCar') ? 9/16 : image.naturalHeight/image.naturalWidth)) : null,
         };
       }));
     });
     for (const item of itemLayout) {
       assert(item.lineChange <= 1 && item.prices === 1 && !item.repeated && item.border === '0px');
-      if (item.photoAspect != null) assert(item.photoAspect <= 1 && item.photoGutter <= 0.16,'Natural frame without side mattes');
+      if (item.photoAspect != null) assert(item.photoAspect <= 1 && item.photoGutter <= 0.16,item.alternative ? 'Alternatives share one 16:9 photo frame' : 'Natural frame without side mattes');
     }
     const source = lead.getByRole('link',{name:/Källa \d+/}).first();
     await source.press('Enter');
@@ -224,6 +228,8 @@ try {
     const newsPhotos = await decodePhotos('.dNewsCard figure img');
     assert.equal(newsPhotos.length,8);
     assert(newsPhotos.every(pixels => pixels > 0),'All eight news photos decode');
+    const newsRatios = await page.locator('.dNewsCard figure img').evaluateAll(images => images.map(image => image.getBoundingClientRect().width / image.getBoundingClientRect().height));
+    assert(newsRatios.every(ratio => Math.abs(ratio - 1.5) < 0.02),'News photos share one 3:2 frame');
     if (width === 390 || width === 1440) {
       await page.locator('.dNewsGrid').screenshot({path:join(out,width + '-whole-news.png'),style:sectionCaptureStyle});
     }

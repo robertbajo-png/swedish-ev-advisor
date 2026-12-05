@@ -1,5 +1,5 @@
 import { MANUFACTURER_FROM_PRICE } from './price-evidence.js';
-import { advisorVariantMatches, normalizeRequirements, REQUIREMENT_FIELDS } from './advisor-matching.js';
+import { advisorVariantMatches, isNarrowMargin, MARGIN_THRESHOLDS, normalizeRequirements, REQUIREMENT_FIELDS } from './advisor-matching.js';
 import { vehiclePriceLabel } from './vehicle-catalog.js';
 
 const number = new Intl.NumberFormat('sv-SE');
@@ -65,13 +65,13 @@ export function collectAdvisorSources(recommendations) {
   return { entries, sources: [...sources.values()] };
 }
 
-export const marginThresholds = { price: 0.005, range: 0.05, tow: 0.10 };
+export const marginThresholds = MARGIN_THRESHOLDS;
 
 export function requirementMargin(key, value, target) {
   if (!Number.isFinite(value) || !Number.isFinite(target) || target <= 0 || !Object.hasOwn(marginThresholds, key)) return null;
   const delta = key === 'price' ? target - value : value - target;
   const unit = { price: 'kr', range: 'km', tow: 'kg' }[key];
-  const narrow = delta >= 0 && delta * 1000 < target * Math.round(marginThresholds[key] * 1000);
+  const narrow = isNarrowMargin(key, delta, target);
   const text = key === 'price' ? `${metricText(Math.abs(delta), unit)} ${delta >= 0 ? 'under' : 'över'}`
     : `${delta >= 0 ? '+' : '−'}${metricText(Math.abs(delta), unit)}`;
   return { text, tone: delta < 0 ? 'below' : narrow ? 'narrow' : 'positive' };

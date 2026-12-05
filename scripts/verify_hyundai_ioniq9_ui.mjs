@@ -111,7 +111,7 @@ try{
     assert(verifiedAssets.some(asset=>asset.url===photo.path)&&photo.fit==='contain'&&photo.width>0,
       'Unexpected rendered IONIQ 9 image: '+JSON.stringify(photo));
     const stats=flat(await hero.locator('.vehicleHeroStats').innerText());
-    for(const value of [priceTypeLabel(MANUFACTURER_FROM_PRICE),'850 900 kr','606 km','233 kW','2500 kg'])assert(stats.includes(value),value);
+    for(const value of [priceTypeLabel(MANUFACTURER_FROM_PRICE),'850 900 kr','606 km','233 kW','2 500 kg'])assert(stats.includes(value),value);
     const schema=JSON.parse(await page.locator('script[data-jsonld="page"]').textContent());
     assert(!schema.offers,'A starting price is not a fixed product offer');
     const detail=flat(await page.locator('#specifikationer').innerText());
