@@ -132,7 +132,7 @@ try {
     await primaryNav.getByRole('link', { name: 'Alla elbilar', exact: true }).click();
     await page.waitForURL('**/bilar');
     await primaryNav.getByRole('link', { name: 'Rådgivaren', exact: true }).click();
-    await page.waitForURL(new URL('/',base).href);
+    await page.waitForURL(new URL('/#home-advisor-query',base).href);
     await noWeek();
     assert.equal(await featured.count(),1);
     assert(await input.evaluate(el=>el===document.activeElement));

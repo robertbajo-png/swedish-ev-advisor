@@ -91,7 +91,8 @@ try {
         if (width > 560) {
           const cards = await page.locator('.carCard').evaluateAll((nodes) => nodes.map((node) => ({
             top: node.getBoundingClientRect().top,
-            price: node.querySelector('.homeVehiclePrice').getBoundingClientRect().top,
+            priceGap: node.querySelector('.homeVehiclePrice').getBoundingClientRect().top -
+              node.querySelector('.vehicleCardIdentity').getBoundingClientRect().bottom,
             title: node.querySelector('.vehicleCardTitle').textContent,
           })));
           let pairs = 0;
@@ -99,10 +100,11 @@ try {
             const previous = cards[i - 1], current = cards[i];
             if (Math.abs(current.top - previous.top) < 2) {
               pairs++;
-              assert(Math.abs(current.price - previous.price) < 2, `${width}: card prices share a baseline (${previous.title}, ${current.title})`);
             }
           }
           assert(pairs > 0, `${width}: multicolumn catalog rows are exercised`);
+          assert(cards.every(card => card.priceGap >= 0 && card.priceGap <= 20),
+            `${width}: each price follows its own identity without overlap or excess space`);
         }
         if (width <= 800) {
           const sizes = await page.locator('.catalogViewToggle button, .catalogFilterTrigger, .catalogSort select').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
@@ -133,11 +135,11 @@ try {
           const rects = [...range.getClientRects()];
           const extraTitleHeight = Math.max(0, titleBox.height - 2 * parseFloat(getComputedStyle(title).lineHeight));
           return {
-            compactHeight: node.getBoundingClientRect().height - extraTitleHeight,
+            compactHeight: node.lastElementChild.getBoundingClientRect().height - extraTitleHeight,
             fullTitleVisible: rects.length > 0 && rects.every(rect => rect.right <= titleBox.right + 1 && rect.bottom <= titleBox.bottom + 2),
           };
         }));
-        assert(cards.every(card => card.compactHeight <= 176 && card.fullTitleVisible), `${width}: compact selections with full model names`);
+        assert(cards.every(card => card.compactHeight <= 176 && card.fullTitleVisible), `${width}: compact selection copy with full model names beside uncropped photos`);
       }
       if (width === 1440 || width === 390) {
         await page.waitForFunction(() => [...document.images].filter((image) => {
