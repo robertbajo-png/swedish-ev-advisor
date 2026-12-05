@@ -69,6 +69,25 @@ export async function snapshot(config, { fetchImpl = fetch } = {}) {
     upload_required: hash !== newsHash(current.records) || rss_update_required || public_content_update_required };
 }
 
+export function authorizeProductionRedeploy(plan, env = {}) {
+  const requested = env.NEWS_PRODUCTION_REDEPLOY_HASH || '';
+  if (!requested) return plan;
+  assert(env.GITHUB_EVENT_NAME === 'workflow_dispatch' && env.GITHUB_REF === 'refs/heads/main',
+    'An unchanged redeployment requires a manual dispatch on main');
+  assert(/^[a-f0-9]{64}$/.test(requested), 'Use the exact published snapshot SHA-256');
+  assert(plan.records.length > 0 && plan.snapshot_hash === requested && newsHash(plan.records) === requested,
+    'The published snapshot differs from the requested SHA-256');
+  assert.equal(plan.upload_required, false, 'Run normal distribution when production content differs');
+  return { ...plan, unchanged_redeploy: true, upload_required: true };
+}
+
+export function productionDeliveryDiagnostic(error) {
+  if (error.provider === 'Cloudflare' && Number.isInteger(error.httpStatus) && error.httpStatus >= 400 && error.httpStatus <= 599) {
+    return `Cloudflare API returned HTTP ${error.httpStatus} before upload. Check the existing Pages credential, scope and expiration.`;
+  }
+  return error.name === 'AssertionError' ? error.message : 'Production news delivery failed; credentials and provider bodies suppressed';
+}
+
 export async function checkTarget(config, { fetchImpl = fetch } = {}) {
   await checkDistributionCi(config, { fetchImpl });
   const project = cloudflareResult(await readApi(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/pages/projects/${PROJECT}`,
@@ -130,7 +149,8 @@ async function main() {
   const mode = process.argv[2];
   let result;
   if (mode === 'snapshot' || mode === 'confirm') {
-    result = await snapshot({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_ANON_KEY });
+    result = authorizeProductionRedeploy(
+      await snapshot({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_ANON_KEY }), process.env);
     if (mode === 'confirm') assert.equal(result.snapshot_hash, process.env.NEWS_SNAPSHOT_HASH, 'News changed after build');
     else {
       await atomicJson('public/data/news_articles.json', { generated_at: new Date().toISOString(), records: result.records });
@@ -147,7 +167,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error => {
-    console.error(error.name === 'AssertionError' ? error.message : 'Production news delivery failed; credentials and provider bodies suppressed');
+    console.error(productionDeliveryDiagnostic(error));
     process.exitCode = 1;
   });
 }

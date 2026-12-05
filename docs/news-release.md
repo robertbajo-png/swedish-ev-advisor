@@ -190,6 +190,14 @@ canonical catalog, runtime functions and advisor budget binding. The older previ
 distributor retains its preview-only target. A delivery retry never buys another
 article. The schedule also catches a missed post-publication deployment.
 
+If the Cloudflare check reports HTTP 401 or 403, verify the existing Pages
+credential and replace it in the same GitHub environment if expired, without
+adding permissions or changing either budget. A manual dispatch on `main`
+can set `redeploy_hash` to the exact SHA-256 of the current nonempty published
+news snapshot. The workflow accepts it only when the public view and the live
+snapshot already match. Use this to test the complete upload after credential
+rotation without invoking the news writer or publishing a new record.
+
 Owner controls: `NEWS_AUTOMATION_ENABLED`, `NEWS_SHORT_ARTICLES_ENABLED` and
 `NEWS_PRODUCTION_DISTRIBUTION_ENABLED` in GitHub, plus the existing private
 `news_ai_config.enabled/publication_enabled` switches. Disable both database
