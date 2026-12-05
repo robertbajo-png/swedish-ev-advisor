@@ -17,10 +17,12 @@ const photo='/media/vehicles/kia-ev2-press-42a663c6e0ce.jpg';
 const hash=createHash('sha256').update(await readFile('public'+photo)).digest('hex');
 assert.equal(hash,'42a663c6e0ce765ebc59d1865699e61c99909e4a1b3fe6f7b7f20204e63392d9');
 const publicRows=normalizePublicVariants(rows),requirements=ruleRequirements({budget:500000,range:300});
-const advice=matchAdvisorVariants(publicRows,{...requirements,min_tow_kg:750,min_seats:5});
-assert.equal(advice.shortlist.length,3);
-assert.equal(matchAdvisorVariants(publicRows,{...requirements,awd_required:true}).shortlist.length,0);
-assert.equal(matchAdvisorVariants(publicRows,{...requirements,min_tow_kg:751}).shortlist.length,0);
+const replay={asOf:'2026-11-15'};
+const advice=matchAdvisorVariants(publicRows,{...requirements,min_tow_kg:750,min_seats:5},replay);
+assert.equal(advice.matching_count,3);
+assert.equal(advice.shortlist.length,1);
+assert.equal(matchAdvisorVariants(publicRows,{...requirements,awd_required:true},replay).matching_count,0);
+assert.equal(matchAdvisorVariants(publicRows,{...requirements,min_tow_kg:751},replay).matching_count,0);
 await mkdir(output,{recursive:true});
 const browser=await launchQaBrowser(),checks=[],errors=[];
 try{
@@ -89,7 +91,7 @@ try{
  assert.equal(await priceSlider.getAttribute('aria-valuetext'),'Inget pristak');
  const picker=page.locator('.vehicleVariantPicker select');await picker.waitFor();
  for(const r of rows){await picker.selectOption(vehicleSlug(r.brand,r.model,r.variant_name));await page.locator('.homeVehicleActions button').click();await page.locator('.homeVehicleActions button[aria-pressed="true"]').waitFor();}
- await page.locator('.siteHeader').getByRole('link',{name:'Jämför',exact:true}).click();
+ await page.getByRole('navigation',{name:'Huvudnavigation'}).getByRole('link',{name:'Jämför (3)',exact:true}).click();
  const table=await page.locator('table').first().innerText();
  for(const label of ['Kia EV2','GT Line','150 kW','10,5 kW','362','317 km','413 km','453 km'])assert(table.includes(label));
  assert.deepEqual(errors,[]);

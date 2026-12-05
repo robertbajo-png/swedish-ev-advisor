@@ -37,8 +37,11 @@ for (const article of records) {
   const story = page.find(node => hasClass(node, 'journalArticle'));
   const figure = story?.childNodes.find(node => hasClass(node, 'journalImage'));
   const photo = figure?.childNodes.find(node => node.tagName === 'img');
-  for (const image of [cards.get(route), photo]) {
-    assert(image && attr(image, 'src') === primary.url && attr(image, 'alt') === primary.alt, 'Missing rendered news photo: ' + route);
-  }
+  assert(photo && attr(photo, 'src') === primary.url && attr(photo, 'alt') === primary.alt, 'Missing rendered article photo: ' + route);
+  assert(cards.has(route), 'Missing news card: ' + route);
+  const cardPhoto = editorialNewsImage(article, { allowTopic: false });
+  const cardImage = cards.get(route);
+  if (cardPhoto) assert(cardImage && attr(cardImage, 'src') === cardPhoto.url && attr(cardImage, 'alt') === cardPhoto.alt, 'Missing specific news card photo: ' + route);
+  else assert(!cardImage, 'No generic illustration on a text-only news card: ' + route);
 }
 console.log(JSON.stringify({ articlesWithVerifiedPhotos: records.length, localPhotoFiles: verified.size }));
