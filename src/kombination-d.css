@@ -278,3 +278,9 @@
 .dUncovered .dUncoveredHint { margin-top: 10px; color: var(--color-muted); font-size: 13px; }
 .dShare { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 18px; font-size: 14px; color: var(--color-muted); }
 .dShare input { min-width: min(100%, 420px); padding: 6px 8px; border: 1px solid var(--color-control-border); font: inherit; color: var(--color-ink); }
+.dNamedModels { margin-block: 20px; padding: 14px 16px; border: 1px solid var(--color-line); background: var(--color-surface); }
+.dNamedModels > p { margin: 0; }
+.dNamedModels ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 8px; font-size: 15px; }
+.dBodyChoice { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; border: 0; }
+.dBodyChoice legend { width: 100%; margin-bottom: 6px; font-weight: 600; }
+.dBodyChoice label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }

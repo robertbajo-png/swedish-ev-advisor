@@ -232,6 +232,7 @@ async function requestAdvisor(advisor) {
     seats: advisor.seats,
     boot: advisor.boot,
     awd: advisor.awd,
+    body: advisor.body,
     explicit_controls: advisorControls(advisor),
   };
   const endpoints = advisorEndpoints('/api/advisor', {

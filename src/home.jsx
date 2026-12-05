@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Plus } from 'lucide-react';
-import { distinctAdvisorModels, ruleRequirements } from './advisor-matching.js';
-import { advisorCatalogPath, advisorControls, advisorSharePath, collectAdvisorSources, uncoveredNeeds, expiredPrice, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
+import { BODY_TYPES, distinctAdvisorModels, ruleRequirements } from './advisor-matching.js';
+import { advisorCatalogPath, advisorControls, advisorSharePath, collectAdvisorSources, namedModelExplanations, uncoveredNeeds, expiredPrice, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
 import { VehicleLink, vehicleIdentity, vehiclePriceLabel } from './vehicle-ui.jsx';
 import { VehicleImageNotice } from './vehicle-image-notice.jsx';
 import { preferredScrollBehavior } from './ui-navigation.js';
@@ -13,9 +13,10 @@ const controls = [
   { key: 'seats', field: 'min_seats', label: 'Sittplatser', limit: 'minst', min: 1, max: 9, step: 1, unit: 'platser', initial: 5 },
   { key: 'boot', field: 'min_boot_liters', label: 'Bagage', limit: 'minst', min: 100, max: 1500, step: 10, unit: 'l', initial: 450 },
   { key: 'awd', field: 'awd_required', label: 'Fyrhjulsdrift', toggle: true, initial: true },
+  { key: 'body', field: 'body_types', label: 'Kaross', multi: true, initial: ['SUV'] },
 ];
-const controlValue = (control, value) => control.toggle ? (value === true ? true : null) : value ?? null;
-const chipValue = (control, value) => control.toggle ? 'krav' : control.key === 'seats' ? 'minst ' + value : metricText(value, control.unit);
+const controlValue = (control, value) => control.toggle ? (value === true ? true : null) : control.multi ? (Array.isArray(value) && value.length ? value : null) : value ?? null;
+const chipValue = (control, value) => control.toggle ? 'krav' : control.multi ? value.join(', ') : control.key === 'seats' ? 'minst ' + value : metricText(value, control.unit);
 const examples = [
   ['Pendlar 8 mil om dagen', 'Jag pendlar 8 mil om dagen. Vilken elbil passar mig?', 'pendling'],
   ['Fyrhjulsdrift i Jämtland', 'Jag behöver fyrhjulsdrift för vintern i Jämtland.', 'vinter'],
@@ -93,7 +94,17 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
               ? <button ref={editorRef} className="dTextButton" type="button" onClick={() => edit(chosen,true)}>Kräv fyrhjulsdrift</button>
               : <button ref={editorRef} className="dTextButton" type="button" onClick={() => {edit(chosen,null);setOpen(null);addRef.current?.focus();}}>Ta bort kravet</button>}
           </div>}
-          {chosen && !chosen.toggle && <>
+          {chosen?.multi && <>
+            <fieldset className="dBodyChoice"><legend>Kaross, en eller flera</legend>
+              {BODY_TYPES.map((body, index) => <label key={body}><input ref={index === 0 ? editorRef : undefined} type="checkbox" checked={(values[chosen.key] || []).includes(body)}
+                onChange={event => edit(chosen, event.target.checked ? [...(values[chosen.key] || []), body] : (values[chosen.key] || []).filter(item => item !== body))} /> {body}</label>)}
+            </fieldset>
+            <div className="dControlFoot">
+              <span>{values[chosen.key] === null ? 'Inget krav valt' : explicit[chosen.key] ? 'Ditt val' : 'Tolkat från din fråga'}</span>
+              {values[chosen.key] !== null && <button className="dTextButton" type="button" onClick={() => {edit(chosen,[]);setOpen(null);addRef.current?.focus();}}>Ta bort kravet</button>}
+            </div>
+          </>}
+          {chosen && !chosen.toggle && !chosen.multi && <>
             <div className="dControlRow">
               <label htmlFor="d-krav-varde">{chosen.label}{chosen.limit ? ', ' + chosen.limit : ', minst'}</label>
               <input ref={editorRef} id="d-krav-varde" type="range" min={Math.min(chosen.min, values[chosen.key] ?? chosen.initial)} max={chosen.max} step={chosen.step}
@@ -273,6 +284,8 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
   const leadNote = id => id && <sup className="dLeadFootnote"><a href={`#k${id}`} onClick={openSource(id)}><span className="srOnly">Källa </span>{id}</a></sup>;
   const catalogPath = advisorCatalogPath(interpreted);
   const uncovered = result && !fact && !loading && submittedAdvisor ? uncoveredNeeds(submittedAdvisor.prompt, interpreted) : [];
+  const namedModels = result && !fact && !loading && submittedAdvisor
+    ? namedModelExplanations(cars, interpreted, submittedAdvisor.prompt, entries.map(entry => `${entry.car.brand}|${entry.car.canonicalModel || entry.car.model}`), today) : [];
   const addNeed = key => {
     const control = controls.find(item => item.key === key);
     onSubmit(false, {[key]: control.initial});
@@ -303,7 +316,7 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
     selectEdit(key);
   };
   const heading = loading ? 'Vi letar efter en elbil' : fact ? 'Svar ur katalogen' : entries.length
-    ? `${result?.matching_count ?? entries.length} versioner klarar kraven. Visar ${entries.length} ${entries.length === 1 ? 'modell' : 'modeller'}.` : 'Ingen version klarar alla krav.';
+    ? `${result?.matching_count ?? entries.length} ${(result?.matching_count ?? entries.length) === 1 ? 'version' : 'versioner'} klarar kraven. Visar ${entries.length} ${entries.length === 1 ? 'modell' : 'modeller'}.` : 'Ingen version klarar alla krav.';
   return <div className="consumerHome dHome">
     <AdvisorQuestion {...{advisor,setAdvisor,submittedAdvisor,interpreted,status,dataStatus,suggestedQuestion,onSubmit,open,setOpen}} disabled={!cars.length} />
     {(loading || result) && <section className="dResults homeAdvisorResults" id="dina-forslag" aria-labelledby="advisor-results-title" aria-busy={loading}>
@@ -325,6 +338,10 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
                 }}>Visa alla {result.matching_count ?? entries.length}</a></>}
               </p>}
               {interpreted.notes && <p className="dAnswerNotes">{interpreted.notes}</p>}
+              {!!namedModels.length && <div className="dNamedModels" role="note" aria-labelledby="d-named-title">
+                <p id="d-named-title"><strong>Bilar du nämnde</strong></p>
+                <ul>{namedModels.map(item => <li key={item.key}>{item.text} <VehicleLink car={item.car} appPath={appPath} navigate={navigate}>Läs om bilen</VehicleLink></li>)}</ul>
+              </div>}
               {!!uncovered.length && <div className="dUncovered" role="note" aria-labelledby="d-uncovered-title">
                 <p id="d-uncovered-title"><strong>Det här har svaret inte kontrollerat</strong></p>
                 <ul>{uncovered.map(need => {

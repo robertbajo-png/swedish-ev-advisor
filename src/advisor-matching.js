@@ -7,7 +7,10 @@ const UNSUPPORTED_LABELS = {
   real_world_range: 'verklig r\u00e4ckvidd i dina k\u00f6rf\u00f6rh\u00e5llanden',
   charging_curve: 'laddkurva och laddtid', leasing: 'leasingvillkor', availability: 'aktuell leveranstid', other: '\u00f6vriga s\u00e4rskilda \u00f6nskem\u00e5l',
 };
-export const REQUIREMENT_FIELDS = ['budget_sek', 'min_wltp_range_km', 'min_tow_kg', 'awd_required', 'min_seats', 'min_boot_liters', 'min_dc_charge_kw', 'brand', 'model', 'need', 'priority', 'unsupported'];
+export const BODY_TYPES = ['SUV', 'Crossover', 'Halvkombi', 'Kombi', 'Sedan', 'Fastback', 'Coupé', 'Minibuss'];
+export const REQUIREMENT_FIELDS = ['budget_sek', 'min_wltp_range_km', 'min_tow_kg', 'awd_required', 'min_seats', 'min_boot_liters', 'min_dc_charge_kw', 'body_types', 'brand', 'model', 'need', 'priority', 'unsupported'];
+// Added 2026-12-05; links and AI answers from before then have no body_types field.
+const OPTIONAL_FIELDS = new Set(['body_types']);
 const LIMITS = { budget_sek: 3000000, min_wltp_range_km: 1200, min_tow_kg: 4000, min_seats: 9, min_boot_liters: 2000, min_dc_charge_kw: 600 };
 const folded = (value) => String(value || '').normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const number = (value) => value === null || value === undefined || value === '' || typeof value === 'boolean' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
@@ -29,7 +32,10 @@ export function isPublicVariant(row) {
 }
 
 export function normalizeRequirements(raw, request = {}) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).length !== REQUIREMENT_FIELDS.length || REQUIREMENT_FIELDS.some((key) => !Object.hasOwn(raw, key))) throw new Error('Invalid requirements fields.');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some((key) => !REQUIREMENT_FIELDS.includes(key)) || REQUIREMENT_FIELDS.some((key) => !OPTIONAL_FIELDS.has(key) && !Object.hasOwn(raw, key))) throw new Error('Invalid requirements fields.');
+  const bodies = raw.body_types ?? [];
+  if (!Array.isArray(bodies) || bodies.length > BODY_TYPES.length || bodies.some((value) => !BODY_TYPES.includes(value))) throw new Error('Invalid body type requirement.');
+  const requestBodies = request.explicit_controls?.body === true && Array.isArray(request.body) && request.body.length <= BODY_TYPES.length && request.body.every((value) => BODY_TYPES.includes(value)) ? request.body : null;
   for (const [key, max] of Object.entries(LIMITS)) {
     const value = raw[key];
     if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > max || (key === 'min_seats' && (!Number.isInteger(value) || value < 1)))) throw new Error('Invalid numeric requirement.');
@@ -52,6 +58,7 @@ export function normalizeRequirements(raw, request = {}) {
     min_seats: optionalControl('seats', request.seats, 1, LIMITS.min_seats) ? request.seats : raw.min_seats,
     min_boot_liters: optionalControl('boot', request.boot, 0, LIMITS.min_boot_liters) ? request.boot : raw.min_boot_liters,
     awd_required: request.explicit_controls?.awd === true ? request.awd === true : raw.awd_required,
+    body_types: [...new Set(requestBodies ?? bodies)],
     brand: raw.brand === null ? null : text(raw.brand, 80),
     model: raw.model === null ? null : text(raw.model, 80),
     unsupported: [...new Set(raw.unsupported)],
@@ -75,6 +82,7 @@ export function ruleRequirements(request = {}) {
     min_seats: numeric(prompt.match(/(?:minst\s*)?(\d)\s*(?:sittplatser|saten|platser)\b/)),
     min_boot_liters: numeric(prompt.match(/(?:minst\s*)?(\d[\d ]*)\s*liter\b/)),
     min_dc_charge_kw: numeric(prompt.match(/(?:minst\s*)?(\d[\d ]*)\s*kw\b/)),
+    body_types: ruleBodyTypes(prompt),
     brand: null, model: null, need,
     priority: /snabb.*ladd|dc.ladd/.test(prompt) ? 'charging' : /pengarna|prisvard|billig/.test(prompt) ? 'value' : /lang.*rackvidd/.test(prompt) ? 'range' : need === 'familj' ? 'practicality' : 'balanced',
     unsupported: [],
@@ -83,6 +91,15 @@ export function ruleRequirements(request = {}) {
 
 export function isAwdDrivetrain(value) {
   return awd({ drivetrain: value }) === true;
+}
+
+const BODY_WORDS = [['halvkombi', 'Halvkombi'], ['kombi', 'Kombi'], ['suv', 'SUV'], ['crossover', 'Crossover'], ['sedan', 'Sedan'], ['fastback', 'Fastback'], ['coupe', 'Coupé'], ['minibuss', 'Minibuss']];
+function ruleBodyTypes(prompt) {
+  return BODY_WORDS.flatMap(([word, body]) => {
+    const match = new RegExp(`(^|[^a-z])${word}(?![a-z])`).exec(prompt);
+    if (!match || /(?:inte|ingen|inget|utan|ej)\s+(?:en\s+|n[a]gon\s+)?$/.test(prompt.slice(Math.max(0, match.index - 20), match.index + match[1].length))) return [];
+    return [body];
+  });
 }
 
 function awd(row) {
@@ -122,9 +139,10 @@ function evaluate(row, r, asOf) {
     [r.min_boot_liters, number(row.boot_liters), (v, target) => v >= target],
     [r.min_dc_charge_kw, number(row.dc_charge_kw), (v, target) => v >= target],
   ].filter(([target], index) => target !== null && (index === 0 || target > 0));
-  if (tests.some(([target, value, passes]) => value !== null && !passes(value, target)) || (r.awd_required && awd(row) === false)) return 'no';
+  const bodyWanted = r.body_types?.length > 0;
+  if (tests.some(([target, value, passes]) => value !== null && !passes(value, target)) || (r.awd_required && awd(row) === false) || (bodyWanted && row.body_type && !r.body_types.includes(row.body_type))) return 'no';
   if (r.budget_sek !== null && row.price_type === MANUFACTURER_FROM_PRICE) return 'unknown';
-  if (tests.some(([, value]) => value === null) || (r.awd_required && awd(row) === null)) return 'unknown';
+  if (tests.some(([, value]) => value === null) || (r.awd_required && awd(row) === null) || (bodyWanted && !row.body_type)) return 'unknown';
   return 'yes';
 }
 
@@ -168,7 +186,46 @@ export function distinctAdvisorModels(items, vehicle = item => item) {
   });
 }
 
-function recommendation(row, r, asOf) {
+const carName = (row) => `${row.brand} ${row.model}`;
+const comparableRange = (row) => row.wltp_range_is_target || specQualifications(row).rangeIsTarget || specQualifications(row).rangeMinimum !== null ? null : number(row.wltp_range_km);
+
+// What this car gives up against the other suggestions, in the verified figures that matter for the question.
+// Prices are compared only between ordinary list prices; campaign and dealer prices are not like for like.
+export function relativeTradeoffs(row, others, r, asOf) {
+  const lines = [];
+  const worst = (value, pick, minGap) => {
+    if (value === null) return null;
+    let best = null;
+    for (const other of others) {
+      const theirs = pick(other);
+      if (theirs !== null && theirs - value >= minGap && (!best || theirs > best.value)) best = { other, value: theirs };
+    }
+    return best;
+  };
+  const range = worst(comparableRange(row), comparableRange, 30);
+  if (range) lines.push(`${grouped(range.value - comparableRange(row))} km kortare WLTP-r\u00e4ckvidd \u00e4n ${carName(range.other)}.`);
+  const listPrice = (item) => item.price_type === 'list_price' ? currentPrice(item, asOf) : null;
+  const mine = listPrice(row);
+  if (mine !== null) {
+    const cheaper = others.map((other) => [other, listPrice(other)]).filter(([, value]) => value !== null && mine - value >= 10000).sort((a, b) => a[1] - b[1])[0];
+    if (cheaper) lines.push(`${money(mine - cheaper[1])} dyrare i listpris \u00e4n ${carName(cheaper[0])}.`);
+  }
+  if (r.need === 'familj' || r.priority === 'practicality' || r.min_boot_liters > 0) {
+    const boot = worst(number(row.boot_liters), (item) => number(item.boot_liters), 50);
+    if (boot) lines.push(`${grouped(boot.value - number(row.boot_liters))} liter mindre bagage \u00e4n ${carName(boot.other)}.`);
+  }
+  if (r.min_tow_kg > 0 || r.need === 'dragkrok') {
+    const tow = worst(number(row.tow_kg), (item) => number(item.tow_kg), 200);
+    if (tow) lines.push(`${grouped(tow.value - number(row.tow_kg))} kg l\u00e4gre dragvikt \u00e4n ${carName(tow.other)}.`);
+  }
+  if (r.priority === 'charging' || r.need === 'langresa' || r.min_dc_charge_kw > 0) {
+    const dc = worst(number(row.dc_charge_kw), (item) => number(item.dc_charge_kw), 20);
+    if (dc) lines.push(`${grouped(dc.value - number(row.dc_charge_kw))} kW l\u00e4gre maximal DC-laddeffekt \u00e4n ${carName(dc.other)}.`);
+  }
+  return lines.slice(0, 2);
+}
+
+function recommendation(row, r, asOf, others = []) {
   const reasons = [];
   const tradeoffs = [];
   const price = currentPrice(row, asOf);
@@ -183,10 +240,12 @@ function recommendation(row, r, asOf) {
   else if (r.awd_required) reasons.push('Fyrhjulsdrift anges i bilens verifierade uppgifter.');
   else if (r.priority === 'charging' && number(row.dc_charge_kw) !== null) reasons.push(`DC-laddning: upp till ${grouped(row.dc_charge_kw)} kW.`);
   else if (r.need === 'familj' && number(row.boot_liters) !== null) reasons.push(`Bagage: ${grouped(row.boot_liters)} liter. Kontrollera att barnvagnen f\u00e5r plats.`);
+  tradeoffs.push(...relativeTradeoffs(row, others, r, asOf));
+  if (r.body_types?.length && row.body_type) reasons.push(`Kaross: ${row.body_type}.`);
   if (r.need === 'familj' && number(row.boot_liters) === null) tradeoffs.push('Bagagevolym saknas i de verifierade uppgifterna.');
   if (r.priority === 'charging' && number(row.dc_charge_kw) === null) tradeoffs.push('DC-laddning saknas i de verifierade uppgifterna.');
-  if (row.available_confirmed !== true) tradeoffs.push('Aktuell tillg\u00e4nglighet \u00e4r inte separat bekr\u00e4ftad.');
   if (['campaign_price', 'dealer_offer'].includes(row.price_type)) tradeoffs.push(row.price_valid_until ? `Erbjudandet anges g\u00e4lla till ${row.price_valid_until}. Kontrollera villkoren.` : 'Kontrollera erbjudandets giltighet och villkor.');
+  if (row.available_confirmed !== true) tradeoffs.push('Aktuell tillg\u00e4nglighet \u00e4r inte separat bekr\u00e4ftad.');
   if (!tradeoffs.length) tradeoffs.push('Kontrollera utrustning och aktuella villkor i originalk\u00e4llan.');
   return { id: row.id, brand: row.brand, model: row.model, variant_name: row.variant_name,
     match_score: score(row, r, asOf), reasons: reasons.slice(0, 3), tradeoffs: tradeoffs.slice(0, 3), source_url: row.source_url };
@@ -208,7 +267,8 @@ export function matchAdvisorVariants(variants, requirements, { mode = 'determini
     }
   }
   eligible.sort((a, b) => narrowMargins(a, r, asOf) - narrowMargins(b, r, asOf) || score(b, r, asOf) - score(a, r, asOf) || String(a.variant_key || a.id).localeCompare(String(b.variant_key || b.id), 'sv-SE'));
-  const shortlist = distinctAdvisorModels(eligible).map((row) => recommendation(row, r, asOf));
+  const chosen = distinctAdvisorModels(eligible);
+  const shortlist = chosen.map((row) => recommendation(row, r, asOf, chosen.filter((other) => other !== row)));
   const notes = [unknown ? 'Vissa bilar saknar verifierade uppgifter f\u00f6r dina krav och har inte tagits med.' : '',
     configurationUncertain ? 'F\u00f6r vissa bilar ligger ditt r\u00e4ckviddskrav inom WLTP-intervallet. Exakt konfiguration beh\u00f6ver kontrolleras.' : '',
     fromPriceUncertain ? 'Ett fr\u00e5npris bekr\u00e4ftar inte slutpriset.' : '',

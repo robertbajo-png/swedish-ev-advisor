@@ -1,9 +1,9 @@
 import { MANUFACTURER_FROM_PRICE } from './price-evidence.js';
-import { advisorVariantMatches, isNarrowMargin, MARGIN_THRESHOLDS, NEEDS, normalizeRequirements, REQUIREMENT_FIELDS } from './advisor-matching.js';
+import { advisorVariantMatches, BODY_TYPES, isNarrowMargin, MARGIN_THRESHOLDS, NEEDS, normalizeRequirements, REQUIREMENT_FIELDS } from './advisor-matching.js';
 import { vehiclePriceLabel } from './vehicle-catalog.js';
 
 const number = new Intl.NumberFormat('sv-SE');
-export const ADVISOR_CONTROL_KEYS = ['budget','range','tow','seats','boot','awd'];
+export const ADVISOR_CONTROL_KEYS = ['budget','range','tow','seats','boot','awd','body'];
 export const advisorControls = advisor => Object.fromEntries(ADVISOR_CONTROL_KEYS.map(key => [key,Object.hasOwn(advisor,key)]));
 export const metricText = (value, unit) => Number.isFinite(value) ? `${number.format(value)} ${unit}` : 'Uppgift saknas';
 export const towText = value => value === 0 ? 'Ej godkänd för släp' : metricText(value, 'kg');
@@ -139,6 +139,7 @@ export function advisorSharePath(advisor) {
     params.set(key, advisor[key] == null ? 'inget' : String(advisor[key]));
   }
   if (Object.hasOwn(advisor || {}, 'awd')) params.set('awd', advisor.awd === true ? 'ja' : 'nej');
+  if (Object.hasOwn(advisor || {}, 'body')) params.set('kaross', (advisor.body || []).join(',') || 'alla');
   const query = params.toString();
   return query ? '/?' + query : '/';
 }
@@ -157,5 +158,55 @@ export function advisorFromSearch(search) {
     controlled = true;
   }
   if (['ja', 'nej'].includes(params.get('awd'))) { advisor.awd = params.get('awd') === 'ja' ? true : null; controlled = true; }
+  if (params.has('kaross')) {
+    const bodies = params.get('kaross') === 'alla' ? [] : params.get('kaross').split(',');
+    if (bodies.every(body => BODY_TYPES.includes(body))) { advisor.body = [...new Set(bodies)]; controlled = true; }
+  }
   return prompt || controlled ? advisor : null;
+}
+
+const EMPTY_REQUIREMENTS = { budget_sek: null, min_wltp_range_km: null, min_tow_kg: null, awd_required: false, min_seats: null,
+  min_boot_liters: null, min_dc_charge_kw: null, body_types: [], brand: null, model: null, need: 'allround', priority: 'balanced', unsupported: [] };
+const foldedName = value => String(value || '').normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+// "Varför inte X?": for each catalogue model named in the question but not among the suggestions, say which
+// requirement stops it, using the version that comes closest. Only verified catalogue values are quoted.
+export function namedModelExplanations(cars, requirements, prompt, shownModelKeys = [], today) {
+  const text = ` ${foldedName(prompt)} `;
+  if (!text.trim() || !requirements) return [];
+  const models = new Map();
+  for (const car of cars) {
+    const key = `${car.brand}|${car.canonicalModel || car.model}`;
+    const canonical = car.canonicalModel || car.model;
+    const shown = car.model.toLowerCase().startsWith(canonical.toLowerCase()) ? car.model.slice(0, canonical.length) : canonical;
+    if (!models.has(key)) models.set(key, { key, name: `${car.brand} ${shown}`, cars: [] });
+    models.get(key).cars.push(car);
+  }
+  const named = [...models.values()].filter(({ cars: [first] }) => {
+    const model = foldedName(first.canonicalModel || first.model);
+    return model.length >= 2 && (text.includes(` ${foldedName(first.brand)} ${model} `) || (model.length >= 3 && /[a-z]/.test(model) && text.includes(` ${model} `)));
+  });
+  const base = { ...EMPTY_REQUIREMENTS, ...requirements, brand: null, model: null };
+  const checks = [
+    ['budget_sek', 'budget', (car, target) => {
+      const price = car.priceValidUntil && car.priceValidUntil < today ? null : car.price;
+      return price == null ? 'saknar aktuellt verifierat pris' : `kostar ${metricText(price, 'kr')}, över din budget på ${metricText(target, 'kr')}`; }],
+    ['min_wltp_range_km', 'range', (car, target) => car.rangeVerified == null ? 'saknar verifierad räckvidd' : `når ${car.rangeInterval || metricText(car.rangeVerified, 'km')} WLTP, ditt krav är ${metricText(target, 'km')}`],
+    ['min_tow_kg', 'tow', (car, target) => car.towingVerified == null ? 'saknar verifierad dragvikt' : `har ${towText(car.towingVerified).toLowerCase()} dragvikt, ditt krav är ${metricText(target, 'kg')}`],
+    ['min_seats', 'seats', (car, target) => car.seatsVerified == null ? 'saknar verifierat antal säten' : `har ${car.seatsVerified} säten, ditt krav är ${target}`],
+    ['min_boot_liters', 'boot', (car, target) => car.cargoVerified == null ? 'saknar verifierad bagagevolym' : `har ${metricText(car.cargoVerified, 'liter')} bagage, ditt krav är ${metricText(target, 'liter')}`],
+    ['min_dc_charge_kw', 'dc', (car, target) => car.dcVerified == null ? 'saknar verifierad DC-laddeffekt' : `laddar med upp till ${metricText(car.dcVerified, 'kW')}, ditt krav är ${metricText(target, 'kW')}`],
+    ['awd_required', 'awd', car => car.drivetrain === 'Ej verifierad' ? 'saknar verifierad drivlina' : 'har inte fyrhjulsdrift'],
+    ['body_types', 'body', car => car.body === 'Elbil' ? 'saknar verifierad kaross' : `är en ${car.body.toLowerCase()}`],
+  ].filter(([field]) => field === 'awd_required' ? base.awd_required === true : field === 'body_types' ? base.body_types.length > 0 : field === 'budget_sek' ? base.budget_sek !== null : base[field] > 0);
+  return named.filter(model => !shownModelKeys.includes(model.key)).slice(0, 3).map(model => {
+    const passing = model.cars.filter(car => advisorVariantMatches(car.publicVariant, base, today));
+    if (passing.length) return { key: model.key, name: model.name, car: passing[0], fits: true, text: `${model.name} klarar dina krav men rankades lägre än förslagen.` };
+    const blocked = model.cars.map(car => ({ car, reasons: checks.filter(([field]) => !advisorVariantMatches(car.publicVariant, { ...EMPTY_REQUIREMENTS, [field]: base[field] }, today))
+      .map(([field, , describe]) => describe(car, base[field])) }))
+      .sort((a, b) => a.reasons.length - b.reasons.length)[0];
+    const version = model.cars.length > 1 ? ' Närmast kommer versionen ' + blocked.car.model + ', som' : ' Den';
+    return { key: model.key, name: model.name, car: blocked.car, fits: false,
+      text: blocked.reasons.length ? `${model.name} är inte med.${version} ${blocked.reasons.slice(0, 2).join(' och ')}.` : `${model.name} är inte med, eftersom kraven tillsammans inte kan bekräftas med uppgifterna som finns.` };
+  });
 }
