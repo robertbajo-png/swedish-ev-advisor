@@ -175,3 +175,46 @@ test('a named model that is not suggested gets the requirement that stops it', a
   assert.deepEqual(namedModelExplanations(cars, r, 'Något helt annat', [], '2026-12-05'), []);
   assert.deepEqual(namedModelExplanations(cars, r, 'Kia EV9', ['Kia|EV9'], '2026-12-05'), [], 'shown models are not explained');
 });
+
+test('follow-ups keep earlier requirements and derive relative thresholds from the shown cars', async () => {
+  const { ruleConversationAdvice, ruleFollowUp, applyAdjustment } = await import('../src/advisor-conversation.js');
+  const base = { source_url: 'https://example.test', source_hash: 'h', validation_status: 'published', price_type: 'list_price', tow_kg: 1600, wltp_range_km: 500 };
+  const rows = [
+    { ...base, brand: 'A', model: 'Dyr', variant_name: 'x', price_sek: 599500 },
+    { ...base, brand: 'B', model: 'Mellan', variant_name: 'x', price_sek: 520000 },
+    { ...base, brand: 'Tesla', model: 'Billig', variant_name: 'x', price_sek: 450000 },
+  ];
+  const first = ruleConversationAdvice(rows, { prompt: 'Dragkrok 1500 kg, högst 600 000 kr' });
+  const previous = { requirements: first.interpreted_requirements, shortlist: first.shortlist.map(item => [item.brand, item.model, item.variant_name].join('|')) };
+  const cheaper = ruleConversationAdvice(rows, { prompt: 'Men billigare?', previous });
+  assert.equal(cheaper.follow_up, true);
+  assert.equal(cheaper.interpreted_requirements.min_tow_kg, 1500, 'earlier requirement carried over');
+  assert.equal(cheaper.interpreted_requirements.budget_sek, 449000, 'just below the cheapest shown car, never a guessed number');
+  const removed = ruleConversationAdvice(rows, { prompt: 'Ta bort Tesla', previous });
+  assert.deepEqual(removed.interpreted_requirements.exclude, ['Tesla']);
+  assert(!removed.shortlist.some(item => item.brand === 'Tesla'));
+  const fresh = ruleConversationAdvice(rows, { prompt: 'Vi söker en bil med sju platser', previous });
+  assert.equal(fresh.follow_up, false, 'a self-contained question starts over');
+  assert.equal(ruleFollowUp('Vi söker en familjebil').continues, false);
+  assert.equal(applyAdjustment({ budget_sek: null }, 'cheaper', [], '2026-12-05').applied, false, 'no shown prices, no adjustment');
+});
+
+test('counter-questions are fixed and only asked when the number is missing', async () => {
+  const { ruleConversationAdvice } = await import('../src/advisor-conversation.js');
+  const { ASK_OPTIONS } = await import('../src/advisor-ask.js');
+  const rows = [{ brand: 'A', model: 'B', variant_name: 'x', price_sek: 400000, price_type: 'list_price', tow_kg: 1000, source_url: 'https://example.test', source_hash: 'h', validation_status: 'published' }];
+  assert.equal(ruleConversationAdvice(rows, { prompt: 'Vi behöver dragkrok, högst 500 000 kr' }).ask, 'tow_weight');
+  assert.equal(ruleConversationAdvice(rows, { prompt: 'Dragkrok 1500 kg, högst 500 000 kr' }).ask, 'none');
+  assert.equal(ruleConversationAdvice(rows, { prompt: 'En bra familjebil' }).ask, 'budget');
+  for (const option of Object.values(ASK_OPTIONS)) assert(option.question.endsWith('?') && option.values.length >= 3);
+});
+
+test('AI conversation fields are fixed enums and the request stays within the advisor byte bound', async () => {
+  const { ADVISOR_SCHEMA, advisorPrompt } = await import('../functions/_shared/advisor-requirements.mjs');
+  assert.deepEqual(ADVISOR_SCHEMA.properties.adjust.enum, ['none', 'cheaper', 'longer_range', 'bigger_boot', 'more_tow', 'faster_charging']);
+  assert.equal(ADVISOR_SCHEMA.properties.ask.type, 'string');
+  const previous = { requirements: ruleRequirements({ prompt: 'SUV, fyrhjulsdrift, högst 600 000 kr, 1500 kg' }), shortlist: ['a', 'b', 'c'] };
+  const body = { model: 'gpt-5.4-mini', store: false, service_tier: 'default', max_output_tokens: 512, input: advisorPrompt({ prompt: 'å'.repeat(2000), previous }),
+    text: { format: { type: 'json_schema', name: 'ev_search_requirements', strict: true, schema: ADVISOR_SCHEMA } } };
+  assert(new TextEncoder().encode(JSON.stringify(body)).byteLength < 10000);
+});

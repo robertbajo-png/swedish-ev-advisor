@@ -129,7 +129,7 @@ export function uncoveredNeeds(prompt, requirements = {}) {
 const SHARE_NUMBERS = { budget: [0, 3000000], range: [0, 1200], tow: [0, 4000], seats: [1, 9], boot: [0, 2000] };
 
 // A shared link holds the question and the requirements the user set, so that the recipient gets the same answer.
-export function advisorSharePath(advisor) {
+export function advisorSharePath(advisor, requirements = null) {
   const params = new URLSearchParams();
   const prompt = String(advisor?.prompt || '').trim().slice(0, 2000);
   if (prompt) params.set('fraga', prompt);
@@ -140,6 +140,10 @@ export function advisorSharePath(advisor) {
   }
   if (Object.hasOwn(advisor || {}, 'awd')) params.set('awd', advisor.awd === true ? 'ja' : 'nej');
   if (Object.hasOwn(advisor || {}, 'body')) params.set('kaross', (advisor.body || []).join(',') || 'alla');
+  if (requirements) {
+    try { params.set('krav', JSON.stringify(normalizeRequirements(Object.fromEntries(REQUIREMENT_FIELDS.map(key => [key, requirements[key] ?? (['body_types', 'exclude', 'unsupported'].includes(key) ? [] : key === 'awd_required' ? false : null)]))))); }
+    catch { /* An invalid requirement set is not shared. */ }
+  }
   const query = params.toString();
   return query ? '/?' + query : '/';
 }
@@ -162,6 +166,8 @@ export function advisorFromSearch(search) {
     const bodies = params.get('kaross') === 'alla' ? [] : params.get('kaross').split(',');
     if (bodies.every(body => BODY_TYPES.includes(body))) { advisor.body = [...new Set(bodies)]; controlled = true; }
   }
+  const requirements = advisorCatalogRequirements(search);
+  if (requirements) return { ...advisor, requirements };
   return prompt || controlled ? advisor : null;
 }
 

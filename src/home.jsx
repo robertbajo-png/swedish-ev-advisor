@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, ChevronDown, Plus } from 'lucide-react';
 import { BODY_TYPES, distinctAdvisorModels, ruleRequirements } from './advisor-matching.js';
 import { advisorCatalogPath, advisorControls, advisorSharePath, collectAdvisorSources, namedModelExplanations, uncoveredNeeds, expiredPrice, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
 import { VehicleLink, vehicleIdentity, vehiclePriceLabel } from './vehicle-ui.jsx';
+import { ASK_OPTIONS } from './advisor-ask.js';
 import { VehicleImageNotice } from './vehicle-image-notice.jsx';
 import { preferredScrollBehavior } from './ui-navigation.js';
 
@@ -16,7 +17,7 @@ const controls = [
   { key: 'body', field: 'body_types', label: 'Kaross', multi: true, initial: ['SUV'] },
 ];
 const controlValue = (control, value) => control.toggle ? (value === true ? true : null) : control.multi ? (Array.isArray(value) && value.length ? value : null) : value ?? null;
-const chipValue = (control, value) => control.toggle ? 'krav' : control.multi ? value.join(', ') : control.key === 'seats' ? 'minst ' + value : metricText(value, control.unit);
+const chipValue = (control, value) => control.toggle ? 'krav' : control.key === 'tow' && value === 1 ? 'dragkrok' : control.multi ? value.join(', ') : control.key === 'seats' ? 'minst ' + value : metricText(value, control.unit);
 const examples = [
   ['Pendlar 8 mil om dagen', 'Jag pendlar 8 mil om dagen. Vilken elbil passar mig?', 'pendling'],
   ['Fyrhjulsdrift i Jämtland', 'Jag behöver fyrhjulsdrift för vintern i Jämtland.', 'vinter'],
@@ -247,6 +248,7 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
   result, history, status, submittedAdvisor, onSubmit, compare, onCompare, onCompareAll, navigate, appPath, renderImage, catalogPreview, newsPreview, today }) {
   const [open,setOpen] = useState(null);
   const [shared,setShared] = useState(null);
+  const [followUp,setFollowUp] = useState('');
   const sourcesRef = useRef(null);
   const returnRef = useRef(null);
   const resultsRef = useRef(null);
@@ -283,6 +285,8 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
   };
   const leadNote = id => id && <sup className="dLeadFootnote"><a href={`#k${id}`} onClick={openSource(id)}><span className="srOnly">Källa </span>{id}</a></sup>;
   const catalogPath = advisorCatalogPath(interpreted);
+  const ask = result && !fact && !loading ? ASK_OPTIONS[result.ask] : null;
+  const askFollowUp = text => { if (text.trim()) { setFollowUp(''); onSubmit(false, {prompt: text.trim()}); } };
   const uncovered = result && !fact && !loading && submittedAdvisor ? uncoveredNeeds(submittedAdvisor.prompt, interpreted) : [];
   const namedModels = result && !fact && !loading && submittedAdvisor
     ? namedModelExplanations(cars, interpreted, submittedAdvisor.prompt, entries.map(entry => `${entry.car.brand}|${entry.car.canonicalModel || entry.car.model}`), today) : [];
@@ -337,7 +341,13 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
                   navigate(catalogPath);
                 }}>Visa alla {result.matching_count ?? entries.length}</a></>}
               </p>}
+              {result?.follow_up && <p className="dFollowUpNote" role="status">Tolkat som följdfråga: kraven från förra frågan gäller fortfarande{result.adjustment_text ? `, nu med ${result.adjustment_text}` : ''}.{interpreted.exclude?.length ? ` Bortvalt: ${interpreted.exclude.join(', ')}.` : ''} <button type="button" className="dTextButton" disabled={dirty} onClick={() => onSubmit(false, {fresh: true})}>Ställ som ny fråga i stället</button></p>}
               {interpreted.notes && <p className="dAnswerNotes">{interpreted.notes}</p>}
+              {ask && <div className="dAsk" role="group" aria-labelledby="d-ask-title">
+                <p id="d-ask-title"><strong>En fråga till er:</strong> {ask.question}</p>
+                <div>{ask.values.map(value => <button key={value} type="button" className="dCompareButton" disabled={dirty} onClick={() => onSubmit(false, {[ask.key]: value})}>
+                  {ask.limit ? ask.limit + ' ' : ask.key === 'seats' ? 'Minst ' : ''}{metricText(value, ask.unit)}</button>)}</div>
+              </div>}
               {!!namedModels.length && <div className="dNamedModels" role="note" aria-labelledby="d-named-title">
                 <p id="d-named-title"><strong>Bilar du nämnde</strong></p>
                 <ul>{namedModels.map(item => <li key={item.key}>{item.text} <VehicleLink car={item.car} appPath={appPath} navigate={navigate}>Läs om bilen</VehicleLink></li>)}</ul>
@@ -370,6 +380,12 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
           </div>
           {!loading && <AdvisorSources {...{sources,sourcesRef,returnRef,appPath}} />}
         </div>
+        {!loading && !fact && result && <form className="dFollowUp" onSubmit={event => { event.preventDefault(); askFollowUp(followUp); }}>
+          <label htmlFor="d-foljdfraga">Fråga vidare om förslagen</label>
+          <div><input id="d-foljdfraga" type="text" maxLength={300} value={followUp} onChange={event => setFollowUp(event.target.value)} placeholder="T.ex. men billigare, eller ta bort Tesla" />
+            <button type="submit" className="uiPrimary" disabled={!followUp.trim()}>Fråga vidare</button></div>
+          <div className="dFollowUpChips">{['Men billigare?', 'Längre räckvidd?', 'Större bagage?'].map(text => <button key={text} type="button" className="dChip" onClick={() => askFollowUp(text)}>{text}</button>)}</div>
+        </form>}
         {!loading && submittedAdvisor && result && <div className="dShare">
           <button type="button" className="dTextButton" onClick={share}>Kopiera länk till frågan</button>
           {shared === 'copied' && <span role="status">Länken är kopierad. Den innehåller din fråga och dina krav.</span>}

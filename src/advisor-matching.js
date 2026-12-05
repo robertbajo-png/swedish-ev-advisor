@@ -8,9 +8,9 @@ const UNSUPPORTED_LABELS = {
   charging_curve: 'laddkurva och laddtid', leasing: 'leasingvillkor', availability: 'aktuell leveranstid', other: '\u00f6vriga s\u00e4rskilda \u00f6nskem\u00e5l',
 };
 export const BODY_TYPES = ['SUV', 'Crossover', 'Halvkombi', 'Kombi', 'Sedan', 'Fastback', 'Coupé', 'Minibuss'];
-export const REQUIREMENT_FIELDS = ['budget_sek', 'min_wltp_range_km', 'min_tow_kg', 'awd_required', 'min_seats', 'min_boot_liters', 'min_dc_charge_kw', 'body_types', 'brand', 'model', 'need', 'priority', 'unsupported'];
-// Added 2026-12-05; links and AI answers from before then have no body_types field.
-const OPTIONAL_FIELDS = new Set(['body_types']);
+export const REQUIREMENT_FIELDS = ['budget_sek', 'min_wltp_range_km', 'min_tow_kg', 'awd_required', 'min_seats', 'min_boot_liters', 'min_dc_charge_kw', 'body_types', 'exclude', 'brand', 'model', 'need', 'priority', 'unsupported'];
+// Added 2026-12-05; links and AI answers from before then have no body_types or exclude field.
+const OPTIONAL_FIELDS = new Set(['body_types', 'exclude']);
 const LIMITS = { budget_sek: 3000000, min_wltp_range_km: 1200, min_tow_kg: 4000, min_seats: 9, min_boot_liters: 2000, min_dc_charge_kw: 600 };
 const folded = (value) => String(value || '').normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const number = (value) => value === null || value === undefined || value === '' || typeof value === 'boolean' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
@@ -35,6 +35,8 @@ export function normalizeRequirements(raw, request = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some((key) => !REQUIREMENT_FIELDS.includes(key)) || REQUIREMENT_FIELDS.some((key) => !OPTIONAL_FIELDS.has(key) && !Object.hasOwn(raw, key))) throw new Error('Invalid requirements fields.');
   const bodies = raw.body_types ?? [];
   if (!Array.isArray(bodies) || bodies.length > BODY_TYPES.length || bodies.some((value) => !BODY_TYPES.includes(value))) throw new Error('Invalid body type requirement.');
+  const exclude = raw.exclude ?? [];
+  if (!Array.isArray(exclude) || exclude.length > 5 || exclude.some((value) => typeof value !== 'string' || !value.trim() || value.length > 40)) throw new Error('Invalid exclusion.');
   const requestBodies = request.explicit_controls?.body === true && Array.isArray(request.body) && request.body.length <= BODY_TYPES.length && request.body.every((value) => BODY_TYPES.includes(value)) ? request.body : null;
   for (const [key, max] of Object.entries(LIMITS)) {
     const value = raw[key];
@@ -59,6 +61,7 @@ export function normalizeRequirements(raw, request = {}) {
     min_boot_liters: optionalControl('boot', request.boot, 0, LIMITS.min_boot_liters) ? request.boot : raw.min_boot_liters,
     awd_required: request.explicit_controls?.awd === true ? request.awd === true : raw.awd_required,
     body_types: [...new Set(requestBodies ?? bodies)],
+    exclude: [...new Set(exclude.map((value) => text(value, 40)))],
     brand: raw.brand === null ? null : text(raw.brand, 80),
     model: raw.model === null ? null : text(raw.model, 80),
     unsupported: [...new Set(raw.unsupported)],
@@ -82,7 +85,7 @@ export function ruleRequirements(request = {}) {
     min_seats: numeric(prompt.match(/(?:minst\s*)?(\d)\s*(?:sittplatser|saten|platser)\b/)),
     min_boot_liters: numeric(prompt.match(/(?:minst\s*)?(\d[\d ]*)\s*liter\b/)),
     min_dc_charge_kw: numeric(prompt.match(/(?:minst\s*)?(\d[\d ]*)\s*kw\b/)),
-    body_types: ruleBodyTypes(prompt),
+    body_types: ruleBodyTypes(prompt), exclude: [],
     brand: null, model: null, need,
     priority: /snabb.*ladd|dc.ladd/.test(prompt) ? 'charging' : /pengarna|prisvard|billig/.test(prompt) ? 'value' : /lang.*rackvidd/.test(prompt) ? 'range' : need === 'familj' ? 'practicality' : 'balanced',
     unsupported: [],
@@ -109,7 +112,7 @@ function awd(row) {
   return null;
 }
 
-function currentPrice(row, asOf) {
+export function currentPrice(row, asOf) {
   if (['list_price', 'campaign_price', 'dealer_offer'].includes(row.price_type) && /^\d{4}-\d{2}-\d{2}$/.test(row.price_valid_until || '') && row.price_valid_until < asOf) return null;
   return number(row.price_sek);
 }
@@ -126,8 +129,14 @@ function rangeNeedsConfiguration(row, target, qualifications = specQualification
   return target > 0 && minimum !== null && maximum !== null && target > minimum && target <= maximum;
 }
 
+export function isExcluded(row, exclude = []) {
+  const name = folded(`${row.brand} ${row.model}`).replace(/ /g, '');
+  const brand = folded(row.brand).replace(/ /g, '');
+  return exclude.some((value) => { const wanted = folded(value).replace(/ /g, ''); return wanted && (wanted === brand || name.includes(wanted)); });
+}
+
 function evaluate(row, r, asOf) {
-  if (!nameMatches(row.brand, r.brand) || !nameMatches(row.model, r.model)) return 'no';
+  if (!nameMatches(row.brand, r.brand) || !nameMatches(row.model, r.model) || isExcluded(row, r.exclude)) return 'no';
   const qualifications = specQualifications(row);
   const wltpMax = number(row.wltp_range_km);
   const choiceDependent = rangeNeedsConfiguration(row, r.min_wltp_range_km, qualifications);
@@ -187,7 +196,7 @@ export function distinctAdvisorModels(items, vehicle = item => item) {
 }
 
 const carName = (row) => `${row.brand} ${row.model}`;
-const comparableRange = (row) => row.wltp_range_is_target || specQualifications(row).rangeIsTarget || specQualifications(row).rangeMinimum !== null ? null : number(row.wltp_range_km);
+export const comparableRange = (row) => row.wltp_range_is_target || specQualifications(row).rangeIsTarget || specQualifications(row).rangeMinimum !== null ? null : number(row.wltp_range_km);
 
 // What this car gives up against the other suggestions, in the verified figures that matter for the question.
 // Prices are compared only between ordinary list prices; campaign and dealer prices are not like for like.

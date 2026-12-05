@@ -284,3 +284,11 @@
 .dBodyChoice { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; border: 0; }
 .dBodyChoice legend { width: 100%; margin-bottom: 6px; font-weight: 600; }
 .dBodyChoice label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.dFollowUpNote { margin-block: 12px; color: var(--color-ink-soft); font-size: 15px; }
+.dAsk { margin-block: 20px; padding: 14px 16px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-accent); background: var(--color-surface); }
+.dAsk > p { margin: 0 0 10px; }
+.dAsk > div, .dFollowUpChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dFollowUp { display: grid; gap: 10px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--color-line); }
+.dFollowUp label { font-weight: 600; }
+.dFollowUp > div:first-of-type { display: flex; flex-wrap: wrap; gap: 8px; }
+.dFollowUp input { flex: 1 1 260px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-control-border); font: inherit; color: var(--color-ink); background: var(--color-surface); }
