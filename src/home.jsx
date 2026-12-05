@@ -10,7 +10,7 @@ const controls = [
   { key: 'budget', field: 'budget_sek', label: 'Budget', limit: 'högst', min: 100000, max: 3000000, step: 1000, unit: 'kr', initial: 620000 },
   { key: 'range', field: 'min_wltp_range_km', label: 'Räckvidd', limit: 'minst', min: 0, max: 1200, step: 1, unit: 'km', initial: 520 },
   { key: 'tow', field: 'min_tow_kg', label: 'Dragvikt', limit: 'minst', min: 0, max: 4000, step: 1, unit: 'kg', initial: 1500 },
-  { key: 'seats', field: 'min_seats', label: 'Platser', min: 1, max: 9, step: 1, unit: 'platser', initial: 5 },
+  { key: 'seats', field: 'min_seats', label: 'Sittplatser', limit: 'minst', min: 1, max: 9, step: 1, unit: 'platser', initial: 5 },
 ];
 const examples = [
   ['Pendlar 8 mil om dagen', 'Jag pendlar 8 mil om dagen. Vilken elbil passar mig?', 'pendling'],
@@ -73,7 +73,7 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
             {controls.filter(control => values[control.key] !== null || open === control.key).map(control => <button
               key={control.key} type="button" className="dChip" data-d-control={control.key} aria-expanded={open === control.key}
               aria-controls="d-kravredigering" onClick={() => setOpen(open === control.key ? null : control.key)}>
-              {control.label}{values[control.key] !== null && <span>{control.key === 'seats' ? values[control.key] : metricText(values[control.key], control.unit)}</span>}
+              {control.label}{values[control.key] !== null && <span>{control.key === 'seats' ? 'minst ' + values[control.key] : metricText(values[control.key], control.unit)}</span>}
             </button>)}
             <button type="button" ref={addRef} className="dChip dAdd" aria-expanded={open === 'add'}
               aria-controls="d-kravredigering" onClick={() => setOpen(open === 'add' ? null : 'add')}>Lägg till krav</button>
