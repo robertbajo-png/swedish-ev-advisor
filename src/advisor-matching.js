@@ -12,7 +12,12 @@ const LIMITS = { budget_sek: 3000000, min_wltp_range_km: 1200, min_tow_kg: 4000,
 const folded = (value) => String(value || '').normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const number = (value) => value === null || value === undefined || value === '' || typeof value === 'boolean' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
 const text = (value, max) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
-const money = (value) => new Intl.NumberFormat('sv-SE').format(value) + ' kr';
+const grouped = (value) => new Intl.NumberFormat('sv-SE').format(value);
+const money = (value) => grouped(value) + ' kr';
+// Owner decision 2026-12-04: a margin is narrow below 0.5 % of the budget, 5 % of the range requirement or 10 % of the towing requirement.
+// Per mille, so that the comparison stays exact: 5 = 0.5 %, 50 = 5 %, 100 = 10 %.
+export const MARGIN_THRESHOLDS = { price: 5, range: 50, tow: 100 };
+export const isNarrowMargin = (key, delta, target) => target > 0 && delta >= 0 && delta * 1000 < target * MARGIN_THRESHOLDS[key];
 
 export function isPublicVariant(row) {
   if (!row || !PUBLIC_STATUSES.has(row.validation_status) || typeof row.source_hash !== 'string' || !row.source_hash.trim()) return false;
@@ -117,6 +122,15 @@ function evaluate(row, r, asOf) {
   return 'yes';
 }
 
+// A car that only just meets a requirement is a weak lead choice. Rank cars with fewer narrow margins first.
+export function narrowMargins(row, r, asOf) {
+  const price = row.price_type === MANUFACTURER_FROM_PRICE ? null : currentPrice(row, asOf);
+  const range = row.wltp_range_is_target || specQualifications(row).rangeIsTarget ? null : number(row.wltp_range_km);
+  const tow = number(row.tow_kg);
+  return [['price', price, r.budget_sek], ['range', range, r.min_wltp_range_km], ['tow', tow, r.min_tow_kg]]
+    .filter(([key, value, target]) => value !== null && isNarrowMargin(key, key === 'price' ? target - value : value - target, target)).length;
+}
+
 function score(row, r, asOf) {
   const range = number(row.wltp_range_km) ?? 0;
   const price = currentPrice(row, asOf);
@@ -156,12 +170,12 @@ function recommendation(row, r, asOf) {
     const label = priceTypeLabel(row.price_type) || 'Prisuppgift';
     reasons.push(`${label}: ${money(price)}${r.budget_sek !== null ? ', inom din budget' : ''}.`);
   } else tradeoffs.push('Ett aktuellt svenskt pris kan inte verifieras.');
-  const rangeText = row.wltp_range_interval || (specQualifications(row).rangeMinimum !== null && specQualifications(row).rangeInterval) || row.wltp_range_km + ' km';
-  if (number(row.wltp_range_km) !== null) reasons.push(`${rangeText} WLTP${r.min_wltp_range_km > 0 ? ` mot ditt krav p\u00e5 ${r.min_wltp_range_km} km` : ''}.`);
-  if (r.min_tow_kg > 0) reasons.push(`Verifierad dragvikt: ${row.tow_kg} kg.`);
+  const rangeText = row.wltp_range_interval || (specQualifications(row).rangeMinimum !== null && specQualifications(row).rangeInterval) || grouped(row.wltp_range_km) + ' km';
+  if (number(row.wltp_range_km) !== null) reasons.push(`${rangeText} WLTP${r.min_wltp_range_km > 0 ? ` mot ditt krav p\u00e5 ${grouped(r.min_wltp_range_km)} km` : ''}.`);
+  if (r.min_tow_kg > 0) reasons.push(`Verifierad dragvikt: ${grouped(row.tow_kg)} kg.`);
   else if (r.awd_required) reasons.push('Fyrhjulsdrift anges i bilens verifierade uppgifter.');
-  else if (r.priority === 'charging' && number(row.dc_charge_kw) !== null) reasons.push(`DC-laddning: upp till ${row.dc_charge_kw} kW.`);
-  else if (r.need === 'familj' && number(row.boot_liters) !== null) reasons.push(`Bagage: ${row.boot_liters} liter. Kontrollera att barnvagnen f\u00e5r plats.`);
+  else if (r.priority === 'charging' && number(row.dc_charge_kw) !== null) reasons.push(`DC-laddning: upp till ${grouped(row.dc_charge_kw)} kW.`);
+  else if (r.need === 'familj' && number(row.boot_liters) !== null) reasons.push(`Bagage: ${grouped(row.boot_liters)} liter. Kontrollera att barnvagnen f\u00e5r plats.`);
   if (r.need === 'familj' && number(row.boot_liters) === null) tradeoffs.push('Bagagevolym saknas i de verifierade uppgifterna.');
   if (r.priority === 'charging' && number(row.dc_charge_kw) === null) tradeoffs.push('DC-laddning saknas i de verifierade uppgifterna.');
   if (row.available_confirmed !== true) tradeoffs.push('Aktuell tillg\u00e4nglighet \u00e4r inte separat bekr\u00e4ftad.');
@@ -186,7 +200,7 @@ export function matchAdvisorVariants(variants, requirements, { mode = 'determini
       fromPriceUncertain ||= r.budget_sek !== null && row.price_type === MANUFACTURER_FROM_PRICE;
     }
   }
-  eligible.sort((a, b) => score(b, r, asOf) - score(a, r, asOf) || String(a.variant_key || a.id).localeCompare(String(b.variant_key || b.id), 'sv-SE'));
+  eligible.sort((a, b) => narrowMargins(a, r, asOf) - narrowMargins(b, r, asOf) || score(b, r, asOf) - score(a, r, asOf) || String(a.variant_key || a.id).localeCompare(String(b.variant_key || b.id), 'sv-SE'));
   const shortlist = distinctAdvisorModels(eligible).map((row) => recommendation(row, r, asOf));
   const notes = [unknown ? 'Vissa bilar saknar verifierade uppgifter f\u00f6r dina krav och har inte tagits med.' : '',
     configurationUncertain ? 'F\u00f6r vissa bilar ligger ditt r\u00e4ckviddskrav inom WLTP-intervallet. Exakt konfiguration beh\u00f6ver kontrolleras.' : '',

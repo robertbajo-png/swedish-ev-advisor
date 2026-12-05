@@ -54,7 +54,7 @@ try {
     assert.match(await page.locator('.carCard').first().innerText(), /599.*000 kr/);
     await page.getByRole('combobox', { name: 'Sortera bilar' }).selectOption('range');
     assert.match(await page.locator('.carCard').first().innerText(), /659 km/);
-    await page.getByRole('combobox', { name: 'Sortera bilar' }).selectOption('match');
+    await page.getByRole('combobox', { name: 'Sortera bilar' }).selectOption('name');
     const modelTitles = await page.locator('.carCard .vehicleCardTitle').allTextContents();
     assert.equal(new Set(modelTitles).size, modelTitles.length, 'One card per exact model, not repeated trim photos');
     const versionPicker = page.locator('.carCard').first().locator('.vehicleVariantPicker select');

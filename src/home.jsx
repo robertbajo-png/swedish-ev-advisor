@@ -246,15 +246,23 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
     : interpreted.priority === 'charging' && lead?.dcVerified > 0 ? `kan snabbladda med upp till ${metricText(lead.dcVerified,'kW')}.`
       : interpreted.min_tow_kg > 0 && lead?.towingVerified > 0 ? `har ${metricText(lead.towingVerified,'kg')} verifierad dragvikt.`
         : lead?.rangeVerified != null && !lead.rangeIsTarget ? `har ${lead.rangeInterval || metricText(lead.rangeVerified,'km')} enligt WLTP.`
-          : 'är det första förslaget utifrån ditt val.';
-  const catalogPath = advisorCatalogPath(interpreted);
-  const stopRequirement = result?.matching_count === 0 && !fact ? mostRestrictiveRequirement(cars, interpreted, today) : null;
-  const sourceLink = (id,label,describedBy) => id && <a className="dFootnote" href={`#k${id}`} aria-describedby={describedBy} onClick={event => {
+          : null;
+  const leadMargins = lead ? requirementMeasurements([lead], interpreted, today)
+    .filter(group => group.cars[0].margin) : [];
+  const narrowLead = leadMargins.filter(group => group.cars[0].margin.tone === 'narrow');
+  const marginSentence = !leadMargins.length ? null : narrowLead.length
+    ? `Marginalen är liten för ${narrowLead.map(group => group.label.split(' ')[0].toLowerCase() + ' (' + group.cars[0].margin.text + ')').join(' och ')}.`
+    : 'Den klarar dina krav med god marginal.';
+  const openSource = id => event => {
     event.preventDefault();
     returnRef.current = event.currentTarget;
     if (sourcesRef.current) sourcesRef.current.open = true;
     document.getElementById(`k${id}`)?.focus();
-  }}><span className="srOnly">Källa </span><b>{id}</b>{' '}{label}</a>;
+  };
+  const leadNote = id => id && <sup className="dLeadFootnote"><a href={`#k${id}`} onClick={openSource(id)}><span className="srOnly">Källa </span>{id}</a></sup>;
+  const catalogPath = advisorCatalogPath(interpreted);
+  const stopRequirement = result?.matching_count === 0 && !fact ? mostRestrictiveRequirement(cars, interpreted, today) : null;
+  const sourceLink = (id,label,describedBy) => id && <a className="dFootnote" href={`#k${id}`} aria-describedby={describedBy} onClick={openSource(id)}><span className="srOnly">Källa </span><b>{id}</b>{' '}{label}</a>;
   useEffect(() => {
     if (result !== lastResult.current && (status.state === 'ready' || status.state === 'fallback')) {
       lastResult.current = result;
@@ -285,7 +293,8 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
             <h2 id="advisor-results-title" ref={resultsRef} tabIndex={-1}>{heading}</h2>
             {loading ? <div className="dSkeleton" aria-hidden="true"><span /><span /><span /></div> : <>
               {fact || !lead ? <p className="dAnswerLead">{result?.summary}</p> : <p className="dAnswerLead">
-                {cardName(lead)} {focusFact}
+                {focusFact ? <>{cardName(lead)} {focusFact}{leadNote(entries[0].specRef)}</> : <>{cardName(lead)} är det första förslaget utifrån ditt val.</>}
+                {marginSentence && <> {marginSentence}{!focusFact && leadNote(entries[0].specRef)}</>}
                 {/barnvagn/i.test(submittedAdvisor?.prompt || '') && ' Bagagevolymen visar inte om just er barnvagn får plats.'}
                 {!dirty && <> <a href={appPath(catalogPath)} onClick={event => {
                   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

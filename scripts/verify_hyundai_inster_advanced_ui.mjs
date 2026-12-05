@@ -33,7 +33,7 @@ const profile=isTouring?{
   reportPrefix:'lexus-rz-local',localStatus:'lexus_local_atomic_rehearsal_verified',verifiedStatus:'lexus_private_ui_verified',
 }:isMacan?{
   MODEL:MACAN_MODEL,VARIANT:macan.variant,facts:macan.facts,policy:macan.policy,
-  id:'macan',name:'Porsche Macan',price:970000,range:'642 km',dc:'270 kW',tow:'2000 kg',
+  id:'macan',name:'Porsche Macan',price:970000,range:'642 km',dc:'270 kW',tow:'2 000 kg',
   formattedPrice:'970 000 kr',specs:['518 liter','11 kW','16,7 kWh/100 km','270 kW','bruttokapacitet','tillvald dragkrok'],
   reportPrefix:'porsche-macan-local',photoPrefix:'macan-licensed-model-photo',
   localStatus:'macan_local_atomic_rehearsal_verified',verifiedStatus:'macan_private_ui_verified',
