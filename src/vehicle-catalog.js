@@ -17,3 +17,10 @@ export function groupCatalogVariants(cars) {
   }
   return [...models.values()];
 }
+
+// How many of the decision facts a version has, so that versions with a current price and complete specs come first.
+export function catalogCompleteness(car, today = new Date().toISOString().slice(0, 10)) {
+  const currentPrice = car.price != null && !(car.priceValidUntil && car.priceValidUntil < today);
+  return [currentPrice, car.rangeVerified, car.dcVerified, car.towingVerified, car.cargoVerified, car.seatsVerified]
+    .filter(value => value !== null && value !== undefined && value !== false).length;
+}

@@ -36,7 +36,7 @@ Bredder: 320, 390, 640, 820 och 1440 px över testsviterna. 640px-kontrollen
 testar omflöde motsvarande minskat layoututrymme; det är inte ett separat test
 av textförstoring i alla webbläsare. Körningen använder Chromium/Microsoft Edge.
 
-Bundle-budget: högst 130 KiB gzip JavaScript och 30 KiB CSS. Bygget ligger runt
+Bundle-budget: högst 136 KiB gzip JavaScript (höjd från 130 KiB i december 2026, när bygget låg på 99,96 % av den gamla gränsen och rådgivarens nya krav, delbara frågor och katalogfilter tillkom) och 30 KiB CSS. Bygget ligger runt
 93 kB JS och 20 kB CSS (decimal gzipstorlek). Detta är inte ett Lighthouse- eller
 Core Web Vitals-resultat. Bildnätverkets fördröjning påverkas av externa värdar.
 

@@ -1,9 +1,10 @@
 import { MANUFACTURER_FROM_PRICE } from './price-evidence.js';
-import { advisorVariantMatches, isNarrowMargin, MARGIN_THRESHOLDS, normalizeRequirements, REQUIREMENT_FIELDS } from './advisor-matching.js';
+import { advisorVariantMatches, isNarrowMargin, MARGIN_THRESHOLDS, NEEDS, normalizeRequirements, REQUIREMENT_FIELDS } from './advisor-matching.js';
 import { vehiclePriceLabel } from './vehicle-catalog.js';
 
 const number = new Intl.NumberFormat('sv-SE');
-export const advisorControls = advisor => Object.fromEntries(['budget','range','tow','seats'].map(key => [key,Object.hasOwn(advisor,key)]));
+export const ADVISOR_CONTROL_KEYS = ['budget','range','tow','seats','boot','awd'];
+export const advisorControls = advisor => Object.fromEntries(ADVISOR_CONTROL_KEYS.map(key => [key,Object.hasOwn(advisor,key)]));
 export const metricText = (value, unit) => Number.isFinite(value) ? `${number.format(value)} ${unit}` : 'Uppgift saknas';
 export const towText = value => value === 0 ? 'Ej godkänd för släp' : metricText(value, 'kg');
 export const expiredPrice = (car, today = new Date().toISOString().slice(0, 10)) =>
@@ -28,6 +29,7 @@ export function mostRestrictiveRequirement(cars, requirements, today) {
     {key:'range', field:'min_wltp_range_km', label:'Räckvidd', candidates:cars.map(car => car.rangeIsTarget ? null : car.rangeMinimum ?? car.rangeVerified)},
     {key:'tow', field:'min_tow_kg', label:'Dragvikt', candidates:cars.map(car => car.towingVerified)},
     {key:'seats', field:'min_seats', label:'Sittplatser', candidates:cars.map(car => car.seatsVerified)},
+    {key:'boot', field:'min_boot_liters', label:'Bagage', candidates:cars.map(car => car.cargoVerified)},
   ];
   return controls.flatMap(({key,field,label,candidates}) => {
     if (!(requirements[field] > 0)) return [];
@@ -97,4 +99,63 @@ export function requirementMeasurements(cars, requirements, today) {
         pct: Number.isFinite(value(car)) ? value(car) / scale * 100 : null,
         margin: requirementMargin(key, value(car), target) })) };
   });
+}
+
+const foldedPrompt = value => String(value || '').normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+// A trailing * marks a word stem; other words must stand alone ("are" is Åre, not "arena").
+const NEED_SIGNALS = [
+  { key: 'boot', field: 'min_boot_liters', label: 'Bagage', words: [['barnvagn*', 'barnvagn'], ['hund*', 'hund'], ['familj*', 'familj'], ['barn', 'barn'], ['barnen', 'barn'], ['packning*', 'packning'], ['bagage*', 'bagage'], ['skidor', 'skidor'], ['golfbag*', 'golfbag']],
+    note: 'Inget bagagekrav är satt, så bilarna jämförs inte på lastutrymme.' },
+  { key: 'awd', field: 'awd_required', label: 'Fyrhjulsdrift', words: [['vinter*', 'vinter'], ['fjall*', 'fjäll'], ['sno', 'snö'], ['snoig*', 'snö'], ['norrland*', 'Norrland'], ['jamtland*', 'Jämtland'], ['lappland*', 'Lappland'], ['are', 'Åre'], ['salen', 'Sälen'], ['grusvag*', 'grusväg']],
+    note: 'Vinterkörning kräver inte fyrhjulsdrift, men det är inte valt som krav nu.' },
+  { key: 'range', field: 'min_wltp_range_km', label: 'Räckvidd', words: [['langres*', 'långresor'], ['langa resor', 'långa resor'], ['semester*', 'semester'], ['pendl*', 'pendling'], ['fjall*', 'fjällresor'], ['are', 'Åre'], ['salen', 'Sälen']],
+    note: 'Inget räckviddskrav är satt. Räckvidden blir kortare i kyla och på motorväg än WLTP-värdet.' },
+];
+
+// Needs that the question mentions but that no checked requirement covers. Deterministic, so that the
+// answer can say what it did not check instead of silently ignoring part of the question.
+export function uncoveredNeeds(prompt, requirements = {}) {
+  const text = foldedPrompt(prompt);
+  if (!text.trim()) return [];
+  return NEED_SIGNALS.flatMap(({ key, field, label, words, note }) => {
+    const covered = key === 'awd' ? requirements[field] === true : requirements[field] > 0;
+    if (covered) return [];
+    const found = [...new Set(words.filter(([word]) => new RegExp(`(^|[^a-z])${word.endsWith('*') ? word.slice(0, -1) : word + '(?![a-z])'}`).test(text)).map(([, shown]) => shown))];
+    if (!found.length) return [];
+    return [{ key, label, mentioned: found.slice(0, 3), note }];
+  });
+}
+
+const SHARE_NUMBERS = { budget: [0, 3000000], range: [0, 1200], tow: [0, 4000], seats: [1, 9], boot: [0, 2000] };
+
+// A shared link holds the question and the requirements the user set, so that the recipient gets the same answer.
+export function advisorSharePath(advisor) {
+  const params = new URLSearchParams();
+  const prompt = String(advisor?.prompt || '').trim().slice(0, 2000);
+  if (prompt) params.set('fraga', prompt);
+  if (NEEDS.includes(advisor?.need) && advisor.need !== 'allround') params.set('behov', advisor.need);
+  for (const key of Object.keys(SHARE_NUMBERS)) {
+    if (!Object.hasOwn(advisor || {}, key)) continue;
+    params.set(key, advisor[key] == null ? 'inget' : String(advisor[key]));
+  }
+  if (Object.hasOwn(advisor || {}, 'awd')) params.set('awd', advisor.awd === true ? 'ja' : 'nej');
+  const query = params.toString();
+  return query ? '/?' + query : '/';
+}
+
+export function advisorFromSearch(search) {
+  const params = new URLSearchParams(search);
+  const prompt = (params.get('fraga') || '').trim().slice(0, 2000);
+  const advisor = { prompt, need: NEEDS.includes(params.get('behov')) ? params.get('behov') : 'allround' };
+  let controlled = false;
+  for (const [key, [min, max]] of Object.entries(SHARE_NUMBERS)) {
+    if (!params.has(key)) continue;
+    const raw = params.get(key);
+    const value = raw === 'inget' ? null : Number(raw);
+    if (value !== null && (!Number.isInteger(value) || value < min || value > max)) continue;
+    advisor[key] = value;
+    controlled = true;
+  }
+  if (['ja', 'nej'].includes(params.get('awd'))) { advisor.awd = params.get('awd') === 'ja' ? true : null; controlled = true; }
+  return prompt || controlled ? advisor : null;
 }

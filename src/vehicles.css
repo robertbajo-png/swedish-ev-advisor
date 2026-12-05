@@ -373,3 +373,7 @@
 .ev2Winter caption { text-align: left; font-weight: 700; margin: 10px 0 6px; }
 .ev2Winter th, .ev2Winter td { border-bottom: 1px solid var(--line); padding: 8px 5px; text-align: center; overflow-wrap: anywhere; }
 .ev2Winter th:first-child { text-align: left; width: 42%; }
+.comparisonPicker { gap: 8px; }
+.comparisonPicker strong { margin-bottom: 8px; }
+.comparisonPicker label { margin-top: 6px; }
+.comparisonPicker select:disabled { opacity: .55; }

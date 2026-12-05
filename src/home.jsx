@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Plus } from 'lucide-react';
 import { distinctAdvisorModels, ruleRequirements } from './advisor-matching.js';
-import { advisorCatalogPath, advisorControls, collectAdvisorSources, expiredPrice, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
+import { advisorCatalogPath, advisorControls, advisorSharePath, collectAdvisorSources, uncoveredNeeds, expiredPrice, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
 import { VehicleLink, vehicleIdentity, vehiclePriceLabel } from './vehicle-ui.jsx';
 import { VehicleImageNotice } from './vehicle-image-notice.jsx';
 import { preferredScrollBehavior } from './ui-navigation.js';
@@ -11,7 +11,11 @@ const controls = [
   { key: 'range', field: 'min_wltp_range_km', label: 'Räckvidd', limit: 'minst', min: 0, max: 1200, step: 1, unit: 'km', initial: 520 },
   { key: 'tow', field: 'min_tow_kg', label: 'Dragvikt', limit: 'minst', min: 0, max: 4000, step: 1, unit: 'kg', initial: 1500 },
   { key: 'seats', field: 'min_seats', label: 'Sittplatser', limit: 'minst', min: 1, max: 9, step: 1, unit: 'platser', initial: 5 },
+  { key: 'boot', field: 'min_boot_liters', label: 'Bagage', limit: 'minst', min: 100, max: 1500, step: 10, unit: 'l', initial: 450 },
+  { key: 'awd', field: 'awd_required', label: 'Fyrhjulsdrift', toggle: true, initial: true },
 ];
+const controlValue = (control, value) => control.toggle ? (value === true ? true : null) : value ?? null;
+const chipValue = (control, value) => control.toggle ? 'krav' : control.key === 'seats' ? 'minst ' + value : metricText(value, control.unit);
 const examples = [
   ['Pendlar 8 mil om dagen', 'Jag pendlar 8 mil om dagen. Vilken elbil passar mig?', 'pendling'],
   ['Fyrhjulsdrift i Jämtland', 'Jag behöver fyrhjulsdrift för vintern i Jämtland.', 'vinter'],
@@ -38,7 +42,7 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
   try { local = ruleRequirements({...advisor, explicit_controls: explicit}); } catch { /* The matcher reports unresolvable input on submission. */ }
   const values = Object.fromEntries(controls.map(control => {
     const value = explicit[control.key] ? advisor[control.key] : sameQuestion && Object.hasOwn(interpreted,control.field) ? interpreted[control.field] : local[control.field];
-    return [control.key, value ?? null];
+    return [control.key, controlValue(control, value)];
   }));
   const chosen = controls.find(field => field.key === open);
   const edit = (field, value) => setAdvisor(previous => ({...previous, [field.key]:value}));
@@ -73,7 +77,7 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
             {controls.filter(control => values[control.key] !== null || open === control.key).map(control => <button
               key={control.key} type="button" className="dChip" data-d-control={control.key} aria-expanded={open === control.key}
               aria-controls="d-kravredigering" onClick={() => setOpen(open === control.key ? null : control.key)}>
-              {control.label}{values[control.key] !== null && <span>{control.key === 'seats' ? 'minst ' + values[control.key] : metricText(values[control.key], control.unit)}</span>}
+              {control.label}{values[control.key] !== null && <span>{chipValue(control, values[control.key])}</span>}
             </button>)}
             <button type="button" ref={addRef} className="dChip dAdd" aria-expanded={open === 'add'}
               aria-controls="d-kravredigering" onClick={() => setOpen(open === 'add' ? null : 'add')}>Lägg till krav</button>
@@ -83,7 +87,13 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
           </button>
         </div>
         <div id="d-kravredigering" className="dControl" hidden={!open}>
-          {chosen && <>
+          {chosen?.toggle && <div className="dControlFoot">
+            <span>{values[chosen.key] === null ? 'Inget krav valt' : (explicit[chosen.key] ? 'Ditt val' : 'Tolkat från din fråga') + ': bilen ska ha fyrhjulsdrift'}</span>
+            {values[chosen.key] === null
+              ? <button ref={editorRef} className="dTextButton" type="button" onClick={() => edit(chosen,true)}>Kräv fyrhjulsdrift</button>
+              : <button ref={editorRef} className="dTextButton" type="button" onClick={() => {edit(chosen,null);setOpen(null);addRef.current?.focus();}}>Ta bort kravet</button>}
+          </div>}
+          {chosen && !chosen.toggle && <>
             <div className="dControlRow">
               <label htmlFor="d-krav-varde">{chosen.label}{chosen.limit ? ', ' + chosen.limit : ', minst'}</label>
               <input ref={editorRef} id="d-krav-varde" type="range" min={Math.min(chosen.min, values[chosen.key] ?? chosen.initial)} max={chosen.max} step={chosen.step}
@@ -167,7 +177,7 @@ function Recommendation({ entry, main, renderImage, onCompare, compare, appPath,
       {car.image && <figcaption>{car.imageNotice ? <VehicleImageNotice car={car} /> : <p>Modellbild. Utrustning kan skilja mellan versioner.</p>}<a href={appPath('/kallor?post=bilder')}>Bildkällor</a></figcaption>}
     </figure>
       <div className="dCarHeading" id={detail + '-heading'}>
-        <div><Heading>{cardName(car)}</Heading>{(variant || car.drivetrain !== 'Ej verifierad') && <p>{[variant, car.drivetrain !== 'Ej verifierad' && car.drivetrain].filter(Boolean).join(' · ')}</p>}</div>
+        <div><Heading>{cardName(car)}</Heading>{(variant || car.drivetrain !== 'Ej verifierad' || car.body !== 'Elbil') && <p>{[variant, car.drivetrain !== 'Ej verifierad' && car.drivetrain, car.body !== 'Elbil' && car.body].filter(Boolean).join(' · ')}</p>}</div>
         <div className={isExpired ? 'dPrice dExpiredPrice' : 'dPrice'} id={amount}>
           <strong>{price}</strong>
           {car.price != null && <span>{priceType}{!isExpired && car.priceValidUntil ? ` · gäller till ${displayDate(car.priceValidUntil)}` : ''}</span>}
@@ -225,6 +235,7 @@ export function RequirementChart({ cars, requirements, today, onCompareAll }) {
 export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, advisor, setAdvisor,
   result, history, status, submittedAdvisor, onSubmit, compare, onCompare, onCompareAll, navigate, appPath, renderImage, catalogPreview, newsPreview, today }) {
   const [open,setOpen] = useState(null);
+  const [shared,setShared] = useState(null);
   const sourcesRef = useRef(null);
   const returnRef = useRef(null);
   const resultsRef = useRef(null);
@@ -261,6 +272,17 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
   };
   const leadNote = id => id && <sup className="dLeadFootnote"><a href={`#k${id}`} onClick={openSource(id)}><span className="srOnly">Källa </span>{id}</a></sup>;
   const catalogPath = advisorCatalogPath(interpreted);
+  const uncovered = result && !fact && !loading && submittedAdvisor ? uncoveredNeeds(submittedAdvisor.prompt, interpreted) : [];
+  const addNeed = key => {
+    const control = controls.find(item => item.key === key);
+    onSubmit(false, {[key]: control.initial});
+  };
+  const shareLink = submittedAdvisor ? new URL(appPath(advisorSharePath(submittedAdvisor)), typeof window === 'undefined' ? 'https://elbilsagenten.se' : window.location.origin).href : '';
+  const share = async () => {
+    try { await navigator.clipboard.writeText(shareLink); setShared('copied'); }
+    catch { setShared('manual'); }
+  };
+  useEffect(() => { setShared(null); }, [shareLink]);
   const stopRequirement = result?.matching_count === 0 && !fact ? mostRestrictiveRequirement(cars, interpreted, today) : null;
   const sourceLink = (id,label,describedBy) => id && <a className="dFootnote" href={`#k${id}`} aria-describedby={describedBy} onClick={openSource(id)}><span className="srOnly">Källa </span><b>{id}</b>{' '}{label}</a>;
   useEffect(() => {
@@ -303,6 +325,19 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
                 }}>Visa alla {result.matching_count ?? entries.length}</a></>}
               </p>}
               {interpreted.notes && <p className="dAnswerNotes">{interpreted.notes}</p>}
+              {!!uncovered.length && <div className="dUncovered" role="note" aria-labelledby="d-uncovered-title">
+                <p id="d-uncovered-title"><strong>Det här har svaret inte kontrollerat</strong></p>
+                <ul>{uncovered.map(need => {
+                  const control = controls.find(item => item.key === need.key);
+                  return <li key={need.key}>
+                    <span><b>{need.label}.</b> Ni nämner {need.mentioned.length > 1 ? need.mentioned.slice(0,-1).join(', ') + ' och ' + need.mentioned.at(-1) : need.mentioned[0]}. {need.note}</span>
+                    <button type="button" className="dCompareButton" disabled={dirty} onClick={() => addNeed(need.key)}>
+                      {control.toggle ? 'Kräv fyrhjulsdrift' : `Lägg till ${need.label.toLowerCase()}: minst ${metricText(control.initial, control.unit)}`}
+                    </button>
+                  </li>;
+                })}</ul>
+                <p className="dUncoveredHint">Kravet läggs till och svaret uppdateras. Du kan ändra värdet bland kraven ovanför.</p>
+              </div>}
               {status.state === 'fallback' && <div className="dDataError" role="status">{status.message} <button className="dTextButton" type="button" onClick={() => onSubmit(true)}>Försök igen med samma fråga</button></div>}
               {entries.length ? <>
                 <Recommendation entry={entries[0]} main {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />
@@ -318,6 +353,11 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
           </div>
           {!loading && <AdvisorSources {...{sources,sourcesRef,returnRef,appPath}} />}
         </div>
+        {!loading && submittedAdvisor && result && <div className="dShare">
+          <button type="button" className="dTextButton" onClick={share}>Kopiera länk till frågan</button>
+          {shared === 'copied' && <span role="status">Länken är kopierad. Den innehåller din fråga och dina krav.</span>}
+          {shared === 'manual' && <label>Kopiera länken: <input readOnly value={shareLink} onFocus={event => event.target.select()} /></label>}
+        </div>}
         {!!history.length && <details className="dHistory"><summary>Tidigare frågor och svar ({history.length})</summary><ol>{history.map((entry,i) => <li key={i}><strong>{entry.question}</strong><p>{entry.summary}</p>{!!entry.versions.length && <ul>{entry.versions.map((version,n) => <li key={n}>{version}</li>)}</ul>}</li>)}</ol></details>}
       </div>
     </section>}
