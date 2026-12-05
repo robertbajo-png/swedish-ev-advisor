@@ -80,7 +80,7 @@ export function ruleRequirements(request = {}) {
   const need = /familj|barn/.test(prompt) ? 'familj' : /husvagn|dragkrok|slap/.test(prompt) && !noTow ? 'dragkrok' : /fjall|vinter/.test(prompt) ? 'vinter' : /langres/.test(prompt) ? 'langresa' : /budget|billig|prisvard/.test(prompt) ? 'budget' : NEEDS.includes(request.need) ? request.need : request.need === 'langresor' ? 'langresa' : 'allround';
   return normalizeRequirements({
     budget_sek: numeric(budget, /mkr|miljon/.test(budgetUnit) ? 1e6 : /tkr|tusen|k/.test(budgetUnit) ? 1000 : 1),
-    min_wltp_range_km: numeric(range, range?.[2] === 'mil' ? 10 : 1), min_tow_kg: tow ? numeric(tow, tow[2] === 'ton' ? 1000 : 1) : !noTow && /dragkrok|dragvikt/.test(prompt) ? 1 : null,
+    min_wltp_range_km: numeric(range, range?.[2] === 'mil' ? 10 : 1), min_tow_kg: tow ? numeric(tow, tow[2] === 'ton' ? 1000 : 1) : !noTow && /dragkrok|dragvikt|husvagn|slap/.test(prompt) ? 1 : null,
     awd_required: !noAwd && /fyrhjulsdrift|\bawd\b|\b4wd\b/.test(prompt),
     min_seats: numeric(prompt.match(/(?:minst\s*)?(\d)\s*(?:sittplatser|saten|platser)\b/)),
     min_boot_liters: numeric(prompt.match(/(?:minst\s*)?(\d[\d ]*)\s*liter\b/)),

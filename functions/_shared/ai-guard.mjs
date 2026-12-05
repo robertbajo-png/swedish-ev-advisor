@@ -1,9 +1,11 @@
 import { json } from './http.mjs';
 
 // Best-effort beta protection per isolate, not a distributed spending limit.
-export function createAiGuard({ now = Date.now, limit = 5, windowMs = 60000, maxConcurrent = 2, maxClients = 5000 } = {}) {
+// A slot older than slotMs is dropped: a request the platform cancels never reaches release(), and must not block the isolate.
+export function createAiGuard({ now = Date.now, limit = 5, windowMs = 60000, maxConcurrent = 2, maxClients = 5000, slotMs = 30000 } = {}) {
   const clients = new Map();
-  let active = 0;
+  const slots = new Map();
+  let nextSlot = 0;
   return (request, env) => {
     if (!env.OPENAI_API_KEY) return { release() {} };
     const origin = request.headers.get('origin');
@@ -11,6 +13,8 @@ export function createAiGuard({ now = Date.now, limit = 5, windowMs = 60000, max
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) return { response: json({ error: 'JSON krävs.' }, 415) };
     const time = now();
     for (const [key, client] of clients) if (client.expires <= time) clients.delete(key);
+    for (const [slot, started] of slots) if (started + slotMs <= time) slots.delete(slot);
+    const active = slots.size;
     const key = request.headers.get('cf-connecting-ip') || 'unknown';
     const client = clients.get(key) || { count: 0, expires: time + windowMs };
     if (client.count >= limit || active >= maxConcurrent || (!clients.has(key) && clients.size >= maxClients)) {
@@ -19,12 +23,10 @@ export function createAiGuard({ now = Date.now, limit = 5, windowMs = 60000, max
     }
     client.count++;
     clients.set(key, client);
-    active++;
-    let released = false;
+    const slot = nextSlot++;
+    slots.set(slot, time);
     return {
-      release() {
-        if (!released) { active--; released = true; }
-      },
+      release() { slots.delete(slot); },
     };
   };
 }

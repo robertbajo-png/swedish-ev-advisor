@@ -218,3 +218,20 @@ test('AI conversation fields are fixed enums and the request stays within the ad
     text: { format: { type: 'json_schema', name: 'ev_search_requirements', strict: true, schema: ADVISOR_SCHEMA } } };
   assert(new TextEncoder().encode(JSON.stringify(body)).byteLength < 10000);
 });
+
+test('rule counter-questions: towing without weight, large family, then budget', async () => {
+  const { ruleAsk } = await import('../src/advisor-ask.js');
+  const base = { budget_sek: null, min_tow_kg: null, min_seats: null, brand: null, model: null };
+  assert.equal(ruleAsk({ ...base, min_tow_kg: 1 }, 'Vi har husvagn'), 'tow_weight');
+  assert.equal(ruleAsk(base, 'Vi är en stor familj med tre barn'), 'seats');
+  assert.equal(ruleAsk(base, 'Vilken elbil ska jag köpa?'), 'budget');
+  assert.equal(ruleAsk({ ...base, budget_sek: 500000 }, 'Vilken elbil ska jag köpa?'), 'none');
+  assert.equal(ruleAsk({ ...base, min_tow_kg: 1500, budget_sek: 600000 }, 'Husvagn 1500 kg, högst 600 000 kr'), 'none');
+});
+
+test('a caravan or trailer without weight means a tow hitch is needed', () => {
+  assert.equal(ruleRequirements({ prompt: 'Vi har husvagn' }).min_tow_kg, 1);
+  assert.equal(ruleRequirements({ prompt: 'Vi ska dra släp ibland' }).min_tow_kg, 1);
+  assert.equal(ruleRequirements({ prompt: 'Husvagn på 1500 kg' }).min_tow_kg, 1500);
+  assert.equal(ruleRequirements({ prompt: 'Ingen husvagn eller släp' }).min_tow_kg, null);
+});

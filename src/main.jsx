@@ -42,6 +42,7 @@ import { publicArticles } from './news-presentation.js';
 import { preferredScrollBehavior, revealFocusAboveCompareBar } from './ui-navigation.js';
 import { advisorEndpoints } from './api-endpoints.js';
 import { advisorVariantMatches, isAwdDrivetrain, matchAdvisorVariants, ruleAdvice } from './advisor-matching.js';
+import { ruleAsk } from './advisor-ask.js';
 import { HomePage, RequirementChart } from './home.jsx';
 import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
@@ -293,7 +294,8 @@ function localAdvisorResult(advisor, cars, previous = null) {
     ...car.publicVariant, id: car.id, variant_key: car.canonicalKey, price_sek: car.price,
   }));
   // Follow-ups are settled on the server (with or without AI); this offline fallback answers the question on its own.
-  return ruleAdvice(variants, { ...advisor, explicit_controls: advisorControls(advisor) }, { mode: 'local' });
+  const result = ruleAdvice(variants, { ...advisor, explicit_controls: advisorControls(advisor) }, { mode: 'local' });
+  return result.interpreted_requirements && result.interpretation_method !== 'unresolved' ? { ...result, ask: ruleAsk(result.interpreted_requirements, advisor.prompt) } : result;
 }
 
 function buildLocalCompareReport(cars) {

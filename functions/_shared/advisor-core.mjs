@@ -1,5 +1,5 @@
 import { isPublicVariant, normalizeRequirements } from '../../src/advisor-matching.js';
-import { conversationAdvice, ruleConversationAdvice } from '../../src/advisor-conversation.js';
+import { conversationAdvice, ruleAsk, ruleConversationAdvice } from '../../src/advisor-conversation.js';
 import { ADVISOR_SCHEMA, advisorPrompt } from './advisor-requirements.mjs';
 import { AiBudgetError } from './ai-budget.mjs';
 import { displayModelName } from '../../src/vehicle-names.js';
@@ -299,7 +299,10 @@ export async function createAdvisorResult({ request, variants, apiKey, model, bu
       });
       const { continues_previous: continues, adjust, ask, ...fields } = result || {};
       const requirements = normalizeRequirements(fields, request);
-      return conversationAdvice(variants, request, requirements, { continues: continues === true, adjustment: adjust, ask, complete: true, mode: 'openai', interpretation: 'openai' });
+      // The model sometimes leaves a clear gap unasked; towing without weight and large families always get the fixed question.
+      const backupAsk = ruleAsk(requirements, request.prompt);
+      const settledAsk = ask && ask !== 'none' ? ask : ['tow_weight', 'seats'].includes(backupAsk) ? backupAsk : 'none';
+      return conversationAdvice(variants, request, requirements, { continues: continues === true, adjustment: adjust, ask: settledAsk, complete: true, mode: 'openai', interpretation: 'openai' });
     } catch (error) {
       aiStatus = error instanceof AiBudgetError ? error.budgetCode : 'provider_unavailable';
       console.error('OpenAI advisor unavailable; returning canonical fallback.', failureCode(error));
