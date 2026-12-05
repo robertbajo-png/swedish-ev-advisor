@@ -180,7 +180,7 @@ try {
       assert.match(compact(await heading.innerText()), /^Hyundai Ioniq 5\b/i);
       assert.equal(compact(await heading.locator('span').innerText()), row.variant_name);
       const stats = compact(await hero.locator('.vehicleHeroStats').innerText());
-      for (const val of ['Listpris', formatSEK(row.price_sek), row.wltp_range_km + ' km', row.dc_charge_kw + ' kW']) {
+      for (const val of ['Cirkapris', formatSEK(row.price_sek), row.wltp_range_km + ' km', row.dc_charge_kw + ' kW']) {
         assert(stats.includes(val), val);
       }
       const expected = photoFor(row);

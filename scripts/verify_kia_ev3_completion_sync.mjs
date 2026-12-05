@@ -91,8 +91,10 @@ try{
  const normalizedMatch=matchAdvisorVariants(normalized,requirements,{asOf:'2026-11-14'});
  assert.equal(normalizedMatch.matching_count,1);assert.equal(normalizedMatch.excluded_unknown_count,2);
  assert.equal(normalizedMatch.shortlist[0].variant_name,gt.variant_name);
- assert.equal(matchAdvisorVariants(current,{...requirements,awd_required:false,min_wltp_range_km:null},{asOf:'2026-12-01'}).matching_count,0);
- assert.equal(matchAdvisorVariants(normalized,{...requirements,awd_required:false,min_wltp_range_km:null},{asOf:'2026-12-01'}).matching_count,0);
+ // A passed price date never removes a car from the advisor.
+ assert.equal(matchAdvisorVariants(current,{...requirements,awd_required:false,min_wltp_range_km:null},{asOf:'2026-12-01'}).matching_count,matchAdvisorVariants(current,{...requirements,awd_required:false,min_wltp_range_km:null},{asOf:'2026-11-14'}).matching_count);
+ // A passed price date never removes a car from the advisor.
+ assert.equal(matchAdvisorVariants(normalized,{...requirements,awd_required:false,min_wltp_range_km:null},{asOf:'2026-12-01'}).matching_count,matchAdvisorVariants(normalized,{...requirements,awd_required:false,min_wltp_range_km:null},{asOf:'2026-11-14'}).matching_count);
  assert.equal((await db.query('SELECT count(*)::int n FROM extracted_variant_drafts')).rows[0].n,7);
  await assert.rejects(applySpecPlan(db,plan,specPlanHash(plan),now));
  if(process.argv.includes('--preview')){

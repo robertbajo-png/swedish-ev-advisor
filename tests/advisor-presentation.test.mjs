@@ -16,14 +16,15 @@ test('marginal at the exact published threshold is not classified as narrow', ()
   assert.equal(requirementMargin('tow', null, 1500), null);
 });
 
-test('expired prices, from prices and missing or qualified specs are not graphed as verified figures', () => {
+test('passed price dates stay graphed; from prices and missing or qualified specs are not graphed as verified figures', () => {
   const requirements = ruleRequirements({ prompt: 'Högst 600 000 kr och minst 500 km' });
   const groups = requirementMeasurements([
     {price:500000, priceValidUntil:'2026-01-02', rangeIsTarget:true, rangeVerified:500, towingVerified:0},
     {price:390000, priceType:MANUFACTURER_FROM_PRICE, rangeInterval:'400–490 km', towingVerified:null},
   ], requirements, '2026-12-05');
-  assert.deepEqual(groups[0].cars.map(({ pct, margin }) => [pct, margin]), [[null,null],[null,null]]);
-  assert.equal(groups[0].cars[0].value, 'Tidigare pris');
+  assert.ok(groups[0].cars[0].pct > 0);
+  assert.equal(groups[0].cars[0].margin.tone, 'positive');
+  assert.deepEqual([groups[0].cars[1].pct, groups[0].cars[1].margin], [null,null]);
   assert.deepEqual(groups[1].cars.map(({ pct }) => pct), [null,null]);
   assert.equal(towText(0), 'Ej godkänd för släp');
   assert.equal(towText(null), 'Uppgift saknas');
@@ -74,9 +75,9 @@ test('the chart presents per-version price type and expiry beside the amount', (
     {price:599500,priceType:'campaign_price',priceValidUntil:'2026-12-31'},
     {price:499500,priceType:'campaign_price',priceValidUntil:'2026-11-30'},
   ],{budget_sek:701000},'2026-12-05');
-  assert.deepEqual(group.cars.map(({kind}) => kind),['Listpris','Kampanjpris · gäller till 2026-12-31','Tidigare pris · gällde till 2026-11-30']);
-  assert.equal(group.cars[2].pct,null);
-  assert.equal(group.cars[2].margin,null);
+  assert.deepEqual(group.cars.map(({kind}) => kind),['Cirkapris','Kampanjpris · gäller till 2026-12-31','Kampanjpris · gällde till 2026-11-30']);
+  assert.ok(group.cars[2].pct > 0);
+  assert.equal(group.cars[2].margin.tone,'positive');
 });
 
 test('explicit luggage and DC charging requirements have real chart markers', () => {
@@ -134,7 +135,7 @@ test('catalog completeness and AWD labels', async () => {
   const { isAwdDrivetrain } = await import('../src/advisor-matching.js');
   const full = { price: 400000, rangeVerified: 500, dcVerified: 150, towingVerified: 0, cargoVerified: 450, seatsVerified: 5 };
   assert.equal(catalogCompleteness(full, '2026-12-05'), 6);
-  assert.equal(catalogCompleteness({ ...full, priceValidUntil: '2026-11-30' }, '2026-12-05'), 5);
+  assert.equal(catalogCompleteness({ ...full, priceValidUntil: '2026-11-30' }, '2026-12-05'), 6);
   assert.deepEqual(['AWD', 'Fyrhjulsdrift', 'RWD', 'FWD', null].map(isAwdDrivetrain), [true, true, false, false, false]);
 });
 

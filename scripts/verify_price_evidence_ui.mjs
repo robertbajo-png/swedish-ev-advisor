@@ -41,12 +41,12 @@ try {
     await card.waitFor();
     assert.match(await card.locator('.homeVehiclePrice').innerText(),/501\s000 kr/);
     assert.match(await card.innerText(),/Kampanjpris.*2026-12-15/);
-    assert.equal(await card.locator('a[href="'+fixture.price_source_url+'"]').count(),0,'Catalog keeps the date and offer terms inline');
-    assert.deepEqual(await card.locator('.vehicleSourceLine time').allTextContents(),['2026-07-01','2026-10-27']);
+    assert.equal(await card.locator('a[href="'+fixture.price_source_url+'"]').count(),1,'Catalog links the checked price to its source');
+    assert.deepEqual(await card.locator('.vehicleSourceLine time').allTextContents(),['2026-07-01','oktober 2026']);
     await card.getByRole('link',{name:/Visa detaljer/}).click();
     await page.locator('.vehicleDetailHero h1').waitFor();
     const drivetrain=page.locator('.detailInfoCard').filter({has:page.getByRole('heading',{name:'Pris och grunddata'})});
-    assert.match(await drivetrain.innerText(),/Pris kontrollerat 27 oktober 2026\./);
+    assert.match(await drivetrain.innerText(),/Pris kontrollerat oktober 2026\./);
     assert.match(await drivetrain.innerText(),/Uppgifterna kontrollerade 1 juli 2026\./);
     assert.equal(await drivetrain.locator('time[datetime="2026-10-27"]').count(),1);
     const sourceLink=page.getByRole('link',{name:'Källor för modellen'});

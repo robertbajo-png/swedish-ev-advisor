@@ -271,7 +271,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await mobilePhotoClear();
   assert.equal(await page.locator('.vehicleHeroMedia img').count(), 0, 'Failed exact image never becomes a replacement model photo');
-  for (const [type, label] of [['list_price', 'Listpris'], ['campaign_price', 'Kampanjpris'], ['dealer_offer', 'Återförsäljarerbjudande']]) {
+  for (const [type, label] of [['list_price', 'Cirkapris'], ['campaign_price', 'Kampanjpris'], ['dealer_offer', 'Återförsäljarerbjudande']]) {
     publicRecords = [{ ...publicRecords[0], price_type: type }];
     await page.goto(base + '/bilar');
     await page.locator('.carCard').first().waitFor();

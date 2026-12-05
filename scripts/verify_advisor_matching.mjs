@@ -31,7 +31,9 @@ assert.equal(matchAdvisorVariants([make({ boot_liters: 499 })], { ...requirement
 assert.equal(matchAdvisorVariants([make()], { ...requirements, brand: 'Other' }).shortlist.length, 0);
 assert.equal(matchAdvisorVariants([make()], { ...requirements, model: 'Two' }).shortlist.length, 0);
 const campaign = make({ price_type: 'campaign_price', price_valid_until: '2026-10-18' });
-assert.equal(matchAdvisorVariants([campaign], requirements, { asOf: '2026-10-19' }).shortlist.length, 0);
+const pastCampaign = matchAdvisorVariants([campaign], requirements, { asOf: '2026-10-19' });
+assert.equal(pastCampaign.shortlist.length, 1, 'A passed offer date never removes a car');
+assert.ok(pastCampaign.shortlist[0].tradeoffs.some((line) => line.includes('angavs gälla till 2026-10-18')));
 const validCampaign = matchAdvisorVariants([{ ...campaign, price_valid_until: '2026-12-31' }], requirements, { asOf: '2026-10-19' });
 assert.match(validCampaign.shortlist[0].reasons[0], /Kampanjpris/);
 assert.ok(!validCampaign.shortlist[0].reasons[0].includes('Listpris'));

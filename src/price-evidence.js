@@ -4,7 +4,7 @@ export const PRICE_TYPES = ['list_price', 'campaign_price', 'dealer_offer', MANU
 
 export function priceTypeLabel(type) {
   switch (type) {
-    case 'list_price': return 'Listpris';
+    case 'list_price': return 'Cirkapris';
     case 'campaign_price': return 'Kampanjpris';
     case 'dealer_offer': return '\u00c5terf\u00f6rs\u00e4ljarerbjudande';
     case MANUFACTURER_FROM_PRICE: return 'Tillverkarens fr\u00e5npris';
@@ -16,6 +16,15 @@ export function priceOfferEnd(type, value) {
   if (!['campaign_price', 'dealer_offer'].includes(type) || !/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
+}
+
+const MONTHS = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+
+// Prices are shown with the month they were last checked, never hidden or greyed out when a date passes.
+export function priceCheckedMonth(value) {
+  const match = /^(\d{4})-(\d{2})-\d{2}/.exec(value || '');
+  const month = match && MONTHS[Number(match[2]) - 1];
+  return month ? `${month} ${match[1]}` : null;
 }
 
 export function hasPriceEvidence(row) {

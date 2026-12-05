@@ -1,0 +1,29 @@
+name: Quarterly price review reminder
+
+# Opens one issue at the start of each quarter listing prices to check by hand.
+# Reads only the committed public catalog; changes no prices, data or deployments.
+on:
+  schedule:
+    - cron: '0 7 1 1,4,7,10 *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Open price review issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/price_review_reminder.mjs

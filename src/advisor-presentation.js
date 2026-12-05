@@ -7,8 +7,6 @@ export const ADVISOR_CONTROL_KEYS = ['budget','range','tow','seats','boot','awd'
 export const advisorControls = advisor => Object.fromEntries(ADVISOR_CONTROL_KEYS.map(key => [key,Object.hasOwn(advisor,key)]));
 export const metricText = (value, unit) => Number.isFinite(value) ? `${number.format(value)} ${unit}` : 'Uppgift saknas';
 export const towText = value => value === 0 ? 'Ej godkänd för släp' : metricText(value, 'kg');
-export const expiredPrice = (car, today = new Date().toISOString().slice(0, 10)) =>
-  Boolean(car.priceValidUntil && car.priceValidUntil < today);
 
 export function advisorCatalogPath(requirements) {
   const raw = Object.fromEntries(REQUIREMENT_FIELDS.map(key => [key, requirements?.[key]]));
@@ -25,7 +23,7 @@ export function advisorCatalogRequirements(search) {
 
 export function mostRestrictiveRequirement(cars, requirements, today) {
   const controls = [
-    {key:'budget', field:'budget_sek', label:'Budget', candidates:cars.map(car => !expiredPrice(car,today) && car.priceType !== MANUFACTURER_FROM_PRICE ? car.price : null)},
+    {key:'budget', field:'budget_sek', label:'Budget', candidates:cars.map(car => car.priceType !== MANUFACTURER_FROM_PRICE ? car.price : null)},
     {key:'range', field:'min_wltp_range_km', label:'Räckvidd', candidates:cars.map(car => car.rangeIsTarget ? null : car.rangeMinimum ?? car.rangeVerified)},
     {key:'tow', field:'min_tow_kg', label:'Dragvikt', candidates:cars.map(car => car.towingVerified)},
     {key:'seats', field:'min_seats', label:'Sittplatser', candidates:cars.map(car => car.seatsVerified)},
@@ -79,11 +77,11 @@ export function requirementMargin(key, value, target) {
 }
 
 export function requirementMeasurements(cars, requirements, today) {
-  const comparable = car => !expiredPrice(car, today) && car.priceType !== MANUFACTURER_FROM_PRICE;
+  const comparable = car => car.priceType !== MANUFACTURER_FROM_PRICE;
   const rows = [
     { key: 'price', label: 'Pris', unit: 'kr', target: requirements?.budget_sek,
       value: car => comparable(car) ? car.price : null,
-      text: car => expiredPrice(car, today) ? 'Tidigare pris' : car.priceType === MANUFACTURER_FROM_PRICE ? `${metricText(car.price, 'kr')} från` : metricText(car.price, 'kr') },
+      text: car => car.priceType === MANUFACTURER_FROM_PRICE ? `${metricText(car.price, 'kr')} från` : metricText(car.price, 'kr') },
     { key: 'range', label: 'Räckvidd WLTP', unit: 'km', target: requirements?.min_wltp_range_km,
       value: car => car.rangeIsTarget || car.rangeInterval ? null : car.rangeVerified,
       text: car => car.rangeInterval || (car.rangeIsTarget ? `${metricText(car.rangeVerified, 'km')} (mål)` : metricText(car.rangeVerified, 'km')) },
@@ -95,7 +93,7 @@ export function requirementMeasurements(cars, requirements, today) {
     const scale = Math.max(1, target || 0, ...cars.map(car => value(car) || 0)) * 1.12;
     return { key, label, unit, target, targetPct: target > 0 ? target / scale * 100 : null,
       cars: cars.map(car => ({ car, value: text?.(car) ?? metricText(value(car), unit),
-        kind: key === 'price' && Number.isFinite(car.price) ? vehiclePriceLabel(car,today) + (car.priceValidUntil && !expiredPrice(car,today) ? ' · gäller till ' + car.priceValidUntil : '') : null,
+        kind: key === 'price' && Number.isFinite(car.price) ? vehiclePriceLabel(car,today) : null,
         pct: Number.isFinite(value(car)) ? value(car) / scale * 100 : null,
         margin: requirementMargin(key, value(car), target) })) };
   });
@@ -195,8 +193,8 @@ export function namedModelExplanations(cars, requirements, prompt, shownModelKey
   const base = { ...EMPTY_REQUIREMENTS, ...requirements, brand: null, model: null };
   const checks = [
     ['budget_sek', 'budget', (car, target) => {
-      const price = car.priceValidUntil && car.priceValidUntil < today ? null : car.price;
-      return price == null ? 'saknar aktuellt verifierat pris' : `kostar ${metricText(price, 'kr')}, över din budget på ${metricText(target, 'kr')}`; }],
+      const price = car.price;
+      return price == null ? 'saknar verifierat pris' : `kostar ${metricText(price, 'kr')}, över din budget på ${metricText(target, 'kr')}`; }],
     ['min_wltp_range_km', 'range', (car, target) => car.rangeVerified == null ? 'saknar verifierad räckvidd' : `når ${car.rangeInterval || metricText(car.rangeVerified, 'km')} WLTP, ditt krav är ${metricText(target, 'km')}`],
     ['min_tow_kg', 'tow', (car, target) => car.towingVerified == null ? 'saknar verifierad dragvikt' : `har ${towText(car.towingVerified).toLowerCase()} dragvikt, ditt krav är ${metricText(target, 'kg')}`],
     ['min_seats', 'seats', (car, target) => car.seatsVerified == null ? 'saknar verifierat antal säten' : `har ${car.seatsVerified} säten, ditt krav är ${target}`],
