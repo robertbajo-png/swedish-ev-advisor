@@ -112,8 +112,8 @@ function awd(row) {
   return null;
 }
 
-export function currentPrice(row, asOf) {
-  if (['list_price', 'campaign_price', 'dealer_offer'].includes(row.price_type) && /^\d{4}-\d{2}-\d{2}$/.test(row.price_valid_until || '') && row.price_valid_until < asOf) return null;
+// A price stays usable after a stated end date; it is shown with the month it was last checked.
+export function currentPrice(row) {
   return number(row.price_sek);
 }
 
@@ -253,7 +253,7 @@ function recommendation(row, r, asOf, others = []) {
   if (r.body_types?.length && row.body_type) reasons.push(`Kaross: ${row.body_type}.`);
   if (r.need === 'familj' && number(row.boot_liters) === null) tradeoffs.push('Bagagevolym saknas i de verifierade uppgifterna.');
   if (r.priority === 'charging' && number(row.dc_charge_kw) === null) tradeoffs.push('DC-laddning saknas i de verifierade uppgifterna.');
-  if (['campaign_price', 'dealer_offer'].includes(row.price_type)) tradeoffs.push(row.price_valid_until ? `Erbjudandet anges g\u00e4lla till ${row.price_valid_until}. Kontrollera villkoren.` : 'Kontrollera erbjudandets giltighet och villkor.');
+  if (['campaign_price', 'dealer_offer'].includes(row.price_type)) tradeoffs.push(row.price_valid_until ? `Erbjudandet ${row.price_valid_until < asOf ? 'angavs' : 'anges'} g\u00e4lla till ${row.price_valid_until}. Kontrollera aktuellt pris och villkor.` : 'Kontrollera erbjudandets giltighet och villkor.');
   if (row.available_confirmed !== true) tradeoffs.push('Aktuell tillg\u00e4nglighet \u00e4r inte separat bekr\u00e4ftad.');
   if (!tradeoffs.length) tradeoffs.push('Kontrollera utrustning och aktuella villkor i originalk\u00e4llan.');
   return { id: row.id, brand: row.brand, model: row.model, variant_name: row.variant_name,

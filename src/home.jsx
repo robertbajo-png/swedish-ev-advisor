@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Plus } from 'lucide-react';
 import { BODY_TYPES, distinctAdvisorModels, ruleRequirements } from './advisor-matching.js';
-import { advisorCatalogPath, advisorControls, advisorSharePath, collectAdvisorSources, namedModelExplanations, uncoveredNeeds, expiredPrice, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
+import { advisorCatalogPath, advisorControls, advisorSharePath, collectAdvisorSources, namedModelExplanations, uncoveredNeeds, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
 import { VehicleLink, vehicleIdentity, vehiclePriceLabel } from './vehicle-ui.jsx';
 import { ASK_OPTIONS } from './advisor-ask.js';
+import { priceCheckedMonth } from './price-evidence.js';
 import { VehicleImageNotice } from './vehicle-image-notice.jsx';
 import { preferredScrollBehavior } from './ui-navigation.js';
 
@@ -165,7 +166,6 @@ function Recommendation({ entry, main, renderImage, onCompare, compare, appPath,
   const { car, recommendation, specRef, priceRef } = entry;
   const identity = vehicleIdentity(car);
   const selected = compare.includes(car.id);
-  const isExpired = expiredPrice(car,today);
   const price = car.price != null ? metricText(car.price,'kr') : car.priceWithheldReason ? 'Ej verifierat' : 'Uppgift saknas';
   const priceType = vehiclePriceLabel(car,today);
   const reasons = recommendation.reasons?.filter(line => !line.startsWith(priceType + ':'));
@@ -190,9 +190,9 @@ function Recommendation({ entry, main, renderImage, onCompare, compare, appPath,
     </figure>
       <div className="dCarHeading" id={detail + '-heading'}>
         <div><Heading>{cardName(car)}</Heading>{(variant || car.drivetrain !== 'Ej verifierad' || car.body !== 'Elbil') && <p>{[variant, car.drivetrain !== 'Ej verifierad' && car.drivetrain, car.body !== 'Elbil' && car.body].filter(Boolean).join(' · ')}</p>}</div>
-        <div className={isExpired ? 'dPrice dExpiredPrice' : 'dPrice'} id={amount}>
+        <div className="dPrice" id={amount}>
           <strong>{price}</strong>
-          {car.price != null && <span>{priceType}{!isExpired && car.priceValidUntil ? ` · gäller till ${displayDate(car.priceValidUntil)}` : ''}</span>}
+          {car.price != null && <span>{priceType}{priceCheckedMonth(car.priceCheckedAt) ? ` · kontrollerat ${priceCheckedMonth(car.priceCheckedAt)}` : ''}</span>}
         </div>
       </div>
       {main && <dl className="dCarSpecs" id={detail}>{specs.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}

@@ -1,1 +1,1 @@
-export const PUBLIC_CONTENT_VERSION = '2026-12-samtal-v2';
+export const PUBLIC_CONTENT_VERSION = '2026-12-priser-v1';

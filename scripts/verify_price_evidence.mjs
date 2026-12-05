@@ -12,8 +12,10 @@ const proof={price_source_url:'https://www.skoda.se/_doc/1d23f075-2685-40f9-ad6f
   price_source_quote:'Synthetic campaign evidence only',price_source_name:'Skoda Sverige',price_verified_at:'2026-10-26T12:00:00Z'};
 const row={...fixture,...proof};
 const listedCar={priceType:'list_price',priceValidUntil:'2026-11-30'};
-assert.equal(vehiclePriceLabel(listedCar,'2026-11-30'),'Listpris');
-assert.equal(vehiclePriceLabel(listedCar,'2026-12-01'),'Tidigare pris · gällde till 2026-11-30');
+assert.equal(vehiclePriceLabel(listedCar,'2026-11-30'),'Cirkapris');
+assert.equal(vehiclePriceLabel(listedCar,'2026-12-01'),'Cirkapris','A list price is never marked as old because a date passed');
+assert.equal(vehiclePriceLabel({priceType:'campaign_price',priceValidUntil:'2026-12-15'},'2026-12-01'),'Kampanjpris · gäller till 2026-12-15');
+assert.equal(vehiclePriceLabel({priceType:'campaign_price',priceValidUntil:'2026-12-15'},'2026-12-16'),'Kampanjpris · gällde till 2026-12-15');
 assert.equal(priceOfferEnd('campaign_price',fixture.price_valid_until),fixture.price_valid_until);
 assert.equal(priceOfferEnd('dealer_offer','2026-12-31'),'2026-12-31');
 assert.equal(priceOfferEnd('dealer_offer','2026-02-30'),null);

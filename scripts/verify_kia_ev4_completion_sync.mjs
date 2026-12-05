@@ -85,7 +85,7 @@ try{
  const normalized=normalizePublicVariants(JSON.parse(JSON.stringify(current)));assert.equal(normalized.length,3);
  const requirements={...ruleRequirements({budget:800000,range:500,need:'allround'}),awd_required:true};
  assert.equal(matchAdvisorVariants(normalized,requirements,{asOf:'2026-11-14'}).matching_count,2);
- assert.equal(matchAdvisorVariants(normalized,requirements,{asOf:'2026-12-01'}).matching_count,0);
+ assert.equal(matchAdvisorVariants(normalized,requirements,{asOf:'2026-12-01'}).matching_count,2,'A passed price date never removes a car from the advisor');
  assert.equal((await db.query('SELECT count(*)::int n FROM extracted_variant_drafts')).rows[0].n,3);
  await assert.rejects(applySpecPlan(db,plan,specPlanHash(plan),now));
  console.log(JSON.stringify({kia_ev4_completion_sync:'passed',profiles:3,new_facts:13,decimal_ac:10.5,

@@ -51,7 +51,7 @@ import './vehicles.css';
 import { InfoPage } from './info-pages.jsx';
 import licensedModelImages from './model-images.json';
 import { VehicleImageNotice, catalogImageNoticeDisclosure } from './vehicle-image-notice.jsx';
-import { MANUFACTURER_FROM_PRICE, priceEvidence, priceOfferEnd, verifiedManufacturerFrom } from './price-evidence.js';
+import { MANUFACTURER_FROM_PRICE, priceCheckedMonth, priceEvidence, priceVerificationDate, verifiedManufacturerFrom } from './price-evidence.js';
 import { EV2VersionGuide } from './ev2-version-guide.jsx';
 import { decisionMetricsFor } from './decision-metrics.js';
 import { specQualifications } from './spec-qualifications.js';
@@ -60,7 +60,7 @@ import imageVariants from './image-variants.json';
 import imagePresentation from './image-presentation.json';
 import './biljournal.css';
 import './kombination-d.css';
-import { advisorCatalogRequirements, advisorControls, advisorFromSearch, advisorSharePath, expiredPrice, towText } from './advisor-presentation.js';
+import { advisorCatalogRequirements, advisorControls, advisorFromSearch, advisorSharePath, towText } from './advisor-presentation.js';
 import { featuredCarsForHome } from './home-featured-photos.js';
 import { catalogFactAnswer } from './catalog-fact-answer.js';
 import { normalizeNameToken, normalizeVehicleNameKey, stripLeadingBrand, displayModelName, displayVariantName, slug, vehicleSlug } from './vehicle-names.js';
@@ -153,6 +153,8 @@ function transformPublicVariant(row) {
     priceValidUntil: row.price_valid_until || null,
     priceSource: priceProof?.price_source_url || null,
     priceVerifiedAt: priceProof?.price_verified_at.slice(0, 10) || null,
+    priceCheckedAt: price != null ? priceVerificationDate(row)?.slice(0, 10) || null : null,
+    priceLink: price != null ? priceProof?.price_source_url || row.source_url || null : null,
     priceSourceName: priceProof?.price_source_name || null,
     priceSourceHash: priceProof?.price_source_hash || null,
     priceSourceQuote: priceProof?.price_source_quote || null,
@@ -355,8 +357,8 @@ function exportCompareCsv(cars) {
   URL.revokeObjectURL(url);
 }
 
-// An expired campaign or list price is history, not a current price: never rank or filter on it.
-const currentCatalogPrice = (car, today) => expiredPrice(car, today) ? null : car.price;
+// Prices are never dropped when a stated date passes; the card shows when the price was last checked.
+const currentCatalogPrice = car => car.price;
 
 function scoreCar(car, advisor) {
   const text = advisor.prompt.toLowerCase();
@@ -1075,7 +1077,7 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
       <AiSummaryCard car={car} />
       <EV2VersionGuide car={car} cars={cars} appPath={appPath} />
       <section className="detailSectionGrid" id="specifikationer" aria-label="Detaljerade specifikationer">
-        <DetailInfoCard eyebrow="Översikt" title="Pris och grunddata" source={car.source} verifiedAt={car.verifiedAt} priceSource={car.priceSource} priceVerifiedAt={car.priceVerifiedAt} offerEnd={priceOfferEnd(car.priceType,car.priceValidUntil)} items={[[priceLabel(car), car.price ? formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet'], ['Drivning', car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain], ['Kaross', car.body === 'Elbil' ? 'Uppgift saknas' : car.body]]} />
+        <DetailInfoCard eyebrow="Översikt" title="Pris och grunddata" source={car.source} verifiedAt={car.verifiedAt} priceSource={car.priceSource} priceVerifiedAt={car.priceVerifiedAt} priceLink={car.priceLink} priceCheckedAt={car.priceCheckedAt} items={[[priceLabel(car), car.price ? formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet'], ['Drivning', car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain], ['Kaross', car.body === 'Elbil' ? 'Uppgift saknas' : car.body]]} />
         <DetailInfoCard eyebrow="Räckvidd och laddning" title="Energi i vardagen" source={car.source} verifiedAt={car.verifiedAt} note={car.consumptionNote} items={[[ car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], ['Batteri', detailValue(car.batteryVerified, 'kWh')], ['DC-laddning', detailValue(car.dcVerified, 'kW')], ['AC-laddning', detailValue(car.acVerified, 'kW')], [car.consumptionInterval ? 'Förbrukning, WLTP-intervall' : car.consumptionNote ? 'Förbrukning, grundutförande' : 'Förbrukning', car.consumptionInterval || (car.consumptionVerified != null ? formatDecimal(car.consumptionVerified) + ' kWh/100 km' : 'Uppgift saknas')]]} />
         <DetailInfoCard eyebrow="Praktikalitet" title="Plats för ditt liv" source={car.source} verifiedAt={car.verifiedAt} note={car.practicalNote} items={[[ 'Dragvikt', towText(car.towingVerified)], ['Bagage', detailValue(car.cargoVerified, 'liter')], ['Säten', detailValue(car.seatsVerified)]]} />
       </section>
@@ -1131,7 +1133,7 @@ const swedishDate = (value) => {
   return date && !Number.isNaN(date.valueOf()) ? new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date) : value;
 };
 
-function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceVerifiedAt, offerEnd, note }) {
+function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceVerifiedAt, priceLink, priceCheckedAt, note }) {
   return (
     <article className="detailInfoCard">
       <span className="eyebrow">{eyebrow}</span>
@@ -1145,7 +1147,7 @@ function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceV
         ))}
       </dl>
       {note && <p className="specQualificationNote">{note}</p>}
-      {priceSource && priceVerifiedAt && <p className="sectionSource"><span>{priceVerifiedAt === verifiedAt ? 'Pris och uppgifter kontrollerade' : 'Pris kontrollerat'} <time dateTime={priceVerifiedAt}>{swedishDate(priceVerifiedAt)}</time>.{offerEnd && <> Gäller till och med <time dateTime={offerEnd}>{swedishDate(offerEnd)}</time>.</>}</span></p>}
+      {priceLink && priceCheckedMonth(priceCheckedAt) && <p className="sectionSource"><span>Pris kontrollerat <time dateTime={priceCheckedAt}>{priceCheckedMonth(priceCheckedAt)}</time>. Priser kan ändras. <a href={priceLink} target="_blank" rel="noopener noreferrer">Se tillverkarens pris</a></span></p>}
       {verifiedAt && !(priceSource && priceVerifiedAt === verifiedAt) && <p className="sectionSource"><span>Uppgifterna kontrollerade <time dateTime={verifiedAt}>{swedishDate(verifiedAt)}</time>.</span></p>}
     </article>
   );
@@ -1284,7 +1286,7 @@ function ComparisonTable({ cars }) {
   if (!cars.length) return null;
   const valueMetric = (field) => (car) => car[field];
   const rows = [
-    { label: 'Pris', get: (car) => car.price ? priceLabel(car) + ': ' + formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet', value: (car) => car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE && !expiredPrice(car) ? car.price : null, best: 'min', comparable: new Set(cars.filter(car => car.price && car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE && !expiredPrice(car)).map(car => car.priceType)).size === 1 },
+    { label: 'Pris', get: (car) => car.price ? priceLabel(car) + ': ' + formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet', value: (car) => car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE ? car.price : null, best: 'min', comparable: new Set(cars.filter(car => car.price && car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE).map(car => car.priceType)).size === 1 },
     { label: 'WLTP-räckvidd', get: (car) => (car.rangeInterval || detailValue(car.rangeVerified, 'km')) + (car.rangeIsTarget ? ' (tillverkarens mål)' : ''), value: car => car.rangeIsTarget || car.rangeInterval ? null : car.rangeVerified, best: 'max' },
     { label: 'Batteri', get: (car) => detailValue(car.batteryVerified, 'kWh') },
     { label: 'DC-laddning', get: (car) => detailValue(car.dcVerified, 'kW'), value: valueMetric('dcVerified'), best: 'max' },
@@ -1294,7 +1296,7 @@ function ComparisonTable({ cars }) {
     { label: 'Dragvikt', get: (car) => towText(car.towingVerified), value: valueMetric('towingVerified'), best: 'max' },
     { label: 'Säten', get: (car) => detailValue(car.seatsVerified) },
     { label: 'Drivning', get: (car) => car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain },
-    { label: 'Räckvidd per 100 000 kr', get: (car) => car.price && !expiredPrice(car) && car.priceType === 'list_price' && car.rangeVerified && !car.rangeIsTarget ? (car.rangeInterval ? 'Upp till ' : '') + Math.round(car.rangeVerified / (car.price / 100000)) + ' km' : 'Uppgift saknas' }
+    { label: 'Räckvidd per 100 000 kr', get: (car) => car.price && car.priceType === 'list_price' && car.rangeVerified && !car.rangeIsTarget ? (car.rangeInterval ? 'Upp till ' : '') + Math.round(car.rangeVerified / (car.price / 100000)) + ' km' : 'Uppgift saknas' }
   ];
   return <div className="comparisonTable" tabIndex={0} role="region" aria-label="Jämförelse av elbilar, rulla i sidled">
     <table style={{ '--comparison-car-count': cars.length }}><caption className="srOnly">Valda varianter och deras uppgifter</caption>
@@ -1306,7 +1308,7 @@ function ComparisonTable({ cars }) {
         return <tr key={row.label}><th scope="row">{row.label}</th>{cars.map((car) => {
           const highlighted = best !== null && row.value(car) === best;
           const tip = highlighted ? (row.best === 'min' ? 'Lägst' : 'Högst') + ' angivet värde bland de valda bilarna med denna uppgift. Saknade uppgifter är inte medräknade.' : undefined;
-          return <td key={car.id} className={highlighted ? 'bestCell' : row.label === 'Pris' && expiredPrice(car) ? 'dExpiredPrice' : undefined} title={tip}><span>{row.get(car)}{highlighted && <small>{row.best === 'min' ? 'Lägst' : 'Högst'}</small>}</span></td>;
+          return <td key={car.id} className={highlighted ? 'bestCell' : undefined} title={tip}><span>{row.get(car)}{highlighted && <small>{row.best === 'min' ? 'Lägst' : 'Högst'}</small>}</span></td>;
         })}</tr>;
       })}<tr><th scope="row">Källa</th>{cars.map((car) => <td key={car.id}><AppLink path={variantSourcePath(car.id)}>Källor för versionen</AppLink>{car.verifiedAt && <small>Verifierad {car.verifiedAt}</small>}</td>)}</tr></tbody>
     </table>
