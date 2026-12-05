@@ -1,4 +1,5 @@
-import { ASK_OPTIONS } from './advisor-ask.js';
+import { ASK_OPTIONS, ruleAsk } from './advisor-ask.js';
+export { ruleAsk };
 import { comparableRange, currentPrice, isPublicVariant, matchAdvisorVariants, normalizeRequirements, ruleRequirements, REQUIREMENT_FIELDS } from './advisor-matching.js';
 
 // Follow-up questions and counter-questions. The AI only picks an adjustment or a question kind;
@@ -79,13 +80,6 @@ export function ruleFollowUp(prompt, variants = []) {
 }
 
 // One counter-question when an important number is missing. Fixed questions only.
-export function ruleAsk(requirements, prompt) {
-  const text = folded(prompt);
-  if (requirements.min_tow_kg === 1) return 'tow_weight';
-  if (requirements.budget_sek === null && !requirements.brand && !requirements.model && text.length > 0) return 'budget';
-  if (requirements.min_seats === null && /(tre|fyra|fem|3|4|5) barn|stor familj|barnstolar|sju|7 sits/.test(text)) return 'seats';
-  return 'none';
-}
 
 const mergeRequirements = (previous, current) => {
   const merged = { ...previous };

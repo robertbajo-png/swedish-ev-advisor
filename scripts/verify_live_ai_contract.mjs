@@ -152,6 +152,14 @@ assert.equal(limited.headers.get('retry-after'), '1');
 now = 1001;
 const renewed = guard(httpRequest(), env);
 assert.equal(renewed.response, undefined); renewed.release();
+// A cancelled request that never releases its slot must not block the isolate for good.
+let leakNow = 0;
+const leaky = createAiGuard({ now: () => leakNow, limit: 10, maxConcurrent: 1, slotMs: 30000 });
+assert.equal(leaky(httpRequest(), env).response, undefined);
+assert.equal(leaky(httpRequest(), env).response.status, 429);
+leakNow = 30000;
+const recovered = leaky(httpRequest(), env);
+assert.equal(recovered.response, undefined); recovered.release();
 assert.equal(guard(httpRequest({ origin: 'https://other.example' }), env).response.status, 403);
 assert.equal(guard(httpRequest({ 'content-type': 'text/plain' }), env).response.status, 415);
 assert.equal(guard(httpRequest({ 'content-type': 'text/plain' }), {}).response, undefined);
