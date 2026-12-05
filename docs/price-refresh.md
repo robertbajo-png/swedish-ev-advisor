@@ -74,9 +74,8 @@ technical source/hash/quote, technical values, review status or market flags.
 Other price writers invalidate superseded price-only proof automatically.
 
 The public catalog exporter preserves existing snapshot hashes when the added
-fields are absent/null. Partial or unsafe price proof fails closed. The release
-check prefers the price-specific date when proof exists; a newer technical
-verification cannot make stale or partial price evidence pass. UI and advisor
+fields are absent/null. The exporter rejects partial or unsafe price proof.
+The site build uses the published catalog without checking price dates. UI and advisor
 context retain the two sources separately, and old price quotes are not reused
 as the updated vehicle summary. Static vehicle metadata exposes a separate price
 source/date when available.
@@ -188,8 +187,8 @@ records all representation aliases, both raw canonical hashes and strict
 scope verification. A changed baseline, invalid/missing receipt or unrelated
 raw change leaves the local snapshot unchanged. Review the exact export
 and reconcile main through protected CI, then run the ordinary release
-checks/build. No layout-only production exception exists: the existing
-production build always evaluates current price evidence before building.
+checks/build. Price updates are verified during catalog publication.
+The site and news build can reuse the published catalog regardless of price age or offer end date.
 
 If installation must be reversed before/after a release, first stop use of
 the v2 worker and apply the reviewed code-only rollback

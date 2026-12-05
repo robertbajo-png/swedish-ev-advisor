@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { editorialNewsImage, topicNewsImage } from '../src/news-editorial-images.js';
 import { launchQaBrowser } from './qa_browser.mjs';
 import { isolatePublicDataFixture } from './qa_public_data_fixture.mjs';
 
@@ -40,6 +41,43 @@ const draft = { ...records[0], id: 'private-draft', slug: 'privat-utkast', title
 const browser = await launchQaBrowser();
 const errors = [];
 try {
+  // Check a real prerendered page before the transport fixtures strip the SSR content.
+  const realStory = JSON.parse(originalExport).records.find(row =>
+    editorialNewsImage(row)?.url.startsWith('/media/') && editorialNewsImage(row).url !== topicNewsImage(row)?.url);
+  if (realStory) {
+    const direct = await browser.newPage();
+    await direct.route(base + editorialNewsImage(realStory).url, route => route.abort());
+    await direct.goto(base + '/nyheter/' + realStory.slug + '/');
+    const backup = topicNewsImage(realStory);
+    const rendered = direct.locator('.journalArticle > .journalImage img[src="' + backup.url + '"]');
+    await rendered.evaluate(image => image.decode());
+    assert.equal(await rendered.getAttribute('alt'), backup.alt);
+    await direct.close();
+  }
+  const portrait = JSON.parse(originalExport).records.find(row => {
+    const photo = editorialNewsImage(row);
+    return photo?.url.startsWith('/media/') && photo.height > photo.width;
+  });
+  if (portrait) {
+    const direct = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const pause = Promise.withResolvers();
+    try {
+      await direct.route(base + editorialNewsImage(portrait).url, async route => {
+        await pause.promise;
+        await route.continue();
+      });
+      await direct.goto(base + '/nyheter/' + portrait.slug + '/', { waitUntil: 'domcontentloaded' });
+      const photo = direct.locator('.journalArticle > .journalImage img');
+      const before = await photo.boundingBox();
+      assert(before?.width > 0 && before.height > 0 && before.height <= 590);
+      pause.resolve();
+      await photo.evaluate(image => image.decode());
+      assert.deepEqual(await photo.boundingBox(), before, 'Article photo must reserve its dimensions before download');
+    } finally {
+      pause.resolve();
+      await direct.close();
+    }
+  }
   const page = await browser.newPage();
   await isolatePublicDataFixture(page);
   page.on('pageerror', (error) => errors.push(error.message));
@@ -59,11 +97,12 @@ try {
     await page.goto(base + '/nyheter');
     await page.getByRole('heading', { name: records[0].title }).waitFor();
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.locator('.newsStory--lead').count(), 1);
-    assert.equal(await page.locator('.newsStory--secondary').count(), 2);
-    assert.equal(await page.locator('.newsStory--recent').count(), 5);
+    assert.equal(await page.locator('.dNewsGrid .newsStory').count(), records.length);
     assert.equal(await page.getByText('Hemligt testutkast').count(), 0);
-    assert.equal(await page.locator('.newsStory img').count(), 0, 'No borrowed vehicle photos as article images');
+    assert.equal(await page.locator('.newsStory img').count(), 0, 'Unmatched articles do not borrow another photo');
+    assert.equal(await page.locator('.dNewsCard:not(:has(figure))').count(), records.length);
+    const columnCount = await page.locator('.dNewsGrid').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+    assert.equal(columnCount,viewport.width < 760 ? 1 : 3);
     await noOverflow(name + ' listing');
     await page.screenshot({ path: fileURLToPath(new URL('journal-listing-' + name + '-fixtures.png', out)), fullPage: true });
     if (name === 'desktop') await page.screenshot({ path: fileURLToPath(new URL('journal-preview-desktop-fixtures.png', out)) });
@@ -71,7 +110,6 @@ try {
     assert.equal(await page.locator('.newsStory').count(), 3);
     await page.getByRole('button', { name: 'Teknik & batterier', exact: true }).click();
     assert.equal(await page.locator('.newsStory').count(), 1);
-    assert.equal(await page.locator('.journalSecondary').count(), 0);
     await page.getByRole('button', { name: 'Priser & marknad', exact: true }).click();
     await page.getByRole('heading', { name: 'Inga nyheter matchar ditt val' }).waitFor();
     await page.getByRole('button', { name: 'Visa alla nyheter', exact: true }).click();
@@ -94,7 +132,7 @@ try {
     const structured = JSON.parse(await page.locator('script[data-jsonld="page"]').textContent());
     assert.equal(structured['@type'], 'NewsArticle');
     assert.deepEqual(structured.citation, [records[0].sources[0].url]);
-    assert.equal(structured.image, undefined);
+    assert.equal(structured.image, '/media/news/elparkering.webp');
     assert.match(await page.getByRole('heading', { name: records[0].title, level: 1 }).evaluate((element) => getComputedStyle(element).fontFamily), /Newsreader/);
     await noOverflow(name + ' article');
     const image = page.locator('.newsRelated .vehicleCard img');
@@ -116,24 +154,25 @@ try {
   }
   const testImage = 'https://example.com/journal-test-image.png';
   await page.route(testImage, (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3ioAAAAASUVORK5CYII=', 'base64') }));
-  records[0].image = { url: testImage, alt: 'En bild endast för test', credit: 'Testbild, inte publicerad', source_url: 'https://example.com/press', license_url: 'https://example.com/rights', rights_status: 'approved' };
+  records[0].image = { url: testImage, width: 1, height: 1, alt: 'En bild endast för test', credit: 'Testbild, inte publicerad', source_url: 'https://example.com/press', license_url: 'https://example.com/rights', rights_status: 'approved' };
   await page.goto(base + '/nyheter/' + records[0].slug);
   await page.locator('.journalArticle > .journalImage img').waitFor();
   assert.equal(await page.locator('.journalArticle > .journalImage a').count(), 0);
-  await page.getByRole('link', { name: 'Källor och bildkrediter', exact: true }).click();
+  await page.getByRole('link', { name: 'Källor och bilder', exact: true }).click();
   const credits = page.locator('section[aria-labelledby="bilder"]');
   assert.equal(await credits.getByRole('link', { name: 'Bildvillkor', exact: true }).getAttribute('href'), records[0].image.license_url);
   await page.goBack();
   await page.locator('.journalArticle > .journalImage img').waitFor();
   assert.equal(JSON.parse(await page.locator('script[data-jsonld="page"]').textContent()).image, testImage);
   await page.locator('.journalArticle > .journalImage img').evaluate((image) => image.dispatchEvent(new Event('error')));
-  assert.equal(await page.locator('.journalArticle > .journalImage').count(), 0, 'Failed image becomes text-only, no replacement');
+  await page.locator('.journalArticle > .journalImage img[src="/media/news/elparkering.webp"]').waitFor();
   records[0].image.rights_status = 'unknown';
   await page.goto(base + '/nyheter');
   await page.getByRole('heading', { name: records[0].title }).waitFor();
-  assert.equal(await page.locator('.newsStory img').count(), 0, 'No image without approved rights');
+  assert.equal(await page.locator('.dNewsCard:not(:has(figure))').count(), records.length);
+  assert.equal(await page.locator('.newsStory img[src^="https://example.com/"]').count(), 0);
   await page.goto(base + '/');
-  await page.getByRole('heading', { name: 'Senaste nytt.', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Nyheter', exact: true }).waitFor();
   await page.locator('.journalPreview .newsStory').nth(2).waitFor();
   assert.equal(await page.locator('.journalPreview .newsStory').count(), 3);
   await page.goto(base + '/bilar/kia-ev6-rwd');
@@ -170,5 +209,5 @@ try {
   await page.getByRole('heading', { name: 'Nyheten hittades inte' }).waitFor();
   assert.deepEqual(errors, [], 'No client runtime errors');
   assert.equal(await readFile(publicPath, 'utf8'), originalExport, 'Test fixtures never change public news');
-  console.log(JSON.stringify({ journal_ui_ok: true, fixture_only: true, viewports: ['1440x1000', '820x1180', '390x844', '320x740'], checks: ['lead + secondary + recent', 'brand/topic filters', 'original paragraph order', 'sources', 'canonical vehicle card', 'JSON-LD', 'copy link', 'image rights/failure', 'home/detail previews', 'loading/empty/error/404'], screenshots: fileURLToPath(out) }));
+  console.log(JSON.stringify({ journal_ui_ok: true, fixture_only: true, viewports: ['1440x1000', '820x1180', '390x844', '320x740'], checks: ['editorial grid and neutral image areas', 'brand/topic filters', 'original paragraph order', 'sources', 'canonical vehicle card', 'JSON-LD', 'copy link', 'image rights/failure', 'home/detail previews', 'loading/empty/error/404'], screenshots: fileURLToPath(out) }));
 } finally { await browser.close(); }

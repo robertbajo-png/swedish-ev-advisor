@@ -81,6 +81,7 @@ await assert.rejects(verify([article], { fetchImpl: htmlFetch({ missing: true })
 await assert.rejects(verify([article], { fetchImpl: htmlFetch({ noindex: true }) }));
 assert.equal(newsHash([article]).length, 64);
 assert(FUNCTION_SOURCE_PATHS.includes('src/spec-qualifications.js'), 'Range qualification is shared by the actual deployed advisor');
+assert(FUNCTION_SOURCE_PATHS.includes('src/advisor-redirect.js'), 'Legacy advisor redirect must be included in the deployed functions');
 
 for (const file of ['news.yml', 'news-production-distribution.yml']) {
   const wf = Bun.YAML.parse(await readFile('.github/workflows/' + file, 'utf8'));

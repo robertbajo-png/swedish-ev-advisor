@@ -8,51 +8,28 @@
 }
 
 .biljournal {
-  --bil-paper: #f4eddf;
-  --bil-surface: #fff9ee;
-  --bil-navy: #192633;
-  --bil-muted: #4c5053;
-  --bil-ink: #8c2b13;
-  --bil-rust: #a33515;
-  --bil-orange: #ff7a40;
-  --bil-line: #c8bba7;
-  --bil-border: #867661;
-  --bil-soft: #efe2ce;
-  --bil-display: Newsreader, Georgia, serif;
-  --bil-gutter: 32px;
-  --bil-width: 1190px;
-  --pine: var(--bil-ink);
-  --paper: var(--bil-surface);
-  --ink: var(--bil-navy);
-  --muted: var(--bil-muted);
-  --line: var(--bil-line);
-  --mist: var(--bil-soft);
-  --sage: var(--bil-soft);
-  --ui-background: var(--bil-paper);
-  --ui-accent: var(--bil-rust);
-  --ui-radius: 0px;
-  background: var(--bil-paper);
-  color: var(--bil-navy);
+  background: var(--color-ground);
+  color: var(--color-ink);
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
 
 .biljournal :is(.bilWidth, .homeContainer, .vehicleContainer, .newsPage, .newsArticlePage, .newsPreview, .consumerHome .newsPreview) {
-  width: min(var(--bil-width), calc(100% - 2 * var(--bil-gutter)));
+  width: min(var(--layout-width), calc(100% - 2 * var(--layout-gutter)));
   margin-inline: auto;
 }
 .biljournal .vehicleCompare > .bilCost { width: 100%; }
-.biljournal :focus-visible { outline: 3px solid var(--bil-rust); outline-offset: 3px; }
-.biljournal main :is(h1,h2,h3) { font-family: var(--bil-display); letter-spacing: -.028em; }
+.biljournal :focus-visible { outline: 3px solid var(--color-accent-strong); outline-offset: 3px; }
+.biljournal main :is(h1,h2,h3) { font-family: var(--display-font); letter-spacing: 0; }
 .biljournal main :is(a,summary) { text-underline-offset: .2em; }
-.biljournal .uiPrimary:hover:not(:disabled) { background: var(--bil-ink); border-color: var(--bil-ink); }
+.biljournal .uiPrimary:hover:not(:disabled) { background: var(--color-accent); border-color: var(--color-accent); }
 .biljournal .siteHeader.bilHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px 28px;
-  padding: 10px max(var(--bil-gutter), (100% - var(--bil-width)) / 2);
+  padding: 10px max(var(--layout-gutter), (100% - var(--layout-width)) / 2);
   min-height: 72px;
-  background: var(--bil-paper);
+  background: var(--color-ground);
 }
 .bilHeader .brandButton {
   display: inline-flex;
@@ -60,69 +37,69 @@
   width: fit-content;
   min-height: 44px;
   align-content: center;
-  color: var(--bil-navy);
-  font: 650 2rem/1 var(--bil-display);
+  color: var(--color-ink);
+  font: 650 2rem/1 var(--display-font);
   white-space: nowrap;
   text-decoration: none;
-  letter-spacing: -.045em;
+  letter-spacing: 0;
 }
-.bilHeader .brandButton::after { content: ''; width: .23em; height: .23em; margin-inline-start: .09em; background: var(--bil-rust); }
+.bilHeader .brandButton::after { content: ''; width: .23em; height: .23em; margin-inline-start: .09em; background: var(--color-accent-strong); }
 .biljournal .bilHeader nav { gap: clamp(12px,2.3vw,36px); flex-wrap: wrap; }
 .biljournal .bilHeader nav a {
-  color: var(--bil-navy);
+  color: var(--color-ink);
   font-weight: 700;
   border-block-end: 2px solid transparent;
   border-radius: 0;
 }
-.biljournal .bilHeader nav a[aria-current="page"] { color: var(--bil-ink); border-block-end-color: currentColor; }
-.biljournal > footer { background: var(--bil-paper); }
+.biljournal .bilHeader nav a[aria-current="page"] { color: var(--color-accent); border-block-end-color: currentColor; }
+.biljournal > footer { background: var(--color-ground); }
 .biljournal > footer > div { flex-wrap: wrap; }
-.biljournal > footer a { color: var(--bil-navy); }
+.biljournal > footer a { color: var(--color-ink); }
 .biljournal :is(.vehiclePageIntro,.newsIntro,.vehicleSectionHeading,.homeSectionHeading) h1 { font-weight: 600; }
 .biljournal :is(.vehicleCard,.vehicleFilters,.vehicleDetailCard,.reportCard,.newsEditorialCard) { border-radius: 0; box-shadow: none; }
-.biljournal .bilSourceContext a { color: var(--bil-ink); font-weight: 700; }
-.biljournal .vehicleHeroActions a { color: var(--bil-surface); font-weight: 700; }
+.biljournal .bilSourceContext a { color: var(--color-accent); font-weight: 700; }
+.biljournal .vehicleHeroActions a { color: var(--color-surface); font-weight: 700; }
 .biljournal .vehicleHeroActions a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .bilSources,.bilCost { padding-block: 36px 52px; overflow-wrap: anywhere; }
-.bilSources h1,.bilCost > h1 { font-size: clamp(2.5rem,5.2vw,4.75rem); margin-block: 0 14px; line-height: .97; }
-.bilSources h2,.bilCost h2 { font-size: clamp(1.65rem,3vw,2.5rem); line-height: 1; }
+.bilSources h1,.bilCost > h1 { font-size: 4.75rem; margin-block: 0 14px; line-height: .97; }
+.bilSources h2,.bilCost h2 { font-size: 2.5rem; line-height: 1; }
 .bilSources h3,.bilSources h4,.bilCost h3 { margin-block: .75rem .3rem; }
-.bilSources nav { display: flex; flex-wrap: wrap; gap: 0 18px; margin-block: 16px; border-block: 1px solid var(--bil-line); }
-.bilSources :is(a,.bilSourceContext a), .bilCost .bilSourceContext a { color: var(--bil-ink); }
+.bilSources nav { display: flex; flex-wrap: wrap; gap: 0 18px; margin-block: 16px; border-block: 1px solid var(--color-line); }
+.bilSources :is(a,.bilSourceContext a), .bilCost .bilSourceContext a { color: var(--color-accent); }
 .bilSources nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
 .bilSourcesList { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 26px; list-style: none; padding: 0; }
-.bilSourcesList > li { border-top: 1px solid var(--bil-line); padding: 8px 0; }
+.bilSourcesList > li { border-top: 1px solid var(--color-line); padding: 8px 0; }
 .bilSourcesList p { margin: 5px 0; }
-.bilSources [tabindex="-1"]:focus { outline: 3px solid var(--bil-rust); outline-offset: 4px; }
+.bilSources [tabindex="-1"]:focus { outline: 3px solid var(--color-accent-strong); outline-offset: 4px; }
 .bilSources [tabindex="-1"] { scroll-margin-top: 108px; }
-.bilCostVariant { padding-block: 20px; border-top: 2px solid var(--bil-navy); }
+.bilCostVariant { padding-block: 20px; border-top: 2px solid var(--color-ink); }
 .bilCostVariant > h2 { margin: 0 0 5px; }
 .bilCostVariant > p, .bilCostMeta { margin: 6px 0 10px; }
-.bilCostMeta,.bilCostTerms p,.bilCostAssumptions p { color: var(--bil-muted); }
+.bilCostMeta,.bilCostTerms p,.bilCostAssumptions p { color: var(--color-muted); }
 .bilCostAssumptions,.bilCostTerms {
-  border-block-start: 1px solid var(--bil-border);
-  background: var(--bil-surface);
+  border-block-start: 1px solid var(--color-control-border);
+  background: var(--color-surface);
   padding-inline: clamp(10px,2vw,24px);
   margin: 10px 0;
 }
 .bilCostAssumptions summary,.bilCostTerms summary { padding-block: 14px; cursor: pointer; font-weight: 700; min-height: 44px; }
 .bilCostFields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 10px; }
 .bilCostField { display: grid; align-content: end; gap: 4px; font-size: .88rem; font-weight: 600; }
-.bilCostField :is(input,select) { width: 100%; min-height: 44px; background: var(--bil-paper); border: 1px solid var(--bil-border); border-radius: 0; padding: 8px; color: var(--bil-navy); }
+.bilCostField :is(input,select) { width: 100%; min-height: 44px; background: var(--color-ground); border: 1px solid var(--color-control-border); border-radius: 0; padding: 8px; color: var(--color-ink); }
 .bilCostCheck { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; margin-inline-end: 12px; }
 .bilCostTable { overflow-x: auto; max-width: 100%; margin-block: 12px; }
 .bilCostTable table { border-collapse: collapse; width: 100%; min-width: 540px; text-align: left; font-variant-numeric: tabular-nums; }
-.bilCostTable :is(th,td) { border-bottom: 1px solid var(--bil-line); padding: 10px; }
-.bilCostTable thead { background: var(--bil-navy); color: var(--bil-surface); }
-.bilCostFlow { background: var(--bil-soft); padding: 12px 16px; margin-block: 10px; }
+.bilCostTable :is(th,td) { border-bottom: 1px solid var(--color-line); padding: 10px; }
+.bilCostTable thead { background: var(--color-ink); color: var(--color-surface); }
+.bilCostFlow { background: var(--color-accent-tint); padding: 12px 16px; margin-block: 10px; }
 .bilCostFlow dl { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; max-width: 600px; }
 .bilCostFlow dd { font-weight: 700; margin: 0; text-align: end; }
 @media (max-width: 759px) {
-  .biljournal { --bil-gutter: 16px; }
-  .biljournal .siteHeader.bilHeader { align-items: start; flex-direction: column; padding: 6px var(--bil-gutter) 0; gap: 0; min-height: 0; }
+  .biljournal { }
+  .biljournal .siteHeader.bilHeader { align-items: start; flex-direction: column; padding: 6px var(--layout-gutter) 0; gap: 0; min-height: 0; }
   .bilHeader .brandButton { font-size: 1.64rem; min-height: 37px; }
   .biljournal .bilHeader nav { justify-content: space-between; column-gap: 6px; row-gap: 0; width: 100%; }
-  .biljournal .bilHeader nav a { font-size: clamp(.73rem,3.1vw,.86rem); min-height: 44px; }
+  .biljournal .bilHeader nav a { font-size: .73rem; min-height: 44px; }
   .bilSourcesList { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 360px) {
@@ -139,8 +116,8 @@
   .bilCostTable table { min-width: 0; }
   .bilCostTable thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
   .bilCostTable tbody,.bilCostTable tr,.bilCostTable th,.bilCostTable td { display: block; }
-  .bilCostTable tr { border-top: 1px solid var(--bil-border); }
-  .bilCostTable th { padding: 8px 6px; background: var(--bil-soft); }
+  .bilCostTable tr { border-top: 1px solid var(--color-control-border); }
+  .bilCostTable th { padding: 8px 6px; background: var(--color-accent-tint); }
   .bilCostTable td { padding: 5px 6px; }
   .bilCostTable td:not([colspan]) { display: flex; justify-content: space-between; gap: 8px; }
   .bilMobileCostLabel { display: inline; font-weight: 600; }
@@ -148,14 +125,14 @@
 
 .bilFontLicense { white-space: pre-wrap; overflow-wrap: anywhere; }
 .bilSources p a { text-decoration: underline; }
-.biljournal .specQualificationNote { color: var(--bil-muted); }
+.biljournal .specQualificationNote { color: var(--color-muted); }
 
 /* Keep the image centered in its own frame, and the variant name and actions on the text grid. */
-.biljournal .vehicleDetailHero { min-height: 0; gap: 22px; padding-block: 24px; background: var(--bil-navy); }
+.biljournal .vehicleDetailHero { min-height: 0; gap: 22px; padding-block: 24px; background: var(--color-ink); }
 .bilVehicleLead { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); align-items: center; gap: clamp(16px,4vw,52px); }
-.bilVehicleLead .vehicleHeroMedia { position: relative; inset: auto; z-index: auto; aspect-ratio: 16 / 10; background: var(--bil-soft); }
+.bilVehicleLead .vehicleHeroMedia { position: relative; inset: auto; z-index: auto; aspect-ratio: 16 / 10; background: var(--color-accent-tint); }
 .bilVehicleLead .vehicleHeroMedia img { display: block; object-fit: contain; object-position: center; }
-.bilVehicleLead .vehicleHeroMedia .missingCarImage { min-height: 0; height: 100%; padding: 12px; justify-content: center; background: var(--bil-soft); color: var(--bil-muted); }
+.bilVehicleLead .vehicleHeroMedia .missingCarImage { min-height: 0; height: 100%; padding: 12px; justify-content: center; background: var(--color-accent-tint); color: var(--color-muted); }
 .bilVehicleLead .vehicleBackLink { margin-bottom: 12px; }
 .bilVehicleLead .vehicleHeroDescription:empty { display: none; }
 .biljournal .vehicleHeroStats { border-radius: 0; padding-block: 14px; background: transparent; backdrop-filter: none; }
@@ -167,14 +144,13 @@
 }
 .biljournal .comparisonVehiclePhoto .missingCarImage { position: absolute; inset: 0; height: 100%; width: 100%; min-height: 0; padding: 4px; text-align: center; }
 .biljournal .comparisonVehiclePhoto .missingCarImage span { font-size: .72rem; max-width: 15ch; }
-.biljournal :is(.newsStory--lead,.newsStory--secondary,.newsStory--recent) { border-radius: 0; border-color: var(--bil-line); background: var(--bil-surface); }
-.biljournal .journalImage img { border-radius: 0; background: var(--bil-soft); }
-.biljournal .journalArticle > .journalImage img { aspect-ratio: auto; max-height: 590px; }
+.biljournal :is(.newsStory--lead,.newsStory--secondary,.newsStory--recent) { border-radius: 0; border-color: var(--color-line); background: var(--color-surface); }
+.biljournal .journalImage img { border-radius: 0; }
 .biljournal .journalMasthead h1 { margin-block: 0 6px; }
 .biljournal .journalTopicNav { gap: 8px 20px; flex-wrap: wrap; overflow: visible; }
 .biljournal .journalTopicNav button { text-align: start; min-height: 44px; padding-block: 7px; }
 .biljournal .journalReadingLayout { gap: clamp(24px,5vw,64px); }
-.biljournal .journalBuyerPerspective { border-inline-start-color: var(--bil-rust); }
+.biljournal .journalBuyerPerspective { border-inline-start-color: var(--color-accent-strong); }
 .biljournal .bilSourcesList > li > ul { margin-block: 6px; padding-inline-start: 1.25rem; }
 .biljournal .bilSourceItem summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
 @media (max-width: 800px) {
@@ -185,4 +161,12 @@
   .bilVehicleLead .vehicleHeroCopy h1 { margin-block: 8px 12px; }
   .bilVehicleLead .vehicleHeroCopy h1 span { margin-top: 4px; }
   .bilVehicleLead .vehicleHeroDescription { margin-block: 8px 12px; }
+}
+
+/* Let the entire licensed photograph set its own frame, including before decoding. */
+.biljournal :is(.vehicleCard .homeVehiclePhoto, .homeSpotlightImage, .bilVehicleLead .vehicleHeroMedia, .comparisonVehiclePhoto):has(> img) {
+  aspect-ratio: auto; height: auto; min-height: 0; align-self: start; width: 100%; background: transparent;
+}
+.biljournal :is(.vehicleCard .homeVehiclePhoto, .homeSpotlightImage, .bilVehicleLead .vehicleHeroMedia, .comparisonVehiclePhoto) > img {
+  display: block; position: static; width: 100%; height: auto; transform: none;
 }

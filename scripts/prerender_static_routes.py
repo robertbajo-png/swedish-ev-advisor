@@ -371,7 +371,7 @@ def main() -> None:
     routes.extend(public_variant_routes(public_rows))
     routes.extend(news_routes(SITE_URL, os.environ.get("BILJOURNAL_REVIEW_NEWS")))
     routes.extend([
-        {"path": "/kallor", "title": "Källor och bildkrediter | Elbilsagenten",
+        {"path": "/kallor", "title": "Källor och bilder | Elbilsagenten",
          "description": "Källor för bilfakta, priser, nyhetsartiklar och bilder.",
          "json_ld": {"@context": "https://schema.org", "@type": "WebPage", "url": SITE_URL + "/kallor"}},
         {"path": "/radgivare", "title": "Elbilsrådgivare | Elbilsagenten",

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { editorialNewsImage } from '../src/news-editorial-images.js';
+import { editorialNewsImage, topicNewsImage } from '../src/news-editorial-images.js';
+import { reviewedNewsPhoto } from '../src/biljournal-images.js';
 import photos from '../src/news-editorial-images.json' with { type: 'json' };
 
 const makeArticle = (slug, id) => ({ slug, id, title: 'Nyhet', published_at: '2026-11-24T04:04:43Z' });
@@ -12,9 +13,9 @@ test('editorial photos have reviewed local bytes and belong to one published art
   const files = new Set();
   for (const [slug, photo] of Object.entries(photos)) {
     const article = makeArticle(slug, photo.article_id);
-    assert.equal(editorialNewsImage(article), photo);
-    assert.equal(editorialNewsImage({ ...article, id: 'another-article' }), null);
-    assert.equal(editorialNewsImage({ ...article, slug: 'another-article' }), null);
+    assert.deepEqual(editorialNewsImage(article), reviewedNewsPhoto(photo));
+    assert.equal(editorialNewsImage({ ...article, id: 'another-article' }), topicNewsImage(article));
+    assert.equal(editorialNewsImage({ ...article, slug: 'another-article' }), topicNewsImage(article));
     assert.equal(editorialNewsImage({ ...article, status: 'draft' }), null);
     assert.match(photo.url, /^\/media\/(news|responsive)\/[a-z0-9-]+\.webp$/);
     assert.ok(!files.has(photo.url), 'Bind each photo independently');
@@ -27,14 +28,18 @@ test('editorial photos have reviewed local bytes and belong to one published art
   }
 });
 
-test('an approved article photo takes precedence and unrelated articles stay photo-free', () => {
+test('an approved article photo takes precedence and unrelated articles receive a labelled illustration', () => {
   const approved = {
-    rights_status: 'approved', url: 'https://example.com/photo.jpg', alt: 'Foto',
+    width: 960, height: 640, rights_status: 'approved', url: 'https://example.com/photo.jpg', alt: 'Foto',
     credit: 'Fotograf', source_url: 'https://example.com/source', license_url: 'https://example.com/rights',
   };
   const [slug, photo] = Object.entries(photos)[0];
   const article = makeArticle(slug, photo.article_id);
   assert.equal(editorialNewsImage({ ...article, image: approved }), approved);
-  assert.equal(editorialNewsImage({ ...article, image: { ...approved, rights_status: 'pending' } }), photo);
-  assert.equal(editorialNewsImage(makeArticle('unrelated-story','not-registered')), null);
+  assert.deepEqual(editorialNewsImage({ ...article, image: { ...approved, height: 0 } }), reviewedNewsPhoto(photo));
+  assert.deepEqual(editorialNewsImage({ ...article, image: { ...approved, rights_status: 'pending' } }), reviewedNewsPhoto(photo));
+  const other = makeArticle('unrelated-story','not-registered');
+  assert.match(editorialNewsImage(other).caption, /^Illustrationsfoto/);
+  assert.match(editorialNewsImage({ ...other, title: 'En ny fabrik �ppnas' }).url, /bilproduktion/);
+  assert.match(editorialNewsImage({ ...other, category: 'laddning' }).url, /charging/);
 });

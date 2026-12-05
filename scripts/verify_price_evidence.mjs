@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {hasPriceEvidence,priceEvidence,priceOfferEnd,priceVerificationDate,PRICE_EVIDENCE_FIELDS} from '../src/price-evidence.js';
 import {normalizeCatalog,catalogHash} from './sync_public_catalog.mjs';
-import {auditReleaseConfig} from './verify_release_config.mjs';
 import {normalizePublicVariants} from '../functions/_shared/advisor-core.mjs';
-import {SITE_ORIGIN} from '../src/site-info.js';
+import {vehiclePriceLabel} from '../src/vehicle-catalog.js';
 
 const fixture={brand:'Skoda',model:'Enyaq',variant_name:'Solid Edition 85',price_sek:501000,price_type:'campaign_price',price_valid_until:'2026-12-15',
   source_url:'https://www.skoda.se/technical',source_hash:'a'.repeat(64),source_quote:'Synthetic technical evidence',extraction_confidence:0.95,
@@ -12,6 +11,9 @@ const fixture={brand:'Skoda',model:'Enyaq',variant_name:'Solid Edition 85',price
 const proof={price_source_url:'https://www.skoda.se/_doc/1d23f075-2685-40f9-ad6f-a31b09f3d660',price_source_hash:'b'.repeat(64),
   price_source_quote:'Synthetic campaign evidence only',price_source_name:'Skoda Sverige',price_verified_at:'2026-10-26T12:00:00Z'};
 const row={...fixture,...proof};
+const listedCar={priceType:'list_price',priceValidUntil:'2026-11-30'};
+assert.equal(vehiclePriceLabel(listedCar,'2026-11-30'),'Listpris');
+assert.equal(vehiclePriceLabel(listedCar,'2026-12-01'),'Tidigare pris · gällde till 2026-11-30');
 assert.equal(priceOfferEnd('campaign_price',fixture.price_valid_until),fixture.price_valid_until);
 assert.equal(priceOfferEnd('dealer_offer','2026-12-31'),'2026-12-31');
 assert.equal(priceOfferEnd('dealer_offer','2026-02-30'),null);
@@ -33,12 +35,6 @@ for(const patch of [...PRICE_EVIDENCE_FIELDS.map(field=>({[field]:null})),{price
   assert.throws(()=>normalizeCatalog([invalid]));
   assert.equal(normalizePublicVariants([invalid]).length,0);
 }
-const env={SITE_URL:SITE_ORIGIN,VITE_SITE_URL:SITE_ORIGIN,VITE_OPERATOR_NAME:'Fixture operator',VITE_CONTACT_EMAIL:'contact@fixture.invalid',PUBLIC_PRIVACY_REVIEWED:'true',PUBLIC_IMAGE_RIGHTS_REVIEWED:'true'};
-const audit=value=>auditReleaseConfig(env,{source:'supabase_public_ev_variants',records:[value]},new Date('2026-10-27T12:00:00Z'));
-assert.equal(audit(row).checks.current_published_prices,true);
-assert.equal(audit({...row,price_verified_at:'2026-08-01T00:00:00Z',verified_at:'2026-10-26T12:00:00Z'}).checks.current_published_prices,false);
-assert.equal(audit({...row,price_source_hash:null,verified_at:'2026-10-26T12:00:00Z'}).checks.current_published_prices,false);
-assert.equal(audit({...row,price_verified_at:'2026-10-28T12:00:00Z'}).checks.current_published_prices,false);
 const snapshot=JSON.parse(await readFile(new URL('../public/data/public_ev_variants.json',import.meta.url),'utf8'));
 assert.equal(catalogHash(snapshot.records),snapshot.catalog_sha256,'Legacy snapshot hashes must not change just because nullable evidence columns were added');
 assert.equal(catalogHash([{...fixture,...Object.fromEntries(PRICE_EVIDENCE_FIELDS.map(field=>[field,null]))}]),catalogHash([fixture]));

@@ -1,0 +1,41 @@
+{
+  "bilproduktion": {
+    "url": "/media/news/bilproduktion.webp",
+    "width": 960,
+    "height": 641,
+    "sha256": "7adef3124e5a80fdc35abd5da80fdb311aec47fd80f7024311683f978c60f62b",
+    "alt": "Industrirobotar svetsar en kaross vid fabriken i Leipzig",
+    "caption": "Illustrationsfoto · Karossproduktion vid BMW:s fabrik i Leipzig",
+    "credit": "BMW Werk Leipzig / Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:BMW_Leipzig_MEDIA_050719_Download_Karosseriebau_max.jpg",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/de/deed.en",
+    "license_name": "CC BY-SA 2.0 de",
+    "edits": "Hela originalbilden har skalats ned och konverterats till WebP. Miniatyrer kan beskäras."
+  },
+  "elparkering": {
+    "url": "/media/news/elparkering.webp",
+    "width": 960,
+    "height": 1280,
+    "sha256": "1a0cc390c19b1f3eee0f9de50713c9d3fab10afda2798e6a4a35b3a903ba9343",
+    "alt": "Laddplats för elbilar vid Roslagstull i Stockholm",
+    "caption": "Illustrationsfoto · Laddplats för elbilar vid Roslagstull i Stockholm",
+    "credit": "G och J / Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:2014-03-24_0554_Laddplats_f%C3%B6r_elbilar_vid_Roslagstull_i_Stockholm.jpg",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "license_name": "CC BY 4.0",
+    "edits": "Hela originalbilden har skalats ned och konverterats till WebP. Miniatyrer kan beskäras."
+  },
+  "laddning": {
+    "url": "/media/news/charging.webp",
+    "width": 960,
+    "height": 639,
+    "sha256": "46a94ebcc68a55f334f00096a480a82559a01e5a163efe4cf5511ef4bc82aad1",
+    "alt": "Nära bild av en laddstation med en ansluten laddkabel",
+    "caption": "Illustrationsfoto · Laddning av en elbil",
+    "credit": "Ivan Radic / Wikimedia Commons",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Close-up_of_an_electric_car_charging_station_with_a_car_plugged_in.jpg",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "license_name": "CC BY 2.0",
+    "edits": "Webbanpassad i helbild"
+  }
+}

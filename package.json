@@ -1,6 +1,7 @@
 {
   "type": "module",
   "scripts": {
+    "verify:kombination-d": "node --test tests/advisor-presentation.test.mjs && node scripts/verify_kombination_d_ui.mjs",
     "verify:ev2-intake": "node scripts/run_python.mjs -m unittest discover -s tests -p test_kia_ev2_intake.py -v",
     "verify:chr-plus-intake": "node scripts/run_python.mjs -m unittest discover -s tests -p test_toyota_chr_plus_intake.py -v",
     "verify:id-buzz-intake": "node scripts/run_python.mjs -m unittest discover -s tests -p test_volkswagen_id_buzz_preflight.py -v && node --test tests/volkswagen-id-buzz-configurator.test.mjs",

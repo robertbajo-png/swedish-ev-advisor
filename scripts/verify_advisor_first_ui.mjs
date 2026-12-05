@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
 import { launchQaBrowser } from './qa_browser.mjs';
@@ -26,13 +26,13 @@ try {
     const capture = (label) => page.screenshot({ path: fileURLToPath(new URL(label + '-' + width + '.png', out)) });
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     const input = page.locator('#home-advisor-query');
-    const submit = page.getByRole('button', { name: 'Hitta min elbil', exact: true });
-    const toggle = page.getByRole('button', { name: 'Mest räckvidd för pengarna', exact: true });
+    const submit = page.getByRole('button', { name: 'Visa råd', exact: true });
+    const toggle = page.getByRole('button', { name: 'Vilken når längst?', exact: true });
     const noWeek = async () => {
       assert.equal(await page.locator('#din-korvecka, [href*="din-korvecka"], #bil-week-title, #bil-commute, #bil-trip, .bilWeek, .bilWeekResult, .homeWeekPanel, .sandstenWeek').count(),0,'Removed module must not exist, even hidden');
       assert.doesNotMatch(await page.locator('body').innerText(), /Din körvecka|Bilar för din vecka|Ändra körveckan|Engångsresa från körveckan/);
     };
-    await page.locator('.homeVehicleCard').first().waitFor();
+    await page.locator('.dCatalogPreview a[href^="/bilar/"]').first().waitFor();
     // First keyboard navigation must start in a fresh document, not after
     // scrolling the card images (which can change sequential focus origin).
     await page.evaluate(() => scrollTo(0, 0));
@@ -53,104 +53,15 @@ try {
     const activatedSkip = await skipState();
     assert(!activatedSkip.focused && activatedSkip.rect.bottom <= 0);
     await page.goto(base, { waitUntil: 'domcontentloaded' });
-    await page.locator('.homeVehicleCard').first().waitFor();
-    const featured = page.locator('.homeExploreStart');
-    const note = featured.locator('#home-featured-image-notice');
-    assert.equal(await note.innerText(), 'Pressbilder. Utrustning kan skilja mellan versioner.');
-    assert.equal(await featured.locator('.vehicleImageNotice').count(), 0);
-    const photos = featured.locator('.homeVehiclePhoto');
-    assert.equal(await photos.count(), 3);
-    assert.deepEqual(await photos.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-describedby'))), Array(3).fill('home-featured-image-notice'));
-    assert.match(await featured.locator('.vehicleSpecNote').innerText(), /631 km/);
-    const gridBounds = await featured.locator('.homeVehicleGrid').boundingBox();
-    const noteBounds = await note.boundingBox();
-    const headingBounds = await featured.locator('#explore-title').boundingBox();
-    assert(gridBounds && noteBounds && headingBounds && Math.abs(headingBounds.x-noteBounds.x)<1
-      && noteBounds.y>=headingBounds.y+headingBounds.height-1 && noteBounds.y+noteBounds.height < gridBounds.y,
-      'Shared notice fits into the section heading, not floating below the cards');
-    const creditLink = featured.getByRole('link', {name:'Bildkrediter',exact:true});
-    assert.equal(await creditLink.getAttribute('href'), '/kallor?post=bilder');
-    assert((await creditLink.boundingBox()).height >=44);
-    assert.deepEqual(await photos.locator('img').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('src'))), [
-      '/media/responsive/bmw-i4-press-0f228bbc4a06-1782.webp',
-      '/media/vehicles/cupra-born-press-7b71951e205b.jpg',
-      '/media/responsive/ford-explorer-press-96d1dbd59dc4-1782.webp'
-    ]);
-    assert.equal(await featured.locator(".vehiclePhotoLabel").count(), 0);
-    assert.match(await featured.locator(".homeVehicleCard").filter({hasText:"Ford Explorer"}).locator(".homeVehicleSpecs").innerText(), /2200 kg/);
-    const observed = [];
-    for (const photo of await photos.all()) {
-      const img = photo.locator('img');
-      await img.evaluate(async el => { el.loading = 'eager'; await el.decode(); });
-      const frame = await photo.boundingBox(), image = await img.boundingBox();
-      const style = await img.evaluate(el => ({ fit: getComputedStyle(el).objectFit, transform: getComputedStyle(el).transform }));
-      assert.equal(style.fit, 'contain');
-      assert.equal(style.transform, 'none');
-      assert(frame && image && image.x >= frame.x - 1 && image.x + image.width <= frame.x + frame.width + 1 &&
-        image.y >= frame.y - 1 && image.y + image.height <= frame.y + frame.height + 1, 'Whole image visible');
-      // Approximate visible-car centres marked on the three original image frames.
-      // Keep this source-specific: do not centre by clipping an editorial asset.
-      const centres = {
-        'bmw-i4-press-0f228bbc4a06-1782.webp': [.56, .63],
-        'cupra-born-press-7b71951e205b.jpg': [.505, .565],
-        'ford-explorer-press-96d1dbd59dc4-1782.webp': [.50, .58],
-      };
-      const { name, nw, nh } = await img.evaluate(el => ({ name: new URL(el.currentSrc).pathname.split('/').pop(), nw: el.naturalWidth, nh: el.naturalHeight }));
-      if (name.endsWith('.webp')) assert.equal(nw, 1782, 'Publisher full-frame web size, not original JPEG fallback');
-      const centre = centres[name];
-      assert(centre && nw && nh);
-      const scale = Math.min(image.width / nw, image.height / nh);
-      const x = (image.x + (image.width - nw * scale) / 2 + nw * scale * centre[0] - frame.x) / frame.width;
-      const y = (image.y + (image.height - nh * scale) / 2 + nh * scale * centre[1] - frame.y) / frame.height;
-      // Natural compositions differ; equal top line, no clipping, and small
-      // mobile gaps matter more than an exact artificial subject midpoint.
-      assert(Math.abs(x - .5) < .06 && y > .35 && y < .76, name + ' natural motif alignment');
-      const visibleW = nw * scale, visibleH = nh * scale;
-      const visibleY = image.y + (image.height - visibleH) / 2;
-      const title = await photo.locator('..').locator('.vehicleCardTitle').boundingBox();
-      assert(title && Math.abs(visibleY - frame.y - 8) < 1.5 && visibleW <= frame.width * .92 + 1, name + ' common visible photo frame');
-      if (width <= 560) assert(title.y - (visibleY + visibleH) <= 38, name + ' compact mobile image-to-title gap');
-      const card = photo.locator('..');
-      const price = await card.locator('.homeVehiclePrice').boundingBox();
-      const identity = await card.locator('.vehicleCardIdentity').boundingBox();
-      const actions = await card.locator('.homeVehicleActions').boundingBox();
-      assert(price && identity && actions && price.y - identity.y - identity.height <= 13);
-      observed.push({ w: frame.width, h: frame.height, visibleH, y: visibleY, title: title.y, price: price.y, actions: actions.y });
-    }
-    assert(observed.every(v => Math.abs(v.w - observed[0].w) < 1));
-    assert(observed.every(v => Math.abs(v.visibleH - observed[0].visibleH) < 1.5), 'Actual visible photo heights, not just img boxes, agree');
-    if (width >= 768) assert(observed.every(v => Math.abs(v.h - observed[0].h) < 1));
-    if (width >= 1440) for (const key of ['y','title','price','actions']) assert(observed.every(v => Math.abs(v[key] - observed[0][key]) < 1), 'Aligned desktop row: '+key);
-    if (width === 768) assert(Math.abs(observed[1].y - observed[0].y) < 1);
-    assert.deepEqual((await new AxeBuilder({page}).include('.homeExploreStart').analyze()).violations.map(v => v.id), []);
-    const sourceNotes = await featured.locator('.vehicleSpecNote').evaluateAll(nodes=>nodes.map(el=>({text:el.innerText, visible:el.getBoundingClientRect().height>0, size:parseFloat(getComputedStyle(el).fontSize)})));
-    assert(sourceNotes.some(note=>note.visible && note.size>=12 && note.text.includes('631 km')));
-    await creditLink.focus();
-    await page.keyboard.press('Enter');
-    await page.waitForURL('**/kallor?post=bilder');
-    await page.waitForFunction(()=>document.activeElement?.id==='bilder');
-    const credits = page.getByRole('region',{name:'Bildkrediter',exact:true});
-    const firstThree = await credits.locator('.bilSourcesList > li').evaluateAll(nodes=>nodes.slice(0,3).map(el=>el.innerText));
-    assert(firstThree[0].includes('Nye BMW i4 eDrive40.jpg') && firstThree[1].includes('Cupra Born') && firstThree[2].includes('2023_FORD_NewElectricExplorer_6'));
-    await page.screenshot({path:fileURLToPath(new URL('home-credits-'+width+'.png',out))});
-    for (const [title,author,link] of [
-      ['Nye BMW i4 eDrive40.jpg','Fabian Kirchbauer','https://www.mynewsdesk.com/no/bmw-no/images/nye-bmw-i4-edrive40-dot-jpg-3037471'],
-      ['2023_FORD_NewElectricExplorer_6','Ford Sverige / Hedin HMC Motor Company AB','https://www.mynewsdesk.com/se/ford/images/2023-ford-newelectricexplorer-6-2732259']
-    ]) {
-      const entry=credits.getByRole('listitem').filter({has:page.getByRole('heading',{name:title,exact:true})});
-      assert.equal(await entry.count(),1);
-      assert((await entry.innerText()).includes(author));
-      assert((await entry.innerText()).includes('startsidans bilurval'));
-      assert.equal(await entry.getByRole('link',{name:'Bildkälla',exact:true}).getAttribute('href'),link);
-      assert.equal(await entry.getByRole('link',{name:'Manufacturer-media-use',exact:true}).getAttribute('href'),link);
-    }
-    await page.goto(base, {waitUntil:'domcontentloaded'});
-    await page.locator('.homeVehicleCard').first().waitFor();
+    await page.locator('.dCatalogPreview a[href^="/bilar/"]').first().waitFor();
+    const featured = page.getByRole('region',{name:'Bilar ur katalogen'});
+    assert.equal(await featured.locator('a[href^="/bilar/"]').count(),3);
+    assert.equal(await featured.getByRole('link',{name:'Alla elbilar'}).getAttribute('href'),'/bilar');
+    assert.equal(await featured.locator('img').count(),0,'The compact catalogue section is a link list');
     await page.evaluate(()=>scrollTo(0,0));
 
-    const hero = page.locator('.homeHeroFirst');
-    assert.equal(await hero.locator('figure, img, .homeSpotlight').count(), 0, 'The start-page advisor has no replacement hero image');
-    assert.equal(await page.getByText('Hyundai Inster Prime', { exact: true }).count(), 0, 'Removed cover caption');
+    const hero = page.locator('.dQuestion');
+    assert.equal(await hero.getByRole('heading', { name: 'Vilken elbil passar er? Beskriv vardagen.', level: 1 }).count(), 1);
     const heroBox = await hero.boundingBox();
     const formBox = await hero.locator('.homeAdvisorForm').boundingBox();
     assert(heroBox && formBox && formBox.x >= heroBox.x - 1 &&
@@ -159,9 +70,11 @@ try {
     assert.equal(await page.locator('h1').count(), 1);
     await noWeek();
     const names = await page.getByRole('navigation',{name:'Huvudnavigation'}).getByRole('link').allTextContents();
-    assert.deepEqual(names,['Alla elbilar','Jämför','Nyheter']);
-    const hasNewsNext = await page.locator('.sandstenRoad').evaluate(el=>el.nextElementSibling?.matches('.newsPreview.journalPreview'));
-    assert(hasNewsNext,'Road image must flow directly into news, without an empty panel');
+    assert.deepEqual(names,['Rådgivaren','Alla elbilar','Jämför','Nyheter']);
+    const visibleSections = await page.locator('.consumerHome > section').evaluateAll(sections =>
+      sections.filter(section => section.getBoundingClientRect().height > 0).map(section => section.classList[0]));
+    assert.deepEqual(visibleSections, ['dQuestion','dWidth','newsPreview'],
+      'Question, compact catalogue entry and news appear in sequence');
     for (const item of [input, submit, toggle]) {
       const box = await item.boundingBox();
       assert(box && box.y >= 0 && box.y + box.height <= height, width + 'px: advisor and range shortcut visible before scroll');
@@ -172,7 +85,7 @@ try {
     await toggle.focus();
     await page.keyboard.press('Enter');
     assert.equal(await toggle.getAttribute('aria-controls'), null);
-    assert.match(await input.inputValue(), /räckvidd.*pengarna/);
+    assert.equal(await input.inputValue(), 'Vilken når längst?');
     assert(await input.evaluate(el=>el===document.activeElement));
     assert.equal(requests,0,'A suggested question must never submit automatically');
     await viewportFits();
@@ -200,8 +113,13 @@ try {
     await input.waitFor();
     await noWeek();
     await toggle.click();
-    assert.match(await input.inputValue(), /räckvidd.*pengarna/);
+    assert.equal(await input.inputValue(), 'Vilken når längst?');
     assert.equal(requests,0);
+    // A catalogue metric has a local answer; submit a free-form need to exercise the 503 transport fixture.
+    await submit.click();
+    await page.locator('#dina-forslag .dRecommendation').first().waitFor();
+    assert.equal(requests, 0, 'A catalogue question is answered without a model request');
+    await input.fill('Jag söker en bil med lång räckvidd för pengarna.');
     // The result panel opens before the async mock transport necessarily runs.
     // Wait for the actual intercepted response, then still require exactly one request.
     await Promise.all([
@@ -213,13 +131,13 @@ try {
     const primaryNav = page.getByRole('navigation', { name: 'Huvudnavigation' });
     await primaryNav.getByRole('link', { name: 'Alla elbilar', exact: true }).click();
     await page.waitForURL('**/bilar');
-    await primaryNav.getByRole('link', { name: 'Rådgivare', exact: true }).click();
-    await page.waitForURL('**/radgivare');
+    await primaryNav.getByRole('link', { name: 'Rådgivaren', exact: true }).click();
+    await page.waitForURL(new URL('/',base).href);
     await noWeek();
-    assert.equal(await page.locator('#home-featured-image-notice').count(), 0);
-    assert(await page.locator('.homeExplore .vehicleImageNotice').count() > 0, 'Advisor route still has individual notices');
-    await toggle.click();
-    assert.match(await input.inputValue(), /räckvidd.*pengarna/);
+    assert.equal(await featured.count(),1);
+    assert(await input.evaluate(el=>el===document.activeElement));
+    await page.getByRole('button',{name:'Pendlar 8 mil om dagen',exact:true}).click();
+    assert.match(await input.inputValue(),/pendlar 8 mil/);
     assert.equal(requests, 1);
     assert.deepEqual(errors, []);
     await context.close();
@@ -239,28 +157,19 @@ try {
     await exactPage.goto(base+'/bilar',{waitUntil:'domcontentloaded'});
     await exactPage.locator('.vehicleCatalog .carGrid > .vehicleCard').first().waitFor();
   }
-  await exactPage.goto(base+'/radgivare',{waitUntil:'domcontentloaded'});
-  await exactPage.locator('.homeExplore .homeVehicleCard').first().waitFor();
-  assert.equal(await exactPage.locator('img[src*="0f228bbc4a06"],img[src*="96d1dbd59dc4"]').count(),0);
+  const creditPage = await exactPage.goto(base+'/kallor?post=bilder',{waitUntil:'domcontentloaded'});
+  assert(creditPage.ok());
+  const credits = exactPage.getByRole('region',{name:'Bildkällor',exact:true});
+  for (const [title,author,url] of [
+    ['Nye BMW i4 eDrive40.jpg','Fabian Kirchbauer','https://www.mynewsdesk.com/no/bmw-no/images/nye-bmw-i4-edrive40-dot-jpg-3037471'],
+    ['2023_FORD_NewElectricExplorer_6','Ford Sverige / Hedin HMC Motor Company AB','https://www.mynewsdesk.com/se/ford/images/2023-ford-newelectricexplorer-6-2732259'],
+  ]) {
+    const entry = credits.getByRole('listitem').filter({ has: exactPage.getByRole('heading',{name:title,exact:true}) });
+    assert((await entry.innerText()).includes(author));
+    assert.equal(await entry.getByRole('link',{name:'Bildkälla',exact:true}).getAttribute('href'),url);
+    assert.equal(await entry.getByRole('link',{name:'Manufacturer-media-use',exact:true}).getAttribute('href'),url);
+  }
   await exactContext.close();
-  // A different, individually qualified photo must not be swept into the shared note.
-  const data = JSON.parse(await readFile(new URL('../public/data/public_ev_variants.json', import.meta.url), 'utf8'));
-  const rows = ['bmw-i4-press-497a46b16ded.jpg', 'cupra-born-press-7b71951e205b.jpg', 'hyundai-ioniq-9-press-4556561b89d9.jpg'].map(asset =>
-    data.records.find(row => row.image_url?.endsWith(asset)));
-  assert(rows.every(Boolean));
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await ctx.newPage();
-  await isolatePublicDataFixture(page);
-  await page.route('**/data/public_ev_variants.json', route => route.fulfill({ json: { ...data, records: rows } }));
-  await page.goto(base);
-  const featured = page.locator('.homeExploreStart');
-  await featured.locator('.homeVehicleCard').first().waitFor();
-  assert.equal(await featured.locator('#home-featured-image-notice').count(), 0);
-  assert.equal(await featured.locator('.homeVehiclePhoto[aria-describedby]').count(), 0);
-  assert.equal(await featured.locator('.vehicleImageNotice').count(), 3);
-  assert.match(await featured.innerText(), /Pressbild av IONIQ 9. Utrustningen kan skilja mellan versioner/);
-  await ctx.close();
-  console.log('mixed image rights and model-specific notices stay on each card');
 } finally {
   await browser.close();
 }

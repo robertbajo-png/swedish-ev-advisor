@@ -1,145 +1,320 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, GitCompareArrows, MountainSnow, PlugZap, Route, Search, SlidersHorizontal, Sparkles, Users, WalletCards, Weight, Crown } from 'lucide-react';
-import './home.css';
-import { browseCarCoverage, featuredCarsForHome, useFeaturedHomePhoto } from './home-featured-photos.js';
-import { VehicleLink, VehicleCard as HomeVehicleCard, vehiclePriceLabel } from './vehicle-ui.jsx';
-import { assetPath } from './preview-paths.js';
-import { preferredScrollBehavior } from './ui-navigation.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Check, ChevronDown, Plus } from 'lucide-react';
+import { distinctAdvisorModels, ruleRequirements } from './advisor-matching.js';
+import { advisorCatalogPath, advisorControls, collectAdvisorSources, expiredPrice, metricText, mostRestrictiveRequirement, requirementMeasurements, towText } from './advisor-presentation.js';
+import { VehicleLink, vehicleIdentity, vehiclePriceLabel } from './vehicle-ui.jsx';
 import { VehicleImageNotice } from './vehicle-image-notice.jsx';
+import { preferredScrollBehavior } from './ui-navigation.js';
 
-// These three full-frame editorial assets have the same documented,
-// non-image-specific model notice. Other rights or notices stay on each card.
-const sharedPressNoticeAssets = new Set([
-  '/media/vehicles/bmw-i4-press-497a46b16ded.jpg',
-  '/media/responsive/bmw-i4-press-0f228bbc4a06-1782.webp',
-  '/media/vehicles/cupra-born-press-7b71951e205b.jpg',
-  '/media/vehicles/ford-explorer-press-050047452e4e.jpg',
-  '/media/responsive/ford-explorer-press-96d1dbd59dc4-1782.webp',
-]);
-const genericPressNotice = 'Pressbild. Utrustning kan skilja mellan versioner.';
-const featuredNoticeId = 'home-featured-image-notice';
-
-const money = (value) => new Intl.NumberFormat('sv-SE').format(value) + ' kr';
-const metric = (value, unit) => value == null ? 'Uppgift saknas' : `${value} ${unit}`;
-const suggestions = [
-  { label: 'Mest räckvidd för pengarna', icon: Route, prompt: 'Jag söker en elbil med så lång räckvidd som möjligt för pengarna.', need: 'pendling' },
-  { label: 'Bästa familjeelbilen', icon: Users, prompt: 'Jag söker en familjeelbil med gott om bagageutrymme och plats för två barn.', need: 'familj' },
-  { label: 'Fyrhjulsdrift', icon: MountainSnow, prompt: 'Jag söker en elbil med fyrhjulsdrift för vardag och vinterresor.', need: 'vinter' },
-  { label: 'Snabbladdning', icon: PlugZap, prompt: 'Jag söker en elbil för långresor med snabb DC-laddning.', need: 'langresa' },
-  { label: 'Elbil med dragkrok', icon: Weight, prompt: 'Jag söker en elbil med dragkrok och verifierad dragvikt.', need: 'familj' },
+const controls = [
+  { key: 'budget', field: 'budget_sek', label: 'Budget', limit: 'högst', min: 100000, max: 3000000, step: 1000, unit: 'kr', initial: 620000 },
+  { key: 'range', field: 'min_wltp_range_km', label: 'Räckvidd', limit: 'minst', min: 0, max: 1200, step: 1, unit: 'km', initial: 520 },
+  { key: 'tow', field: 'min_tow_kg', label: 'Dragvikt', limit: 'minst', min: 0, max: 4000, step: 1, unit: 'kg', initial: 1500 },
+  { key: 'seats', field: 'min_seats', label: 'Platser', min: 1, max: 9, step: 1, unit: 'platser', initial: 5 },
 ];
-const categories = [
-  { title: 'Familj', text: 'Plats för hela vardagen', icon: Users, path: '/familj' },
-  { title: 'Långresor', text: 'Lite längre på en laddning', icon: Route, path: '/lang-rackvidd' },
-  { title: 'Budget', text: 'Bilar under 500 000 kr', icon: WalletCards, path: '/under-500000' },
-  { title: 'Fyrhjulsdrift', text: 'För alla årstider', icon: MountainSnow, prompt: suggestions[2] },
-  { title: 'Dragkrok', text: 'Ta med lite mer', icon: Weight, path: '/dragkrok' },
-  { title: 'Premium', text: 'Hitta dina prioriteringar', icon: Crown, prompt: { prompt: 'Jag söker en premiumelbil och vill jämföra räckvidd, laddning och praktiska kompromisser.', need: 'langresa' } },
+const examples = [
+  ['Pendlar 8 mil om dagen', 'Jag pendlar 8 mil om dagen. Vilken elbil passar mig?', 'pendling'],
+  ['Fyrhjulsdrift i Jämtland', 'Jag behöver fyrhjulsdrift för vintern i Jämtland.', 'vinter'],
+  ['Snabbast laddning för långresor', 'Jag söker snabb DC-laddning för långa resor.', 'langresa'],
+  ['Sju platser', 'Jag behöver minst 7 sittplatser i en elbil.', 'familj'],
+  ['Vilken drar tyngst släp?', 'Vilken drar tyngst släp?'],
+  ['Vilken når längst?', 'Vilken når längst?'],
 ];
-const needNames = { familj: 'Familj', vinter: 'Vinter', pendling: 'Vardag & pendling', langresa: 'Långresor', budget: 'Budget', dragkrok: 'Dragkrok', allround: 'Vardag' };
+const displayDate = value => {
+  const date = new Date(value + 'T12:00Z');
+  return Number.isNaN(date.valueOf()) ? '' : new Intl.DateTimeFormat('sv-SE', {dateStyle:'medium',timeZone:'UTC'}).format(date);
+};
+const cardName = car => `${car.brand} ${vehicleIdentity(car).model}`;
+const versionName = car => [cardName(car),vehicleIdentity(car).variant].filter(Boolean).join(' ');
 
-
-export function HomePage({ sandsten = false, localAdvisor = false, cars, dataStatus, advisor, setAdvisor, result, status, submittedAdvisor, onSubmit, compare, onCompare, navigate, appPath, renderImage, newsPreview }) {
-  const [advanced, setAdvanced] = useState(false);
-  useEffect(() => {
-    if (status.state === 'loading') document.getElementById('dina-forslag')?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
-  }, [status.state]);
-  // Browse previews favour complete records and different brands, not a personalised ranking.
-  const browseCars = [...cars].sort((a, b) => browseCarCoverage(b) - browseCarCoverage(a));
-  const spotlight = browseCars.find((car) => car.image) || cars[0];
-  // Same selected variants, with separate home-only full-frame photo choices.
-  const chosen = featuredCarsForHome(cars, Boolean(sandsten));
-  const featured = sandsten ? chosen.map(useFeaturedHomePhoto) : chosen;
-  const shareFeaturedNotice = Boolean(sandsten && featured.length > 1 && featured.every(car =>
-    car.imageFullFrame && sharedPressNoticeAssets.has(car.image) && car.imageNotice === genericPressNotice));
-  const recommendations = (result?.shortlist || []).map((item) => {
-    const key = item.canonicalKey || [item.brand, item.model, item.variant_name].join('|');
-    const car = cars.find((candidate) => candidate.canonicalKey === key);
-    return car ? { car, recommendation: item } : null;
-  }).filter(Boolean).slice(0, 3);
-  const interpreted = result?.interpreted_requirements || {};
-  const requirements = submittedAdvisor ? [
-    `Budget: ${money(interpreted.budget_sek ?? submittedAdvisor.budget)}`,
-    `Räckvidd: minst ${interpreted.min_wltp_range_km ?? interpreted.min_range_km ?? submittedAdvisor.range} km`,
-    needNames[interpreted.need || interpreted.use_case || submittedAdvisor.need] || 'Dina behov',
-    Object.hasOwn(interpreted, 'min_tow_kg') ? interpreted.min_tow_kg > 0 ? interpreted.min_tow_kg > 1 ? `Dragvikt: minst ${interpreted.min_tow_kg} kg` : 'Dragkrok önskas' : null : /drag/i.test(submittedAdvisor.prompt) ? 'Dragkrok önskas' : null,
-    Object.hasOwn(interpreted, 'awd_required') ? interpreted.awd_required ? 'Fyrhjulsdrift önskas' : null : /fyrhjul|\bawd\b/i.test(submittedAdvisor.prompt) ? 'Fyrhjulsdrift önskas' : null,
-    interpreted.min_seats ? `Minst ${interpreted.min_seats} sittplatser` : null,
-  ].filter(Boolean) : [];
-  const dirty = submittedAdvisor && JSON.stringify(advisor) !== JSON.stringify(submittedAdvisor);
-  const applySuggestion = (suggestion) => {
-    setAdvisor({ ...advisor, prompt: suggestion.prompt, need: suggestion.need });
-    document.getElementById('home-advisor-query')?.focus();
-    document.getElementById('hitta-elbil')?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
+function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, status, dataStatus, suggestedQuestion, onSubmit, disabled, open, setOpen }) {
+  const promptRef = useRef(null);
+  const editorRef = useRef(null);
+  const addRef = useRef(null);
+  const chipsRef = useRef(null);
+  const sameQuestion = advisor.prompt === submittedAdvisor?.prompt;
+  const explicit = advisorControls(advisor);
+  let local = {};
+  try { local = ruleRequirements({...advisor, explicit_controls: explicit}); } catch { /* The matcher reports unresolvable input on submission. */ }
+  const values = Object.fromEntries(controls.map(control => {
+    const value = explicit[control.key] ? advisor[control.key] : sameQuestion && Object.hasOwn(interpreted,control.field) ? interpreted[control.field] : local[control.field];
+    return [control.key, value ?? null];
+  }));
+  const chosen = controls.find(field => field.key === open);
+  const edit = (field, value) => setAdvisor(previous => ({...previous, [field.key]:value}));
+  const closeEditor = () => {
+    const button = chipsRef.current?.querySelector(`[data-d-control="${open}"]`) || addRef.current;
+    setOpen(null);
+    button?.focus();
   };
-  const cardProps = { navigate, renderImage, appPath, onCompare };
-
-  return <div className={sandsten ? "consumerHome sandstenHome" : "consumerHome"}>
-    <section className={sandsten ? "homeHero homeContainer homeHeroFirst" : "homeHero homeContainer"} id="hitta-elbil" aria-labelledby="home-heading">
-      <div className="homeHeroCopy">
-        <div className="sandstenIntro">
-          {sandsten && <span className="homeKicker">Bilval · Räckvidd · Ägandekostnad</span>}
-          <h1 id="home-heading">{sandsten ? <>Hitta din <span>nästa elbil.</span></> : 'Få hjälp att välja elbil'}</h1>
-          <p className="homeHeroIntro">{sandsten ? 'Jämför elbilar som säljs i Sverige och se vad de kan kosta i din vardag.' : localAdvisor ? 'Beskriv dina krav. Förhandsvisningen hämtar förslag ur den sparade katalogen.' : 'Beskriv dina krav, till exempel budget, bagageutrymme eller dragkrok.'}</p>
+  useEffect(() => {
+    const control = editorRef.current;
+    if (!chosen || !control) return;
+    control.focus({preventScroll:true});
+    if (window.matchMedia('(max-width: 759px)').matches) {
+      control.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  }, [chosen]);
+  function useExample(prompt, need) {
+    setAdvisor(previous => ({...previous, prompt, need:need || 'allround'}));
+    promptRef.current?.focus();
+  }
+  return <section className="dQuestion" id="hitta-elbil" aria-labelledby="home-heading">
+    <div className="dWidth">
+      <h1 id="home-heading">Vilken elbil passar er? Beskriv vardagen.</h1>
+      <form className="dForm homeAdvisorForm" onSubmit={event => {event.preventDefault(); setOpen(null); onSubmit();}}
+        onKeyDown={event => { if (event.key === 'Escape' && open) { event.preventDefault(); closeEditor(); } }}>
+        <label className="srOnly" htmlFor="home-advisor-query">Din fråga om elbilar</label>
+        <textarea id="home-advisor-query" ref={promptRef} rows={2} maxLength={2000}
+          value={advisor.prompt} onChange={event => setAdvisor({...advisor,prompt:event.target.value})}
+          placeholder="Jag söker en familjebil med plats för barnvagnen…" />
+        <div className="dFormActions">
+          <div className="dChips" ref={chipsRef}>
+            {controls.filter(control => values[control.key] !== null || open === control.key).map(control => <button
+              key={control.key} type="button" className="dChip" data-d-control={control.key} aria-expanded={open === control.key}
+              aria-controls="d-kravredigering" onClick={() => setOpen(open === control.key ? null : control.key)}>
+              {control.label}{values[control.key] !== null && <span>{control.key === 'seats' ? values[control.key] : metricText(values[control.key], control.unit)}</span>}
+            </button>)}
+            <button type="button" ref={addRef} className="dChip dAdd" aria-expanded={open === 'add'}
+              aria-controls="d-kravredigering" onClick={() => setOpen(open === 'add' ? null : 'add')}>Lägg till krav</button>
+          </div>
+          <button type="submit" className="uiPrimary dSubmit" disabled={disabled || status.state === 'loading'}>
+            {status.state === 'loading' ? 'Visar råd…' : 'Visa råd'}
+          </button>
         </div>
-        <div className="sandstenAsk">
-        <form className="homeAdvisorForm" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
-          <label htmlFor="home-advisor-query">{!sandsten && <Sparkles size={17} />}{sandsten ? 'Vad vill du veta om elbilar?' : 'Vad är viktigt för dig?'}</label>
-          <textarea id="home-advisor-query" rows="3" value={advisor.prompt} onChange={(event) => setAdvisor({ ...advisor, prompt: event.target.value })} placeholder={sandsten ? "T.ex. vilken elbil passar 20 mil i veckan?" : "Jag söker en familjebil under 600 000 kr med lång räckvidd och dragkrok..."} />
-          <div className="homeAdvisorFormActions">
-            <button className="homeAdjust" type="button" aria-expanded={advanced} aria-controls="home-advisor-settings" onClick={() => setAdvanced(!advanced)}><SlidersHorizontal size={16} /> Anpassa <ChevronDown size={14} /></button>
-            <button className="uiPrimary" type="submit" disabled={!cars.length || status.state === 'loading'}>{status.state === 'loading' ? 'Söker åt dig...' : 'Hitta min elbil'}{status.state === 'loading' ? <span className="homeSpinner" /> : <ArrowRight size={18} />}</button>
-          </div>
-          <div className="homeAdvisorSettings" id="home-advisor-settings" hidden={!advanced}>
-            <div><label htmlFor="home-budget">Budget</label><output htmlFor="home-budget">{money(advisor.budget)}</output><input id="home-budget" type="range" min="100000" max="1200000" step="10000" value={advisor.budget} onChange={(event) => setAdvisor({ ...advisor, budget: Number(event.target.value), budgetExplicit: true })} /></div>
-            <div><label htmlFor="home-range">Minsta räckvidd</label><output htmlFor="home-range">{advisor.range} km</output><input id="home-range" type="range" min="50" max="1000" step="10" value={advisor.range} onChange={(event) => setAdvisor({ ...advisor, range: Number(event.target.value), rangeExplicit: true })} /></div>
-          </div>
-        </form>
-        {sandsten && localAdvisor && <p className="sandstenHint">Förhandsvisning. Svaret hämtas lokalt ur katalogen.</p>}
-        <div className="homeSuggestions" aria-label="Exempel på bilbehov">{suggestions.map(({ icon: Icon, ...suggestion }) => <button type="button" key={suggestion.label} onClick={() => applySuggestion(suggestion)}><Icon size={14} />{suggestion.label}</button>)}</div></div>
+        <div id="d-kravredigering" className="dControl" hidden={!open}>
+          {chosen && <>
+            <div className="dControlRow">
+              <label htmlFor="d-krav-varde">{chosen.label}{chosen.limit ? ', ' + chosen.limit : ', minst'}</label>
+              <input ref={editorRef} id="d-krav-varde" type="range" min={Math.min(chosen.min, values[chosen.key] ?? chosen.initial)} max={chosen.max} step={chosen.step}
+                value={values[chosen.key] ?? chosen.initial} aria-valuetext={metricText(values[chosen.key] ?? chosen.initial, chosen.unit)}
+                onChange={event => edit(chosen, Number(event.target.value))} />
+              <output htmlFor="d-krav-varde">{metricText(values[chosen.key] ?? chosen.initial, chosen.unit)}</output>
+            </div>
+            <div className="dControlFoot">
+              <span>{values[chosen.key] === null ? 'Inget krav valt' : explicit[chosen.key] ? 'Ditt val' : 'Tolkat från din fråga'}</span>
+              {values[chosen.key] === null
+                ? <button className="dTextButton" type="button" onClick={() => edit(chosen,chosen.initial)}>Använd kravet</button>
+                : <button className="dTextButton" type="button" onClick={() => {edit(chosen,null);setOpen(null);addRef.current?.focus();}}>Ta bort kravet</button>}
+            </div>
+          </>}
+          {open === 'add' && <div className="dChips">{controls.map(control => <button className="dChip" type="button" key={control.key}
+            onClick={() => setOpen(control.key)}><Plus size={15} />{control.label}</button>)}</div>}
+        </div>
+      </form>
+      <div className="dExamples"><span>Prova:</span>
+        {suggestedQuestion && <button type="button" onClick={() => useExample(suggestedQuestion)}>{suggestedQuestion}</button>}
+        {examples.map(([label,prompt,need]) => <button type="button" key={label} onClick={() => useExample(prompt,need)}>{label}</button>)}
       </div>
-      {!sandsten && <aside className="homeSpotlight" aria-label="Upptäck en elbil">
-        {spotlight ? <>
-          <VehicleLink car={spotlight} navigate={navigate} appPath={appPath} className="homeSpotlightImage">{renderImage(spotlight, true)}<span>Upptäck {spotlight.brand}</span><span className="homePhotoArrow"><ArrowUpRight size={22} /></span></VehicleLink>
-          <VehicleImageNotice car={spotlight} />
-          <div className="homeSpotlightCaption"><div><span className="homeKicker">Bil ur katalogen</span><h2>{spotlight.brand} {spotlight.model}</h2></div><VehicleLink car={spotlight} navigate={navigate} appPath={appPath} className="homeTextLink">Utforska <ArrowRight size={16} /></VehicleLink></div>
-          <dl className="homeSpotlightMetrics"><div><dt>{vehiclePriceLabel(spotlight)}</dt><dd>{spotlight.price ? money(spotlight.price) : 'Ej angivet'}</dd></div><div><dt>WLTP-räckvidd</dt><dd>{metric(spotlight.rangeVerified, 'km')}</dd></div><div><dt>DC-laddning</dt><dd>{metric(spotlight.dcVerified, 'kW')}</dd></div></dl>
-        </> : <div className="homeSpotlightEmpty" role="status"><Search size={32} /><p>{dataStatus === 'loading' ? 'Hämtar elbilar...' : 'Biluppgifterna kunde inte hämtas just nu.'}</p></div>}
-      </aside>}
-    </section>
+      {dataStatus === 'error' && <div className="dDataError" role="status">Biluppgifterna kunde inte hämtas just nu. <button className="dTextButton" type="button" onClick={() => window.location.reload()}>Försök igen</button></div>}
+    </div>
+  </section>;
+}
 
-    {(status.state === 'loading' || result) && <section className="homeAdvisorResults homeContainer" id="dina-forslag" aria-labelledby="advisor-results-title" aria-busy={status.state === 'loading'}>
-      <div className="homeSectionHeading"><div><span className="homeKicker">Ditt nästa steg</span><h2 id="advisor-results-title">{status.state === 'loading' ? 'Vi letar efter din nästa elbil.' : 'Dina rekommendationer'}</h2></div><div className="homeResultActions"><button type="button" className="homeTextLink" onClick={() => { setAdvanced(true); document.getElementById('home-advisor-query')?.focus(); document.getElementById('hitta-elbil')?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' }); }}><SlidersHorizontal size={16} /> Justera sökningen</button>{compare.length > 0 && <button type="button" className="homeTextLink" onClick={() => navigate('/jamfor')}>Jämför valda ({compare.length}) <ArrowRight size={17} /></button>}</div></div>
-      <div className="homeRequirements"><strong>Dina önskemål</strong><div>{requirements.map((requirement) => <span key={requirement}>{requirement}</span>)}</div></div>
-      <p className="homeResultStatus" role="status">{status.message}</p>
-      {dirty && <p className="homeRefinementNote">Du har ändrat din sökning. Välj ”Hitta min elbil” för att uppdatera förslagen.</p>}
-      {status.state !== 'loading' && <>{result?.summary && <p className="homeResultSummary">{result.summary}</p>}{interpreted.notes && <p className="homeRefinementNote">{interpreted.notes}</p>}{recommendations.length ? <div className="homeVehicleGrid">{recommendations.map(({ car, recommendation }) => <HomeVehicleCard key={car.id} {...cardProps} car={car} recommendation={recommendation} selected={compare.includes(car.id)} />)}</div> : <div className="homeEmpty"><h3>Ingen säker rekommendation just nu.</h3><p>Prova att ändra budget eller räckvidd. Uppgifter kan saknas för vissa krav.</p><button className="homeTextLink" onClick={() => document.getElementById('home-advisor-query')?.focus()}>Ändra dina önskemål <ArrowRight size={16} /></button></div>}</>}
-      {status.state === 'loading' && <div className="homeVehicleGrid homeSkeletonGrid" aria-hidden="true">{[1, 2, 3].map((id) => <div className="homeSkeleton" key={id} />)}</div>}
+function AdvisorSources({ sources, sourcesRef, returnRef, appPath }) {
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1000px)');
+    const sync = () => { if(sourcesRef.current) sourcesRef.current.open = wide.matches; };
+    sync();
+    wide.addEventListener('change',sync);
+    return () => wide.removeEventListener('change',sync);
+  }, [sourcesRef, sources.length]);
+  if (!sources.length) return null;
+  return <aside className="dSources" aria-label="Källor i svaret">
+    <details ref={sourcesRef}><summary>Källor i svaret ({sources.length}) <ChevronDown size={18} /></summary>
+      <div className="dSourceBody">
+        <p className="dSourcesTitle">Källor i svaret</p>
+        <ol>{sources.map(source => <li id={`k${source.id}`} tabIndex={-1} key={source.id}>
+          <span className="dSourceNumber" aria-hidden="true">{source.id}</span>
+          <div><a href={source.url} target="_blank" rel="noreferrer">{source.name} <ArrowUpRight size={14} /></a>
+            {source.domain !== source.name && <span className="dSourceDomain">{source.domain}</span>}
+            <p>{[...source.descriptions].join('. ')}.</p>
+            {source.dates.size > 0 && <p>Kontrollerat {[...source.dates].map(displayDate).join(', ')}.</p>}
+            <button type="button" className="dTextButton dBackToClaim" onClick={() => returnRef.current?.focus()}>Tillbaka till uppgiften</button>
+          </div>
+        </li>)}</ol>
+        <p className="dSourceFooter">WLTP är ett standardiserat testvärde. <a href={appPath('/verifiering')}>Så kontrollerar vi uppgifterna</a></p>
+      </div>
+    </details>
+  </aside>;
+}
+
+function Recommendation({ entry, main, renderImage, onCompare, compare, appPath, navigate, sourceLink, today }) {
+  const { car, recommendation, specRef, priceRef } = entry;
+  const identity = vehicleIdentity(car);
+  const selected = compare.includes(car.id);
+  const isExpired = expiredPrice(car,today);
+  const price = car.price != null ? metricText(car.price,'kr') : car.priceWithheldReason ? 'Ej verifierat' : 'Uppgift saknas';
+  const priceType = vehiclePriceLabel(car,today);
+  const reasons = recommendation.reasons?.filter(line => !line.startsWith(priceType + ':'));
+  const detail = 'd-fakta-' + car.id;
+  const amount = 'd-pris-' + car.id;
+  const Heading = main ? 'h3' : 'h4';
+  const variant = identity.variant;
+  const market = [
+    car.marketSeen && 'Registrerad i Sverige',
+    car.availableConfirmed && 'Tillgänglighet bekräftad',
+    car.discontinuedCandidate && 'Kan ha utgått',
+    car.comingOrLowVolume && 'Ny eller få registreringar',
+  ].filter(Boolean);
+  const specs = [
+    [car.rangeIsTarget ? 'Räckviddsmål WLTP' : 'Räckvidd WLTP',car.rangeInterval || metricText(car.rangeVerified,'km')],
+    ['Dragvikt',towText(car.towingVerified)], ['Bagage',metricText(car.cargoVerified,'l')], ['Snabbladdning',metricText(car.dcVerified,'kW')],
+  ];
+  return <article className={'dRecommendation ' + (main ? 'dLeadCar' : 'dAlternativeCar')} data-model={car.brand + '|' + car.canonicalModel}>
+    <figure className="dCarFigure">
+      <div className="dCarPhoto">{car.image ? renderImage(car,main) : <span>Ingen godkänd bild av modellen</span>}</div>
+      {car.image && <figcaption>{car.imageNotice ? <VehicleImageNotice car={car} /> : <p>Modellbild. Utrustning kan skilja mellan versioner.</p>}<a href={appPath('/kallor?post=bilder')}>Bildkällor</a></figcaption>}
+    </figure>
+      <div className="dCarHeading" id={detail + '-heading'}>
+        <div><Heading>{cardName(car)}</Heading>{(variant || car.drivetrain !== 'Ej verifierad') && <p>{[variant, car.drivetrain !== 'Ej verifierad' && car.drivetrain].filter(Boolean).join(' · ')}</p>}</div>
+        <div className={isExpired ? 'dPrice dExpiredPrice' : 'dPrice'} id={amount}>
+          <strong>{price}</strong>
+          {car.price != null && <span>{priceType}{!isExpired && car.priceValidUntil ? ` · gäller till ${displayDate(car.priceValidUntil)}` : ''}</span>}
+        </div>
+      </div>
+      {main && <dl className="dCarSpecs" id={detail}>{specs.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+      {!!reasons?.length && <p className="dCarReason" id={detail + '-reason'}>{reasons.join(' ')}</p>}
+      {!!recommendation.tradeoffs?.length && <p className="dCompromise"><strong>Det ni ger upp:</strong> {recommendation.tradeoffs.join(' ')}</p>}
+      <div className="dCarActions">
+        <div className="dCarProof">{car.verifiedAt && <span><Check size={14} />Kontrollerat {displayDate(car.verifiedAt)}{car.priceVerifiedAt && car.priceVerifiedAt !== car.verifiedAt ? ` · pris ${displayDate(car.priceVerifiedAt)}` : ''}</span>}
+          {!!market.length && <span>{market.join(' · ')}</span>}</div>
+        <button type="button" className="dCompareButton" aria-pressed={selected} disabled={!selected && compare.length >= 3}
+          onClick={() => onCompare(car.id)}>{selected ? 'Vald för jämförelse' : 'Lägg till i jämförelse'}</button>
+        <VehicleLink car={car} appPath={appPath} navigate={navigate} className="dReadCar">Läs om bilen</VehicleLink>
+      </div>
+      {(specRef || priceRef) && <div className="dClaimSources">
+        {sourceLink(specRef,'Bilfakta',main ? detail : reasons?.length ? detail + '-reason' : detail + '-heading')}
+        {sourceLink(priceRef,'Pris',amount)}
+      </div>}
+  </article>;
+}
+
+export function RequirementChart({ cars, requirements, today, onCompareAll }) {
+  const [expanded,setExpanded] = useState(false);
+  if (!cars.length || !requirements) return null;
+  const rows = requirementMeasurements(cars,requirements,today);
+  const renderGroup = group => <div className="dMeasurementGroup" role="group" aria-label={group.label} key={group.key}>
+    <div><h3>{group.label}</h3><p>{group.target > 0 ? (group.key === 'price' ? 'Högst ' : 'Minst ') + metricText(group.target,group.unit) : 'Inget krav angivet'}</p></div>
+    <ul>{group.cars.map(({car,value,kind,pct,margin}) => <li key={car.id}>
+      <span>{versionName(car)}</span>
+      <div className="dTrack" aria-hidden="true">
+        {pct != null && <span className="dFill" style={{width:pct + '%'}} />}
+        {group.targetPct != null && <span className="dTarget" style={{left:group.targetPct + '%'}} />}
+      </div>
+      <div className="dMeasureValue"><strong>{value}</strong>{kind && <small>{kind}</small>}</div><span className={margin ? 'dMargin dMargin--' + margin.tone : 'dMargin'}>{margin?.text}</span>
+    </li>)}</ul>
+  </div>;
+  return <section className="dMeasurement" aria-labelledby="d-measurement-title">
+    <div className="dWidth">
+      <h2 id="d-measurement-title">Så klarar bilarna dina krav</h2>
+      <div className="dMeasurementIntro">
+        <p>Marginalen gäller ditt krav. Listpris och kampanjpris jämförs inte med varandra.</p>
+        <span aria-hidden="true"><i /> Bilens värde <b /> Ditt krav</span>
+      </div>
+      {rows.filter(group => group.target > 0).map(renderGroup)}
+      <button className="dTextButton dMeasurementToggle" type="button" aria-expanded={expanded} aria-controls="d-matvarden" onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Visa färre mätvärden' : 'Visa övriga mätvärden'} <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      <div id="d-matvarden">{rows.filter(group => !(group.target > 0)).map(renderGroup)}</div>
+      {onCompareAll && <button type="button" className="dTextButton" onClick={() => onCompareAll(cars.map(car => car.id))}>Öppna hela jämförelsen med ägandekostnad</button>}
+    </div>
+  </section>;
+}
+
+export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, advisor, setAdvisor,
+  result, history, status, submittedAdvisor, onSubmit, compare, onCompare, onCompareAll, navigate, appPath, renderImage, catalogPreview, newsPreview, today }) {
+  const [open,setOpen] = useState(null);
+  const sourcesRef = useRef(null);
+  const returnRef = useRef(null);
+  const resultsRef = useRef(null);
+  const lastResult = useRef(result);
+  const interpreted = result?.interpreted_requirements || {};
+  const fact = ['catalog_fact','catalog_unknown'].includes(result?.mode);
+  const dirty = Boolean(submittedAdvisor && JSON.stringify(advisor) !== JSON.stringify(submittedAdvisor));
+  const loading = status.state === 'loading';
+  const isFallback = status.state === 'fallback' || result?.mode === 'deterministic_fallback' || result?.mode === 'local';
+  const recommendations = (result?.shortlist || []).flatMap(item => {
+    const key = item.canonicalKey || [item.brand,item.model,item.variant_name].join('|');
+    const car = cars.find(candidate => candidate.canonicalKey === key || candidate.id === item.id);
+    return car ? [{car,recommendation:item}] : [];
+  });
+  const { entries, sources } = collectAdvisorSources(fact ? recommendations.slice(0,3) : distinctAdvisorModels(recommendations,item => item.car));
+  const lead = entries[0]?.car;
+  const focusFact = interpreted.need === 'familj' && lead?.cargoVerified > 0
+    ? `har ${metricText(lead.cargoVerified,'liter')} bagageutrymme.`
+    : interpreted.priority === 'charging' && lead?.dcVerified > 0 ? `kan snabbladda med upp till ${metricText(lead.dcVerified,'kW')}.`
+      : interpreted.min_tow_kg > 0 && lead?.towingVerified > 0 ? `har ${metricText(lead.towingVerified,'kg')} verifierad dragvikt.`
+        : lead?.rangeVerified != null && !lead.rangeIsTarget ? `har ${lead.rangeInterval || metricText(lead.rangeVerified,'km')} enligt WLTP.`
+          : 'är det första förslaget utifrån ditt val.';
+  const catalogPath = advisorCatalogPath(interpreted);
+  const stopRequirement = result?.matching_count === 0 && !fact ? mostRestrictiveRequirement(cars, interpreted, today) : null;
+  const sourceLink = (id,label,describedBy) => id && <a className="dFootnote" href={`#k${id}`} aria-describedby={describedBy} onClick={event => {
+    event.preventDefault();
+    returnRef.current = event.currentTarget;
+    if (sourcesRef.current) sourcesRef.current.open = true;
+    document.getElementById(`k${id}`)?.focus();
+  }}><span className="srOnly">Källa </span><b>{id}</b>{' '}{label}</a>;
+  useEffect(() => {
+    if (result !== lastResult.current && (status.state === 'ready' || status.state === 'fallback')) {
+      lastResult.current = result;
+      resultsRef.current?.focus({preventScroll:true});
+      resultsRef.current?.scrollIntoView({behavior:preferredScrollBehavior(),block:'start'});
+    }
+  }, [result,status.state]);
+  const selectEdit = key => {
+    setOpen(key);
+    if (key === 'add') document.getElementById('hitta-elbil')?.scrollIntoView({behavior:preferredScrollBehavior(),block:'start'});
+  };
+  const relaxRequirement = () => {
+    if (!stopRequirement) return selectEdit('add');
+    const {key,value} = stopRequirement;
+    setAdvisor(previous => ({...previous,[key]:value}));
+    selectEdit(key);
+  };
+  const heading = loading ? 'Vi letar efter en elbil' : fact ? 'Svar ur katalogen' : entries.length
+    ? `${result?.matching_count ?? entries.length} versioner klarar kraven. Visar ${entries.length} ${entries.length === 1 ? 'modell' : 'modeller'}.` : 'Ingen version klarar alla krav.';
+  return <div className="consumerHome dHome">
+    <AdvisorQuestion {...{advisor,setAdvisor,submittedAdvisor,interpreted,status,dataStatus,suggestedQuestion,onSubmit,open,setOpen}} disabled={!cars.length} />
+    {(loading || result) && <section className="dResults homeAdvisorResults" id="dina-forslag" aria-labelledby="advisor-results-title" aria-busy={loading}>
+      <div className="dWidth">
+        {dirty && !loading && <p className="dStale" role="status">Frågan har ändrats. Välj Visa råd för att uppdatera.</p>}
+        <div className={`dAnswerLayout${dirty && !loading ? ' dIsStale' : ''}`}>
+          <div>
+            <p className="dAnswerMeta">{loading ? status.message : isFallback || fact || localAdvisor ? 'Svar ur katalogen utan AI-tolkning' : 'AI-tolkad fråga, urval ur katalogen'}{!loading && <> · Utifrån {cars.length} versioner med svenska källor</>}</p>
+            <h2 id="advisor-results-title" ref={resultsRef} tabIndex={-1}>{heading}</h2>
+            {loading ? <div className="dSkeleton" aria-hidden="true"><span /><span /><span /></div> : <>
+              {fact || !lead ? <p className="dAnswerLead">{result?.summary}</p> : <p className="dAnswerLead">
+                {cardName(lead)} {focusFact}
+                {/barnvagn/i.test(submittedAdvisor?.prompt || '') && ' Bagagevolymen visar inte om just er barnvagn får plats.'}
+                {!dirty && <> <a href={appPath(catalogPath)} onClick={event => {
+                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  navigate(catalogPath);
+                }}>Visa alla {result.matching_count ?? entries.length}</a></>}
+              </p>}
+              {interpreted.notes && <p className="dAnswerNotes">{interpreted.notes}</p>}
+              {status.state === 'fallback' && <div className="dDataError" role="status">{status.message} <button className="dTextButton" type="button" onClick={() => onSubmit(true)}>Försök igen med samma fråga</button></div>}
+              {entries.length ? <>
+                <Recommendation entry={entries[0]} main {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />
+                {entries.length > 1 && <section className="dAlternatives" aria-labelledby="d-alternatives-title">
+                  <h3 id="d-alternatives-title">{entries.length === 2 ? 'Ett alternativ' : 'Två alternativ'}</h3>
+                  <div>{entries.slice(1).map(entry => <Recommendation key={entry.car.id} entry={entry} {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />)}</div>
+                </section>}
+              </> : !fact && <div className="dNoResults">
+                {stopRequirement && <p>{stopRequirement.label} begränsar flest bland de krav som kan justeras här.</p>}
+                <button type="button" className="dCompareButton" onClick={relaxRequirement}>{stopRequirement ? `Lätta på kravet: ${metricText(stopRequirement.value,controls.find(control => control.key === stopRequirement.key).unit)}` : 'Ändra dina krav'}</button>
+              </div>}
+            </>}
+          </div>
+          {!loading && <AdvisorSources {...{sources,sourcesRef,returnRef,appPath}} />}
+        </div>
+        {!!history.length && <details className="dHistory"><summary>Tidigare frågor och svar ({history.length})</summary><ol>{history.map((entry,i) => <li key={i}><strong>{entry.question}</strong><p>{entry.summary}</p>{!!entry.versions.length && <ul>{entry.versions.map((version,n) => <li key={n}>{version}</li>)}</ul>}</li>)}</ol></details>}
+      </div>
     </section>}
-
-    {sandsten && <><figure className="sandstenRoad"><img src={assetPath('/media/biljournal/atlantkust.webp')} alt="En landsväg som svänger upp över en bro längs norska Atlantkusten" width="1920" height="703" fetchPriority="high" /></figure>
-      {newsPreview}
-    </>}
-
-    <section className={`homeExplore homeContainer${sandsten ? " homeExploreStart" : ""}`} aria-labelledby="explore-title">
-      <div className={`homeSectionHeading${shareFeaturedNotice ? " homeFeaturedHeading" : ""}`}><div><h2 id="explore-title">Bilar ur katalogen</h2></div><a className="homeTextLink" href={appPath('/bilar')} onClick={(event) => { if (!event.metaKey && !event.ctrlKey) { event.preventDefault(); navigate('/bilar'); } }}>Alla elbilar <ArrowRight size={17} /></a>{shareFeaturedNotice && <div className="homeFeaturedImageContext"><p id={featuredNoticeId} className="homeFeaturedImageNotice">Pressbilder. Utrustning kan skilja mellan versioner.</p><a className="homeImageCreditLink" href={appPath('/kallor?post=bilder')} onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate('/kallor?post=bilder'); } }}>Bildkrediter</a></div>}</div>
-      {cars.length ? <div className="homeVehicleGrid">{featured.map((car) => <HomeVehicleCard key={car.id} {...cardProps} car={car} selected={compare.includes(car.id)} sharedImageNoticeId={shareFeaturedNotice ? featuredNoticeId : undefined} showPhotoHighlight={!sandsten} />)}</div> : <p role="status">{dataStatus === 'loading' ? 'Hämtar bilar...' : 'Biluppgifterna är tillfälligt otillgängliga. Försök igen om en stund.'}</p>}
-    </section>
-
-    <section className="homeNeedsBand"><div className="homeContainer"><div className="homeSectionHeading"><div><h2>Hitta bilar efter behov</h2></div></div><div className="homeNeedsGrid">{categories.map(({ icon: Icon, ...category }) => {
-      const Tag = category.path ? 'a' : 'button';
-      return <Tag key={category.title} href={category.path ? appPath(category.path) : undefined} type={category.path ? undefined : 'button'} onClick={(event) => {
-        if (category.path) { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate(category.path); } }
-        else applySuggestion(category.prompt);
-      }}><Icon size={24} strokeWidth={1.5} /><strong>{category.title}</strong><span>{category.text}</span><ArrowUpRight size={17} className="homeNeedArrow" /></Tag>;
-    })}</div></div></section>
-
-    {!sandsten && newsPreview}
-
-    <section className="homeHow homeContainer" aria-labelledby="home-how-title"><div className="homeSectionHeading"><div><span className="homeKicker">Varför Elbilsagenten?</span><h2 id="home-how-title">Ett enklare sätt att välja elbil.</h2></div></div><ol>{[
-      ['Beskriv dina behov.', 'Vardagsresor, semesterpackning eller en viss budget. Börja med det som spelar roll för dig.'],
-      ['Få personliga förslag.', 'Se vilka elbilar som passar dina önskemål, med styrkor och kompromisser sida vid sida.'],
-      ['Jämför och välj.', 'Titta närmare på detaljerna och jämför dina favoriter innan du tar nästa steg.'],
-    ].map(([title, text], index) => <li key={title}><span className="homeStepNumber">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></section>
+    {status.state === 'error' && <div className="dWidth"><p className="dDataError" role="alert">{status.message}</p></div>}
+    {!loading && !fact && !!entries.length && <div className={dirty ? 'dIsStale' : undefined}><RequirementChart cars={entries.map(entry => entry.car)} requirements={interpreted} {...{today,onCompareAll}} /></div>}
+    {catalogPreview}
+    {newsPreview}
   </div>;
 }

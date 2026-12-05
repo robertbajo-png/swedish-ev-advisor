@@ -5,6 +5,14 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { publicImagePresentation } from './scripts/runtime_image_presentation.mjs';
+import { legacyAdvisorRedirect } from './src/advisor-redirect.js';
+
+function redirectLegacyAdvisor(request, response, next) {
+  const url = new URL(request.url, 'http://localhost');
+  const target = legacyAdvisorRedirect(url.pathname, url.search);
+  if (!target || !['GET', 'HEAD'].includes(request.method)) return next();
+  response.writeHead(301, { Location: target }).end();
+}
 
 const basePath = process.env.VITE_APP_BASE_PATH || '/';
 const responsiveImages = normalizePath(fileURLToPath(new URL('./src/image-variants.json', import.meta.url)));
@@ -35,7 +43,7 @@ export default defineConfig(async () => {
           const registry = JSON.parse(await readFile(imageRights, 'utf8'));
           // Production UI needs the attribution fields. Audits use the complete source file.
           const assets = registry.assets.map(({ asset_url, author, changes, credit, license_id, license_url, source_url, title, model_image_notice, full_frame }) =>
-            ({ asset_url, author, changes, credit, license_id, license_url, source_url, title, model_image_notice, full_frame }));
+            ({ asset_url, changes, credit: credit || author, license_id, license_url, source_url, title, model_image_notice, full_frame }));
           return JSON.stringify({ assets });
         }
         if (source !== responsiveImages) return null;
@@ -47,7 +55,11 @@ export default defineConfig(async () => {
       },
     }, {
       name: 'canonical-static-preview',
+      configureServer(server) {
+        server.middlewares.use(redirectLegacyAdvisor);
+      },
       configurePreviewServer(server) {
+        server.middlewares.use(redirectLegacyAdvisor);
         server.middlewares.use((request, response, next) => {
           const url = new URL(request.url, 'http://localhost');
           // Match Pages' directory indexes, not Vite's generic SPA root fallback.

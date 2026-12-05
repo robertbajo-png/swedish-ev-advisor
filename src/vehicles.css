@@ -5,13 +5,13 @@
 .siteHeader.premiumHeader.siteHeaderCinematic .brandButton { background: transparent; box-shadow: none; border: 0; }
 .vehicleEyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--pine); font-size: 12px; font-weight: 700; }
 .vehiclePageIntro { padding-block: 32px; }
-.vehiclePageIntro h1 { margin: 12px 0 16px; font-size: var(--ui-heading-size); line-height: 1.15; font-weight: 700; }
+.vehiclePageIntro h1 { margin: 12px 0 16px; font-size: var(--size-heading); line-height: 1.15; font-weight: 700; }
 .vehiclePageIntro p { margin: 0; max-width: 720px; font-size: 16px; line-height: 1.8; color: var(--muted); }
-.needGuide { margin-block: 48px 24px; padding-top: 32px; border-top: 1px solid var(--border, #e4e7e4); display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; }
+.needGuide { margin-block: 48px 24px; padding-top: 32px; border-top: 1px solid var(--border, var(--color-line)); display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; }
 .needGuide h2 { font-size: 24px; line-height: 1.25; margin: 12px 0 16px; }
 .needGuide p { max-width: 70ch; color: var(--muted); line-height: 1.75; font-size: 15px; }
 .needGuide .needGuideCriteria { color: var(--pine); font-size: 14px; }
-.needGuide details { padding-block: 16px; border-bottom: 1px solid var(--border, #e4e7e4); }
+.needGuide details { padding-block: 16px; border-bottom: 1px solid var(--border, var(--color-line)); }
 .needGuide summary { cursor: pointer; font-weight: 600; line-height: 1.5; }
 .needGuide nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px 24px; }
 .needGuide nav a { display: inline-flex; align-items: center; gap: 8px; color: var(--pine); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
@@ -21,9 +21,9 @@
 .vehicleContainer.notFoundPage { min-height: 400px; padding: 48px 0 64px; }
 .vehicleContainer.notFoundPage h1 { max-width: 30ch; font-size: 48px; line-height: 1.15; }
 .vehicleCardGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.vehicleCard.homeVehicleCard { display: flex; flex-direction: column; border: 1px solid var(--line); background: #fff; border-radius: 8px; overflow: hidden; box-shadow: none; transition: border-color .18s ease, box-shadow .18s ease; }
-.vehicleCard.homeVehicleCard:hover { border-color: #b5cac4; box-shadow: 0 6px 20px rgb(23 27 28 / 4%); transform: none; }
-.vehicleCard .homeVehiclePhoto { position: relative; display: block; aspect-ratio: 1.6; overflow: hidden; background: #edf0ed; }
+.vehicleCard.homeVehicleCard { display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--color-surface); border-radius: 8px; overflow: hidden; box-shadow: none; transition: border-color .18s ease, box-shadow .18s ease; }
+.vehicleCard.homeVehicleCard:hover { border-color: var(--color-line); box-shadow: none; transform: none; }
+.vehicleCard .homeVehiclePhoto { position: relative; display: block; aspect-ratio: 1.6; overflow: hidden; background: var(--color-ground); }
 .vehicleCard .homeVehiclePhoto img { width: 100%; height: 100%; object-fit: cover; }
 .vehicleCard img[src*="/born-2026/cc-lite/mobile/"] { object-position: center 28%; }
 .vehicleCard .homeVehicleBody { display: flex; flex-direction: column; padding: 20px; flex: 1; }
@@ -31,35 +31,35 @@
 .vehicleCard .homeVehicleBrand { font-size: 12px; color: var(--muted); }
 .vehicleCardIdentity { min-height: 104px; display: grid; align-content: start; gap: 4px; margin-bottom: 12px; }
 .vehicleCard.homeVehicleCard .vehicleCardTitle { min-height: 0; font-size: 20px; line-height: 1.3; margin: 0; font-weight: 700; }
-.vehicleCard .vehicleVariant { margin: 0; color: #5c6768; font-size: var(--ui-control-size); line-height: 1.5; }
+.vehicleCard .vehicleVariant { margin: 0; color: var(--color-muted); font-size: var(--size-control); line-height: 1.5; }
 .vehicleVariantPicker { display: grid; gap: 8px; min-width: 0; margin-top: 8px; }
 .vehicleVariantPicker > span { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
 .vehicleVariantPicker small { font-size: 11px; font-weight: 400; }
-.vehicleVariantPicker select { width: 100%; min-width: 0; height: 44px; padding: 8px 32px 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: #f9faf9; color: var(--ink); font: inherit; font-size: 13px; text-overflow: ellipsis; }
+.vehicleVariantPicker select { width: 100%; min-width: 0; height: 44px; padding: 8px 32px 8px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--color-ground); color: var(--ink); font: inherit; font-size: 13px; text-overflow: ellipsis; }
 .vehicleCard .homeVehiclePrice { font-size: 22px; margin: 0 0 16px; line-height: 1.4; font-weight: 700; }
 .vehicleCard .homeVehiclePrice > span { display: block; color: var(--muted); font-size: 12px; font-weight: 400; margin-top: 4px; }
 .vehicleCard .homeVehicleSpecs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-block: 16px; border-block: 1px solid var(--line); margin: 0; }
 .vehicleCard .homeVehicleSpecs > div { display: block; }
-.vehicleCard .homeVehicleSpecs dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--ui-label-size); white-space: normal; }
+.vehicleCard .homeVehicleSpecs dt { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--size-label); white-space: normal; }
 .vehicleCard .homeVehicleSpecs dd { color: var(--ink); font-size: 15px; line-height: 1.5; font-weight: 700; margin: 6px 0 0; }
-.vehiclePhotoLabel { position: absolute; left: 16px; bottom: 16px; padding: 6px 10px; background: rgb(255 255 255 / 96%); color: var(--ink); border-radius: 4px; font-size: 11px; font-weight: 600; }
+.vehiclePhotoLabel { position: absolute; left: 16px; bottom: 16px; padding: 6px 10px; background: color-mix(in srgb, var(--color-surface) 96%, transparent); color: var(--ink); border-radius: 4px; font-size: 11px; font-weight: 600; }
 .vehicleSourceLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; color: var(--muted); font-size: 12px; }
 .vehicleSourceLine a { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; }
 .vehicleSourceLine a:hover { color: var(--pine); text-decoration: underline; }
 .vehicleCard .homeVehicleActions { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; }
-.vehicleCard .homeVehicleActions a, .vehicleCard .homeVehicleActions button { display: inline-flex; gap: 8px; align-items: center; font-size: var(--ui-control-size); font-weight: 700; color: var(--pine); min-height: 44px; }
-.vehicleCard .homeVehicleActions button { border: 1px solid #c9d7d2; border-radius: 6px; background: white; padding: 8px 12px; }
+.vehicleCard .homeVehicleActions a, .vehicleCard .homeVehicleActions button { display: inline-flex; gap: 8px; align-items: center; font-size: var(--size-control); font-weight: 700; color: var(--pine); min-height: 44px; }
+.vehicleCard .homeVehicleActions button { border: 1px solid var(--color-line); border-radius: 6px; background: white; padding: 8px 12px; }
 .vehicleCard .homeVehicleActions button:hover, .vehicleCard .homeVehicleActions button[aria-pressed=true] { background: var(--sage); }
 .catalogLayout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; align-items: start; padding-bottom: 64px; }
 .catalogFiltersDesktop { position: sticky; top: 24px; max-height: calc(100dvh - 48px); overflow-y: auto; padding: 4px; }
 .vehicleCatalog .vehicleFilters, .catalogFilterDialog .vehicleFilters { position: static; display: flex; flex-direction: column; gap: 12px; width: auto; margin: 0; padding: 0; color: var(--ink); background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .vehicleFilters .filterTitle { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; padding-bottom: 20px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
-.vehicleFilters .filterTitle button { margin-left: auto; padding: 8px 0; min-height: 44px; color: var(--pine); font-size: var(--ui-label-size); font-weight: 500; border: 0; background: none; }
-.vehicleFilters > label { margin-top: 8px; font-size: var(--ui-label-size); font-weight: 600; }
+.vehicleFilters .filterTitle button { margin-left: auto; padding: 8px 0; min-height: 44px; color: var(--pine); font-size: var(--size-label); font-weight: 500; border: 0; background: none; }
+.vehicleFilters > label { margin-top: 8px; font-size: var(--size-label); font-weight: 600; }
 .vehicleFilters label { display: block; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-.vehicleFilters select { width: 100%; height: 44px; padding: 8px 12px; background: white; border: 1px solid #d7ddda; border-radius: 6px; color: var(--ink); font-size: var(--ui-control-size); }
+.vehicleFilters select { width: 100%; height: 44px; padding: 8px 12px; background: white; border: 1px solid var(--color-line); border-radius: 6px; color: var(--ink); font-size: var(--size-control); }
 .vehicleFilters .vehicleFilterRange { padding-block: 16px; border-bottom: 1px solid var(--line); }
-.vehicleFilterRange label { font-size: var(--ui-label-size); color: var(--muted); }
+.vehicleFilterRange label { font-size: var(--size-label); color: var(--muted); }
 .vehicleFilterRange output { display: block; margin: 8px 0 16px; font-size: 18px; font-weight: 700; }
 .vehicleFilterRange input { display: block; width: 100%; accent-color: var(--pine); min-height: 24px; }
 .vehicleFilters .filterToggles { display: flex; flex-direction: column; gap: 12px; padding-block: 12px; }
@@ -68,33 +68,21 @@
 .vehicleFilterNote { font-size: 12px; color: var(--muted); }
 .catalogResults { min-width: 0; }
 .vehicleCatalog .carGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-/* Keep the full vehicle rather than clipping its front/rear at mixed aspect
-   ratios. Model-level image bytes and source/credit routes remain unchanged. */
-.vehicleCatalog .vehicleCard .homeVehiclePhoto { aspect-ratio: 1.65; background: #f4f2ed; }
-.vehicleCatalog .vehicleCard .homeVehiclePhoto img { position: absolute; inset: 8px 4% auto; width: 92%; height: calc(100% - 16px); transform: none; }
 /* Move the verification block and CTA to the same bottom rhythm where the
    row has a longer version/range qualification on a neighbouring card. */
 :is(.homeExploreStart, .vehicleCatalog) .vehicleCard .vehicleSourceLine:not(.vehicleSourceLine + .vehicleSourceLine) { margin-top: auto; }
 :is(.homeExploreStart, .vehicleCatalog) .vehicleCard .vehicleSourceLine + .vehicleSourceLine { margin-top: 0; }
 :is(.homeExploreStart, .vehicleCatalog) .vehicleCard .homeVehicleActions { margin-top: 0; }
 
-@media (min-width: 561px) {
-  @supports (grid-template-rows: subgrid) {
-    /* Share the photo, model identity, details and credit tracks within each row. */
-    .vehicleCatalog .carGrid > .vehicleCard { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
-    .vehicleCatalog .vehicleCard .homeVehicleBody { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; }
-    .vehicleCatalog .vehicleCard .homeVehiclePhoto { align-self: start; }
-    .vehicleCatalog .vehicleCardIdentity { min-height: 0; }
-  }
-}
+.vehicleCatalog .vehicleCardIdentity { min-height: 0; }
 .catalogToolbar { display: flex; align-items: center; gap: 24px; min-height: 60px; border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 16px; }
-.catalogResultCount { color: var(--muted); font-size: var(--ui-control-size); margin-right: auto; }
+.catalogResultCount { color: var(--muted); font-size: var(--size-control); margin-right: auto; }
 .catalogResultCount > span { display: inline-block; font-size: 12px; }
 .catalogResultCount strong { color: var(--ink); }
-.catalogSort { display: flex; align-items: center; gap: 12px; font-size: var(--ui-label-size); color: var(--muted); }
-.catalogSort select { max-width: 180px; height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); font-size: var(--ui-control-size); }
+.catalogSort { display: flex; align-items: center; gap: 12px; font-size: var(--size-label); color: var(--muted); }
+.catalogSort select { max-width: 180px; height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); font-size: var(--size-control); }
 .catalogViewToggle { display: flex; gap: 4px; border: 1px solid var(--line); border-radius: 6px; }
-.catalogViewToggle button { display: grid; place-items: center; border: 0; width: 44px; height: 44px; padding: 0; border-radius: 5px; background: transparent; color: #65716f; }
+.catalogViewToggle button { display: grid; place-items: center; border: 0; width: 44px; height: 44px; padding: 0; border-radius: 5px; background: transparent; color: var(--color-muted); }
 .catalogViewToggle button[aria-pressed=true] { color: var(--pine); background: var(--sage); }
 .catalogFilterTrigger { display: none; }
 .catalogSearch { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--muted); margin-bottom: 16px; }
@@ -104,63 +92,63 @@
 .vehicleTableScroll { width: 100%; overflow-x: auto; border-block: 1px solid var(--line); }
 .catalogTable { width: 100%; min-width: 850px; border-collapse: collapse; text-align: left; font-size: 13px; }
 .catalogTable th, .catalogTable td { padding: 20px 16px; border-bottom: 1px solid var(--line); }
-.catalogTable thead th { background: #edf1ef; font-size: 11px; font-weight: 600; color: #54635f; }
+.catalogTable thead th { background: var(--color-ground); font-size: 11px; font-weight: 600; color: var(--color-muted); }
 .catalogTable th[scope=row] { font-weight: 600; min-width: 200px; }
 .catalogTable th a { display: flex; align-items: center; gap: 8px; }
 .catalogTable td small { display: block; color: var(--muted); }
 .catalogTable td button { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--pine); }
 .catalogTable td button[aria-pressed=true] { background: var(--sage); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.catalogFilterDialog { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(420px, 100%); max-width: 100%; overflow-y: auto; padding: 24px; background: var(--ui-background); border: 0; }
-.catalogFilterDialog::backdrop { background: rgb(23 27 28 / 45%); }
+.catalogFilterDialog { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(420px, 100%); max-width: 100%; overflow-y: auto; padding: 24px; background: var(--color-ground); border: 0; }
+.catalogFilterDialog::backdrop { background: color-mix(in srgb, var(--color-ink) 45%, transparent); }
 .catalogDialogHeading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
 .catalogDialogHeading h2 { font-size: 22px; margin: 0; }
 .catalogDialogHeading button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); background: white; border-radius: 6px; }
 .catalogFilterDialog > .uiPrimary { width: 100%; margin-top: 20px; }
 .catalogFilterDialog .filterTitle { display: flex; }
-.vehicleCompareBar { position: fixed; z-index: 35; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; width: min(1050px, calc(100% - 48px)); padding: 12px 16px; background: rgb(255 255 255 / 98%); color: var(--ink); border: 1px solid #cad8d2; border-radius: 8px; box-shadow: 0 8px 32px rgb(23 27 28 / 12%); }
+.vehicleCompareBar { position: fixed; z-index: 35; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; width: min(1050px, calc(100% - 48px)); padding: 12px 16px; background: color-mix(in srgb, var(--color-surface) 98%, transparent); color: var(--ink); border: 1px solid var(--color-line); border-radius: 8px; box-shadow: none; }
 .vehicleCompareBar > strong { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; }
 .vehicleCompareChips { display: flex; flex: 1; gap: 8px; min-width: 0; }
-.vehicleCompareChips button { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 240px; padding: 8px; min-height: 36px; color: #304c45; background: #edf3ef; border: 0; border-radius: 4px; font-size: 11px; }
+.vehicleCompareChips button { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 240px; padding: 8px; min-height: 36px; color: var(--color-ink-soft); background: var(--color-ground); border: 0; border-radius: 4px; font-size: 11px; }
 .vehicleCompareChips button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vehicleCompareChips svg { flex-shrink: 0; }
 .vehicleCompareClear { display: grid; place-items: center; width: 36px; height: 40px; background: none; border: 0; color: var(--pine); }
 .vehicleCompareBar > .uiPrimary { min-height: 40px; padding: 8px 16px; font-size: 12px; }
-.vehicleDetailHero { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-height: min(760px, 88svh); padding-block: 120px 24px; background: #233131; color: white; isolation: isolate; }
+.vehicleDetailHero { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; min-height: min(760px, 88svh); padding-block: 120px 24px; background: var(--color-ink); color: var(--color-surface); isolation: isolate; }
 .vehicleHeroMedia, .vehicleHeroOverlay { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
 .vehicleHeroMedia img { width: 100%; height: 100%; object-fit: cover; object-position: 65% center; }
-.vehicleImageAttribution { margin: 0; padding: 8px 20px; color: #596462; font-size: 11px; line-height: 1.5; background: #f7f7f4; overflow-wrap: anywhere; }
+.vehicleImageAttribution { margin: 0; padding: 8px 20px; color: var(--color-muted); font-size: 11px; line-height: 1.5; background: var(--color-ground); overflow-wrap: anywhere; }
 .vehicleImageAttribution a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .vehicleImageCreditLine { display: flex; align-items: baseline; gap: 4px; }
 .vehicleImageCreditLine > a:first-child { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .vehicleImageCreditLine > a:last-child { flex-shrink: 0; }
 .vehicleImageNotice { display: block; }
 .vehicleCatalog .vehicleImageNoticeDisclosure { align-self: stretch; min-width: 0; margin: 0 20px 12px; padding: 0; border-top: 1px solid var(--line); }
-.vehicleCatalog .vehicleImageNoticeDisclosure > summary { min-height: 44px; padding-block: 12px; cursor: pointer; color: var(--bil-muted); font-size: .875rem; line-height: 1.4; font-weight: 600; text-align: left; }
+.vehicleCatalog .vehicleImageNoticeDisclosure > summary { min-height: 44px; padding-block: 12px; cursor: pointer; color: var(--color-muted); font-size: .875rem; line-height: 1.4; font-weight: 600; text-align: left; }
 .vehicleCatalog .vehicleImageNoticeDisclosure > summary:focus-visible { outline-offset: 2px; }
-.vehicleCatalog .vehicleImageNoticeDisclosure > .vehicleImageNotice { margin: 0; padding-block: 0 8px; color: var(--bil-muted); font-size: .875rem; line-height: 1.5; text-align: left; }
-.vehicleHeroMedia .missingCarImage { height: 100%; border: 0; border-radius: 0; color: #d3ddda; background: #253635; justify-content: flex-end; padding-bottom: 180px; }
-.vehicleHeroOverlay { z-index: -1; background: linear-gradient(90deg, rgb(10 20 22 / 87%), rgb(10 20 22 / 62%) 38%, rgb(10 20 22 / 12%) 80%), linear-gradient(0deg, rgb(10 20 22 / 80%), transparent 60%); }
+.vehicleCatalog .vehicleImageNoticeDisclosure > .vehicleImageNotice { margin: 0; padding-block: 0 8px; color: var(--color-muted); font-size: .875rem; line-height: 1.5; text-align: left; }
+.vehicleHeroMedia .missingCarImage { height: 100%; border: 0; border-radius: 0; color: var(--color-surface); background: var(--color-ink); justify-content: flex-end; padding-bottom: 180px; }
+.vehicleHeroOverlay { z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 87%, transparent), color-mix(in srgb, var(--color-ink) 62%, transparent) 38%, color-mix(in srgb, var(--color-ink) 12%, transparent) 80%), linear-gradient(0deg, color-mix(in srgb, var(--color-ink) 80%, transparent), transparent 60%); }
 .vehicleHeroCopy { margin-bottom: 0; }
-.vehicleBackLink { display: inline-flex; gap: 8px; align-items: center; color: #e0e9e6; font-size: 12px; min-height: 36px; margin-bottom: 24px; }
-.vehicleHeroSource { display: flex; align-items: center; gap: 8px; color: #dceae6; font-size: 11px; }
-.vehicleHeroCopy h1 { max-width: 800px; margin: 16px 0 20px; font-size: 52px; line-height: 1.1; font-weight: 700; color: white; }
+.vehicleBackLink { display: inline-flex; gap: 8px; align-items: center; color: var(--color-surface); font-size: 12px; min-height: 36px; margin-bottom: 24px; }
+.vehicleHeroSource { display: flex; align-items: center; gap: 8px; color: var(--color-surface); font-size: 11px; }
+.vehicleHeroCopy h1 { max-width: 800px; margin: 16px 0 20px; font-size: 52px; line-height: 1.1; font-weight: 700; color: var(--color-surface); }
 .vehicleHeroCopy h1 span { display: block; font-size: 24px; margin-top: 12px; line-height: 1.35; font-weight: 500; }
-.vehicleHeroDescription { max-width: 480px; color: #e5ecea; font-size: 16px; line-height: 1.8; margin-bottom: 20px; }
+.vehicleHeroDescription { max-width: 480px; color: var(--color-surface); font-size: 16px; line-height: 1.8; margin-bottom: 20px; }
 .vehicleHeroCopy .marketStatusBadges { margin-block: 16px 24px; gap: 8px; }
-.vehicleHeroCopy .marketStatusBadge { border: 1px solid rgb(255 255 255 / 24%); background: rgb(13 26 25 / 68%); color: #edf3f0; font-size: 11px; padding: 6px 10px; border-radius: 4px; }
-.vehicleHeroCopy .marketStatusBadge.unconfirmed { color: #eee0b8; }
+.vehicleHeroCopy .marketStatusBadge { border: 1px solid color-mix(in srgb, var(--color-surface) 24%, transparent); background: color-mix(in srgb, var(--color-ink) 68%, transparent); color: var(--color-surface); font-size: 11px; padding: 6px 10px; border-radius: 4px; }
+.vehicleHeroCopy .marketStatusBadge.unconfirmed { color: var(--color-surface); }
 .vehicleHeroActions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.vehicleHeroActions > a, .vehicleHeroCompareLink { display: inline-flex; gap: 8px; align-items: center; min-height: 48px; padding: 12px 16px; border: 1px solid rgb(255 255 255 / 36%); border-radius: 6px; background: rgb(13 26 25 / 48%); color: white; font-size: 13px; }
-.vehicleDetailHero :focus-visible { outline-color: #dceae6; }
-.vehicleHeroStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid rgb(255 255 255 / 22%); border-radius: 8px; padding: 24px 0; background: rgb(18 31 31 / 72%); backdrop-filter: blur(20px); }
-.vehicleHeroStats > div { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; align-items: center; padding-inline: 24px; border-left: 1px solid rgb(255 255 255 / 18%); }
+.vehicleHeroActions > a, .vehicleHeroCompareLink { display: inline-flex; gap: 8px; align-items: center; min-height: 48px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--color-surface) 36%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--color-ink) 48%, transparent); color: var(--color-surface); font-size: 13px; }
+.vehicleDetailHero :focus-visible { outline-color: var(--color-track); }
+.vehicleHeroStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid color-mix(in srgb, var(--color-surface) 22%, transparent); border-radius: 8px; padding: 24px 0; background: color-mix(in srgb, var(--color-ink) 72%, transparent); backdrop-filter: blur(20px); }
+.vehicleHeroStats > div { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; align-items: center; padding-inline: 24px; border-left: 1px solid color-mix(in srgb, var(--color-surface) 18%, transparent); }
 .vehicleHeroStats > div:first-child { border-left: 0; }
-.vehicleHeroStats svg { grid-row: span 2; color: #bed7cb; }
-.vehicleHeroStats span { color: #d8e2de; font-size: 12px; }
-.vehicleHeroStats strong { display: block; margin-top: 8px; color: white; font-size: 20px; line-height: 1.3; font-weight: 700; }
+.vehicleHeroStats svg { grid-row: span 2; color: var(--color-surface); }
+.vehicleHeroStats span { color: var(--color-surface); font-size: 12px; }
+.vehicleHeroStats strong { display: block; margin-top: 8px; color: var(--color-surface); font-size: 20px; line-height: 1.3; font-weight: 700; }
 .vehicleDetailNav { display: flex; gap: 32px; overflow-x: auto; padding-block: 20px; border-bottom: 1px solid var(--line); }
-.vehicleDetailNav a { display: inline-flex; align-items: center; font-size: var(--ui-label-size); font-weight: 600; color: var(--pine); min-height: 44px; white-space: nowrap; }
+.vehicleDetailNav a { display: inline-flex; align-items: center; font-size: var(--size-label); font-weight: 600; color: var(--pine); min-height: 44px; white-space: nowrap; }
 .vehicleDetailBody > *, .vehicleDetailBody [id] { scroll-margin-top: 32px; }
 .vehicleAssessment { padding-block: 56px; border-bottom: 1px solid var(--line); }
 .vehicleAssessment h2 { margin: 12px 0; font-size: 32px; line-height: 1.2; }
@@ -168,15 +156,15 @@
 .vehicleAssessmentColumns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; padding-top: 24px; }
 .vehicleAssessmentColumns h3 { font-size: 15px; margin: 0 0 16px; }
 .vehicleAssessmentColumns ul { list-style: none; padding: 0; margin: 0; }
-.vehicleAssessmentColumns li { display: flex; align-items: start; gap: 8px; color: #586663; font-size: 13px; line-height: 1.8; margin-bottom: 12px; }
+.vehicleAssessmentColumns li { display: flex; align-items: start; gap: 8px; color: var(--color-muted); font-size: 13px; line-height: 1.8; margin-bottom: 12px; }
 .vehicleAssessmentColumns svg { flex-shrink: 0; margin-top: 4px; color: var(--pine); }
 .vehicleDetail .detailSectionGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; padding: 48px 0; margin: 0; max-width: none; border-bottom: 1px solid var(--line); }
 .vehicleDetail .detailInfoCard { padding: 0; background: transparent; border: 0; box-shadow: none; border-radius: 0; }
 .vehicleDetail .detailInfoCard h2 { font-size: 22px; line-height: 1.4; margin: 12px 0 24px; }
 .vehicleDetail .detailInfoCard dl { margin: 0; }
 .vehicleDetail .detailInfoCard dl > div { display: flex; gap: 16px; align-items: start; justify-content: space-between; padding-block: 12px; border-bottom: 1px solid var(--line); }
-.vehicleDetail .detailInfoCard dt { color: var(--muted); font-size: var(--ui-label-size); }
-.vehicleDetail .detailInfoCard dd { color: var(--ink); font-size: var(--ui-control-size); margin: 0; text-align: right; font-weight: 600; }
+.vehicleDetail .detailInfoCard dt { color: var(--muted); font-size: var(--size-label); }
+.vehicleDetail .detailInfoCard dd { color: var(--ink); font-size: var(--size-control); margin: 0; text-align: right; font-weight: 600; }
 .vehicleDetail .sectionSource { font-size: 11px; margin-top: 20px; color: var(--muted); }
 .vehicleDetail .sectionSource a { display: inline-flex; align-items: center; gap: 6px; color: var(--pine); }
 .vehicleDetail .decisionMetricsCard { display: block; padding: 48px 0; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
@@ -198,22 +186,23 @@
 .vehicleCompare.compareSection { max-width: 1320px; padding: 0 0 64px; margin-inline: auto; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .comparisonSelection { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-bottom: 48px; }
 .comparisonVehicle { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: white; }
-.comparisonVehiclePhoto { position: relative; flex-shrink: 0; aspect-ratio: 2.1; background: #e9eeeb; }
+.comparisonVehiclePhoto { position: relative; flex-shrink: 0; aspect-ratio: 2.1; background: var(--color-track); }
 .comparisonVehiclePhoto > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .comparisonVehiclePhoto img[src*="/born-2026/cc-lite/mobile/"] { object-position: center 28%; }
 .comparisonVehiclePhoto .missingCarImage { min-height: 0; height: 100%; border-radius: 0; }
-.comparisonVehiclePhoto button { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: white; color: var(--ink); border: 1px solid var(--line); }
+.comparisonVehicleHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.comparisonVehicleHeading button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: white; color: var(--ink); border: 1px solid var(--line); }
 .comparisonVehicle > div:last-child { display: flex; flex: 1; flex-direction: column; padding: 20px; }
 .comparisonVehicle span { font-size: 12px; color: var(--muted); }
 .comparisonVehicle h2 { font-size: 18px; line-height: 1.4; margin: 8px 0 16px; }
 .comparisonVehicle p { font-size: 20px; font-weight: 700; margin: auto 0 0; }
-.comparisonVehiclePhoto .vehicleImageAttribution { position: absolute; inset: auto 0 0; margin: 0; padding: 4px 8px; background: rgb(255 255 255 / 94%); font-size: 11px; font-weight: 400; }
+.comparisonVehiclePhoto .vehicleImageAttribution { position: absolute; inset: auto 0 0; margin: 0; padding: 4px 8px; background: color-mix(in srgb, var(--color-surface) 94%, transparent); font-size: 11px; font-weight: 400; }
 .comparisonVehiclePhoto .vehicleImageCreditLine { font-size: inherit; color: inherit; }
 .comparisonVehiclePhoto .vehicleImageNotice { display: none; }
 .comparisonVehicle .vehicleImageNotice { font-size: inherit; color: inherit; }
 .comparisonVehicle small { color: var(--muted); font-size: 12px; }
 .comparisonPriceType { min-height: 18px; line-height: 18px; }
-.comparisonAdd { display: flex; flex-direction: column; align-items: start; justify-content: center; gap: 16px; padding: 24px; border: 1px dashed #b6cac2; border-radius: 8px; min-height: 260px; color: var(--pine); }
+.comparisonAdd { display: flex; flex-direction: column; align-items: start; justify-content: center; gap: 16px; padding: 24px; border: 1px dashed var(--color-line); border-radius: 8px; min-height: 260px; color: var(--pine); }
 .comparisonAdd strong { font-size: 18px; color: var(--ink); }
 .comparisonAdd label { font-size: 12px; }
 .comparisonAdd select { width: 100%; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: white; font-size: 13px; color: var(--ink); }
@@ -222,34 +211,34 @@
 .comparisonReport > div > p { font-size: 14px; line-height: 1.8; color: var(--muted); }
 .comparisonReport .reportCard { padding: 0; background: transparent; color: var(--ink); box-shadow: none; border: 0; border-radius: 0; }
 .comparisonReport .reportBody { display: block; }
-.comparisonReport .reportBody > p { font-size: 16px; line-height: 1.7; color: #53625e; }
-.comparisonReport .reportBody > button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 10px 16px; margin: 8px 12px 12px 0; background: var(--pine); color: white; border: 1px solid var(--pine); border-radius: 6px; font-size: 13px; font-weight: 600; box-shadow: none; }
-.comparisonReport .reportBody > button.secondaryReportAction { background: transparent; color: var(--pine); border-color: #c5d4cd; }
+.comparisonReport .reportBody > p { font-size: 16px; line-height: 1.7; color: var(--color-muted); }
+.comparisonReport .reportBody > button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 10px 16px; margin: 8px 12px 12px 0; background: var(--pine); color: var(--color-surface); border: 1px solid var(--pine); border-radius: 6px; font-size: 13px; font-weight: 600; box-shadow: none; }
+.comparisonReport .reportBody > button.secondaryReportAction { background: transparent; color: var(--pine); border-color: var(--color-line); }
 .comparisonReport .reportStatus { display: block; color: var(--muted); font-size: 12px; margin-top: 8px; }
-.comparisonReport .reportStatus.error { color: #993f30; }
-.comparisonReport .reportWinner { border: 0; border-left: 3px solid #b1c9be; padding: 0 0 0 20px; background: transparent; border-radius: 0; }
+.comparisonReport .reportStatus.error { color: var(--color-accent-strong); }
+.comparisonReport .reportWinner { border: 0; border-left: 3px solid var(--color-line); padding: 0 0 0 20px; background: transparent; border-radius: 0; }
 .comparisonReport .reportWinner > span { color: var(--pine); background: transparent; font-size: 12px; padding: 0; }
 .comparisonReport .reportWinner strong { font-size: 24px; margin: 12px 0; color: var(--ink); }
-.comparisonReport .reportWinner p { color: #53625e; font-size: 14px; line-height: 1.8; }
+.comparisonReport .reportWinner p { color: var(--color-muted); font-size: 14px; line-height: 1.8; }
 .comparisonReport .reportWinner a { font-size: 12px; color: var(--pine); }
 .comparisonReport .reportInsightGrid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-block: 24px; }
 .comparisonReport .reportInsightCard { padding: 0; border: 0; box-shadow: none; background: transparent; border-radius: 0; }
 .comparisonReport .reportInsightCard span { font-size: 12px; color: var(--pine); }
-.comparisonReport .reportInsightCard p { color: #53625e; font-size: 13px; line-height: 1.8; margin: 8px 0 0; }
+.comparisonReport .reportInsightCard p { color: var(--color-muted); font-size: 13px; line-height: 1.8; margin: 8px 0 0; }
 .comparisonReport .reportCompared { display: grid; grid-template-columns: 1fr; gap: 8px; }
-.comparisonReport .reportCompared > div { background: #edf2ee; border: 0; padding: 12px 16px; border-radius: 4px; color: var(--ink); }
+.comparisonReport .reportCompared > div { background: var(--color-ground); border: 0; padding: 12px 16px; border-radius: 4px; color: var(--ink); }
 .comparisonReport .reportCompared strong { font-size: 13px; }
-.comparisonReport .reportCompared small { color: #53625e; }
+.comparisonReport .reportCompared small { color: var(--color-muted); }
 .comparisonFacts { padding-block: 48px; }
-.vehicleCompare .comparisonTable { width: 100%; max-width: none; margin: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: none; }
+.vehicleCompare .comparisonTable { width: 100%; max-width: none; margin: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--color-surface); box-shadow: none; }
 .vehicleCompare .comparisonTable table { width: 100%; min-width: calc(190px + var(--comparison-car-count) * 240px); border-collapse: collapse; table-layout: fixed; text-align: left; }
 .vehicleCompare .comparisonTable th, .vehicleCompare .comparisonTable td { padding: 20px 24px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-size: 13px; vertical-align: top; line-height: 1.6; }
-.vehicleCompare .comparisonTable thead th { color: var(--ink); font-weight: 700; background: #eef3ef; }
+.vehicleCompare .comparisonTable thead th { color: var(--ink); font-weight: 700; background: var(--color-ground); }
 .vehicleCompare .comparisonTable thead th:first-child { position: sticky; left: 0; width: 190px; z-index: 2; }
 .vehicleCompare .comparisonTable th[scope=row] { width: 200px; font-weight: 500; color: var(--muted); }
 .vehicleCompare .comparisonTable th[scope=row] { position: sticky; left: 0; z-index: 1; background: white; }
 .vehicleCompare .comparisonTable td { font-weight: 600; }
-.vehicleCompare .comparisonTable .bestCell { background: #e4eee8; color: #234d40; }
+.vehicleCompare .comparisonTable .bestCell { background: var(--color-track); color: var(--color-ink-soft); }
 .vehicleCompare .comparisonTable .bestCell span { display: inline-flex; gap: 8px; align-items: center; }
 .vehicleCompare .tcoCalculator { margin: 0; padding: 48px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
 .vehicleCompare .tcoHeader h2 { font-size: 32px; line-height: 1.3; }
@@ -261,14 +250,14 @@
 .vehicleCompare .tcoRange strong { font-size: 13px; }
 .vehicleCompare .tcoRange input { accent-color: var(--pine); }
 .vehicleCompare .tcoResultCard { border: 1px solid var(--line); border-radius: 8px; padding: 24px; box-shadow: none; background: white; }
-.vehicleCompare .tcoResultCard.isBest { border-color: #9db9ab; background: white; }
+.vehicleCompare .tcoResultCard.isBest { border-color: var(--color-line); background: white; }
 .vehicleCompare .tcoResultCard > span, .vehicleCompare .tcoResultHeading span, .vehicleCompare .tcoPrimaryValue span, .vehicleCompare .tcoSecondaryValues span, .vehicleCompare .tcoLegend span, .vehicleCompare .tcoConsumptionNote small { color: var(--muted); font-size: 12px; }
 .vehicleCompare .tcoLegend { gap: 8px 12px; }
 .vehicleCompare .tcoConsumptionNote { flex-wrap: wrap; }
 .vehicleCompare .tcoResultCard.isMissing { color: var(--muted); }
 .vehicleCompare .tcoNumberInput small { color: var(--muted); font-size: 12px; }
 .vehicleCompare .tcoPrimaryValue strong { font-size: 28px; }
-.vehicleCompare .tcoBestBadge { background: #e2eee7; color: #244b3b; font-size: 11px; }
+.vehicleCompare .tcoBestBadge { background: var(--color-track); color: var(--color-ink-soft); font-size: 11px; }
 .vehicleCompare .tcoDisclosure { color: var(--muted); font-size: 12px; background: transparent; border-top: 1px solid var(--line); border-radius: 0; padding: 20px 0; }
 @media (max-width: 1100px) {
   .catalogLayout { gap: 24px; grid-template-columns: 210px minmax(0, 1fr); }
@@ -283,13 +272,13 @@
   .vehicleCompare .tcoLayout { grid-template-columns: 240px minmax(0, 1fr); gap: 24px; }
 }
 @media (max-width: 800px) {
-  .siteHeader.premiumHeader.siteHeaderCinematic { position: relative; inset: auto; background: #142122; backdrop-filter: none; }
+  .siteHeader.premiumHeader.siteHeaderCinematic { position: relative; inset: auto; background: var(--color-ink); backdrop-filter: none; }
   .vehicleContainer { width: calc(100% - 48px); }
   .vehiclePageIntro h1 { font-size: 36px; }
   .catalogLayout { grid-template-columns: 1fr; }
   .catalogFiltersDesktop { display: none; }
-  .catalogFilterTrigger { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid #c8d6cf; background: white; border-radius: 6px; color: var(--pine); font-size: var(--ui-control-size); }
-  .catalogToolbar { position: sticky; top: 0; z-index: 5; background: var(--ui-background); padding-block: 12px; }
+  .catalogFilterTrigger { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-line); background: white; border-radius: 6px; color: var(--pine); font-size: var(--size-control); }
+  .catalogToolbar { position: sticky; top: 0; z-index: 5; background: var(--color-ground); padding-block: 12px; }
   .vehicleHeroCopy h1 { font-size: 44px; }
   .vehicleDetailHero { min-height: 0; padding-block: 0 24px; gap: 24px; }
   .vehicleHeroMedia { position: relative; inset: auto; z-index: auto; width: 100%; }
@@ -333,8 +322,8 @@
   .vehicleHeroCopy h1 span { font-size: 22px; margin-top: 12px; }
   .vehicleHeroDescription { font-size: 14px; }
   .vehicleHeroActions { gap: 8px; }
-  .vehicleHeroActions .uiPrimary { font-size: var(--ui-label-size); padding: 12px; gap: 6px; }
-  .vehicleHeroActions > a { font-size: var(--ui-label-size); padding: 12px; }
+  .vehicleHeroActions .uiPrimary { font-size: var(--size-label); padding: 12px; gap: 6px; }
+  .vehicleHeroActions > a { font-size: var(--size-label); padding: 12px; }
   .vehicleHeroStats > div { column-gap: 8px; padding-inline: 12px; grid-template-columns: 20px minmax(0, 1fr); }
   .vehicleHeroStats svg { width: 18px; grid-row: auto; }
   .vehicleHeroStats strong { grid-column: 1 / -1; font-size: 16px; margin-top: 6px; }
@@ -347,11 +336,8 @@
   .vehicleDetail .decisionMetricGrid strong { font-size: 20px; }
   .vehicleSimilar { padding-block: 40px 48px; }
   .comparisonSelection { grid-template-columns: 1fr; gap: 20px; padding-bottom: 32px; }
-  .comparisonVehicle { display: grid; grid-template-columns: 120px minmax(0, 1fr); }
-  .comparisonVehiclePhoto { height: 100%; min-height: 144px; aspect-ratio: auto; }
   .comparisonVehicle > div:last-child { padding: 16px; }
   .comparisonVehiclePhoto > img { object-fit: contain; }
-  .comparisonVehiclePhoto button { top: 8px; left: 8px; right: auto; }
   .comparisonVehicle h2 { font-size: 17px; margin-block: 8px 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .comparisonVehicle .comparisonPriceType { font-size: 11px; }
   .comparisonVehicle p { font-size: 17px; }
@@ -369,7 +355,7 @@
   .vehicleCompare .comparisonTable th, .vehicleCompare .comparisonTable td { overflow-wrap: anywhere; }
   .vehicleDetail .newsPreview { width: calc(100% - 40px); }
 }
-.vehicleSpecNote { color: var(--muted, #697374); font-size: 13px; line-height: 1.5; margin: 0 0 16px; }
+.vehicleSpecNote { color: var(--muted, var(--color-muted)); font-size: 13px; line-height: 1.5; margin: 0 0 16px; }
 
 .ev2Guide { padding-block: 36px; border-bottom: 1px solid var(--line); }
 .ev2Guide h2 { margin: 10px 0; }
@@ -379,7 +365,7 @@
 .ev2GuideCard h3 { margin: 0 0 12px; }
 .ev2GuideCard a, .ev2Guide > p a { color: var(--pine); text-decoration: underline; text-underline-offset: .15em; }
 .ev2GuideCard h3 a[aria-current="page"] { font-weight: 800; }
-.ev2GuideDelta { background: #eef6f2; padding: 10px 12px; border-radius: 8px; }
+.ev2GuideDelta { background: var(--color-ground); padding: 10px 12px; border-radius: 8px; }
 @media (max-width: 780px) { .ev2GuideGrid { grid-template-columns: 1fr; } }
 .ev2Winter { margin-top: 26px; padding: clamp(12px, 3vw, 24px); border: 1px solid var(--line); border-radius: 14px; }
 .ev2Winter h3 { margin: 0 0 12px; }

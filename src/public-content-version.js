@@ -1,1 +1,1 @@
-export const PUBLIC_CONTENT_VERSION = '2026-11-news-layout-v1';
+export const PUBLIC_CONTENT_VERSION = '2026-12-combination-d-v1';

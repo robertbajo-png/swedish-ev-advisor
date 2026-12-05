@@ -2,12 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Check, GitCompareArrows, LayoutGrid, List, Package, PlugZap, Plus, Route, Search, SlidersHorizontal, Weight, X } from 'lucide-react';
 import { VehicleImageNotice } from './vehicle-image-notice.jsx';
 import { NeedGuide } from './need-guide.jsx';
-import { groupCatalogVariants } from './vehicle-catalog.js';
-import { priceOfferEnd, priceTypeLabel } from './price-evidence.js';
+import { groupCatalogVariants, vehiclePriceLabel } from './vehicle-catalog.js';
+import { priceOfferEnd } from './price-evidence.js';
 
 export const vehicleMoney = (value) => new Intl.NumberFormat('sv-SE').format(value) + ' kr';
 export const vehicleMetric = (value, unit = '') => value == null ? 'Uppgift saknas' : `${value}${unit ? ` ${unit}` : ''}`;
-export const vehiclePriceLabel = (car) => priceTypeLabel(car.priceType) || 'Prisuppgift';
+export { vehiclePriceLabel };
 const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '');
 
 export function vehicleIdentity(car) {
@@ -40,7 +40,7 @@ export function VehicleCard({ car, selected, onCompare, navigate, renderImage, a
         {variants?.length > 1 ? <label className="vehicleVariantPicker"><span>Version <small>{variants.length} i urvalet</small></span><select aria-label={`Version för ${car.brand} ${identity.model}`} value={car.id} disabled={!onVariantChange} onChange={onVariantChange ? event => onVariantChange(event.target.value) : undefined}>{variants.map(variant => <option key={variant.id} value={variant.id}>{vehicleIdentity(variant).variant || variant.variantName || variant.model}</option>)}</select></label> : <p className="vehicleVariant">{identity.variant || 'Modelluppgifter'}</p>}
       </div>
       <div className="vehicleCardDetails">
-        <p className="homeVehiclePrice">{car.price ? <>{vehicleMoney(car.price)}<span>{priceType}{offerEnd ? ` \u00b7 g\u00e4ller till ${offerEnd}` : ''}</span></> : car.priceWithheldReason ? <>Pris ej verifierat<span>Tidigare lagererbjudande</span></> : <>Pris ej angivet<span>Svenskt pris saknas i underlaget</span></>}</p>
+        <p className="homeVehiclePrice">{car.price ? <>{vehicleMoney(car.price)}<span>{priceType}{offerEnd && offerEnd >= new Date().toISOString().slice(0, 10) ? ` \u00b7 g\u00e4ller till ${offerEnd}` : ''}</span></> : car.priceWithheldReason ? <>Pris ej verifierat<span>Tidigare lagererbjudande</span></> : <>Pris ej angivet<span>Svenskt pris saknas i underlaget</span></>}</p>
         <dl className="homeVehicleSpecs">
           {[[car.rangeIsTarget ? 'WLTP-mål' : 'WLTP', car.rangeInterval || car.rangeVerified, car.rangeInterval ? '' : 'km', Route], ['DC-laddning', car.dcVerified, 'kW', PlugZap], ['Dragvikt', car.towingVerified, 'kg', Weight], ['Bagage', car.cargoVerified, 'l', Package]].map(([label, value, unit, Icon]) => <div key={label}><dt><Icon size={15} aria-hidden="true" />{label}</dt><dd>{vehicleMetric(value, unit)}</dd></div>)}
         </dl>
@@ -63,7 +63,7 @@ function CatalogModelGroup({ group, renderCard }) {
   return renderCard(car, { variants: group.variants, onVariantChange: interactive ? setChosen : null, modelKey: group.key });
 }
 
-export function VehicleCatalog({ cars, ranked, filters, setFilters, resetFilters, dataStatus, segment, renderFilters, renderCard, onCompare, compare, navigate, appPath }) {
+export function VehicleCatalog({ advisorLink, cars, ranked, filters, setFilters, resetFilters, dataStatus, segment, renderFilters, renderCard, onCompare, compare, navigate, appPath }) {
   const [view, setView] = useState('grid');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const dialog = useRef(null);
@@ -88,7 +88,7 @@ export function VehicleCatalog({ cars, ranked, filters, setFilters, resetFilters
   const brands = [...new Set(cars.map((car) => car.brand))].sort();
   const modelGroups = groupCatalogVariants(ranked);
   return <section className="vehicleCatalog vehicleContainer" id="cars" aria-labelledby="catalog-title">
-    <div className="vehiclePageIntro"><span className="vehicleEyebrow">Elbilsagenten / {segment ? 'Dina behov' : 'Alla elbilar'}</span><h1 id="catalog-title">{segment?.title || 'Sök bland elbilar'}</h1><p>{segment?.description || 'Sök på modell eller filtrera på pris, räckvidd och andra behov.'}</p></div>
+    <div className="vehiclePageIntro"><span className="vehicleEyebrow">Elbilsagenten / {segment ? 'Dina behov' : 'Alla elbilar'}</span><h1 id="catalog-title">{segment?.title || 'Sök bland elbilar'}</h1><p>{segment?.description || 'Sök på modell eller filtrera på pris, räckvidd och andra behov.'}</p>{advisorLink}</div>
     <div className="catalogLayout">
       <div className="catalogFiltersDesktop">{renderFilters('desktop', brands)}</div>
       <div className="catalogResults">
@@ -109,7 +109,14 @@ export function VehicleCatalog({ cars, ranked, filters, setFilters, resetFilters
 
 export function ComparisonSelection({ cars, allCars, onCompare, renderImage, navigate, appPath }) {
   return <div className="comparisonSelection" aria-label="Valda bilar">
-    {cars.map((car) => <article className="comparisonVehicle" key={car.id}><div className="comparisonVehiclePhoto">{renderImage(car)}<VehicleImageNotice car={car} /><button type="button" aria-label={`Ta bort ${car.brand} ${car.model}`} onClick={() => onCompare(car.id)}><X size={17} /></button></div><div><span>{car.brand}</span><h2 title={car.model}><VehicleLink car={car} navigate={navigate} appPath={appPath}>{car.model}</VehicleLink></h2><p>{car.price ? vehicleMoney(car.price) : 'Pris ej angivet'}</p><small className="comparisonPriceType">{!car.price ? '' : car.priceType === 'manufacturer_from' ? vehiclePriceLabel(car) : car.priceType === 'campaign_price' ? 'Kampanjpris' : car.priceType === 'dealer_offer' ? 'Återförsäljarerbjudande' : car.priceType === 'list_price' ? 'Listpris' : 'Prisuppgift'}</small></div></article>)}
+    {cars.map((car) => <article className="comparisonVehicle" key={car.id}>
+      <div className="comparisonVehiclePhoto">{renderImage(car)}<VehicleImageNotice car={car} /></div>
+      <div>
+        <div className="comparisonVehicleHeading"><span>{car.brand}</span><button type="button" aria-label={`Ta bort ${car.brand} ${car.model}`} onClick={() => onCompare(car.id)}><X size={17} /></button></div>
+        <h2 title={car.model}><VehicleLink car={car} navigate={navigate} appPath={appPath}>{car.model}</VehicleLink></h2>
+        <p>{car.price ? vehicleMoney(car.price) : 'Pris ej angivet'}</p><small className="comparisonPriceType">{car.price ? vehiclePriceLabel(car) : ''}</small>
+      </div>
+    </article>)}
     {cars.length < 3 && <div className="comparisonAdd"><Plus size={26} /><strong>{cars.length ? 'Lägg till ett alternativ' : 'Välj en bil att jämföra'}</strong><label htmlFor="comparison-add-car">Lägg till en bil</label><select id="comparison-add-car" value="" onChange={(event) => event.target.value && onCompare(event.target.value)}><option value="">Välj modell och variant</option>{allCars.filter((car) => !cars.some((item) => item.id === car.id)).map((car) => <option key={car.id} value={car.id}>{car.brand} {car.model}</option>)}</select><a className="homeTextLink" href={appPath('/bilar')} onClick={(event) => { if (!event.ctrlKey && !event.metaKey) { event.preventDefault(); navigate('/bilar'); } }}>Utforska alla elbilar <ArrowRight size={16} /></a></div>}
   </div>;
 }

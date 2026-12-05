@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { parse } from 'parse5';
+import { editorialNewsImage, topicNewsImage } from '../src/news-editorial-images.js';
+
+const root = 'dist';
+const records = JSON.parse(await readFile(root + '/data/news_articles.json')).records;
+const attr = (node, key) => node.attrs?.find(field => field.name === key)?.value;
+const hasClass = (node, name) => (attr(node, 'class') || '').split(/\s+/).includes(name);
+function* walk(node) {
+  yield node;
+  for (const child of node.childNodes || []) yield* walk(child);
+}
+const nodes = async path => [...walk(parse(await readFile(root + path, 'utf8')))];
+const listing = await nodes('/nyheter/index.html');
+const cards = new Map();
+for (const card of listing.filter(node => hasClass(node, 'newsStory'))) {
+  const elements = [...walk(card)];
+  const link = elements.find(node => hasClass(node, 'newsReadLink'));
+  cards.set(attr(link, 'href'), elements.find(node => node.tagName === 'img'));
+}
+const verified = new Set();
+for (const article of records) {
+  const primary = editorialNewsImage(article);
+  const localBackup = topicNewsImage(article);
+  for (const image of [primary, localBackup]) {
+    assert(image?.alt && image.credit && image.source_url && image.license_url, 'Missing photo or attribution: ' + article.slug);
+    assert([image.width, image.height].every(size => Number.isSafeInteger(size) && size > 0), 'Missing photo dimensions: ' + article.slug);
+    if (!image.url.startsWith('/') || verified.has(image.url)) continue;
+    assert.match(image.url, /^\/media\/[\w/-]+\.(?:webp|jpg|png)$/);
+    assert.equal(createHash('sha256').update(await readFile(root + image.url)).digest('hex'), image.sha256, image.url);
+    verified.add(image.url);
+  }
+  const route = '/nyheter/' + article.slug;
+  const page = await nodes(route + '/index.html');
+  const story = page.find(node => hasClass(node, 'journalArticle'));
+  const figure = story?.childNodes.find(node => hasClass(node, 'journalImage'));
+  const photo = figure?.childNodes.find(node => node.tagName === 'img');
+  for (const image of [cards.get(route), photo]) {
+    assert(image && attr(image, 'src') === primary.url && attr(image, 'alt') === primary.alt, 'Missing rendered news photo: ' + route);
+  }
+}
+console.log(JSON.stringify({ articlesWithVerifiedPhotos: records.length, localPhotoFiles: verified.size }));

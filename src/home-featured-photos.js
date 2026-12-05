@@ -31,5 +31,5 @@ export function featuredCarsForHome(cars, isStart) {
 
 export function useFeaturedHomePhoto(car) {
   const photo = featuredHomePhoto(car);
-  return photo ? { ...car, image: photo.publisher_display.url, imageFullFrame: true, imageNotice: photo.model_image_notice } : car;
+  return photo ? { ...car, image: photo.publisher_display.url, imageWidth: photo.publisher_display.width, imageHeight: photo.publisher_display.height, imageFullFrame: true, imageNotice: photo.model_image_notice } : car;
 }

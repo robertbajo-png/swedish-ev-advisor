@@ -29,7 +29,7 @@ import {
   WalletCards,
   Zap
 } from 'lucide-react';
-import { GitCompareArrows, Plus, Weight, X } from 'lucide-react';
+import { GitCompareArrows, Menu, Plus, Weight, X } from 'lucide-react';
 import './styles.css';
 import { vehicleRedirect, catalogQuery } from './vehicle-redirects.js';
 import { OWNERSHIP_ASSUMPTIONS } from './ownership-cost.js';
@@ -41,8 +41,8 @@ import { NewsPage, NewsArticlePage, NewsPreview, newsJsonLd, useNews } from './n
 import { publicArticles } from './news-presentation.js';
 import { preferredScrollBehavior, revealFocusAboveCompareBar } from './ui-navigation.js';
 import { advisorEndpoints } from './api-endpoints.js';
-import { ruleAdvice } from './advisor-matching.js';
-import { HomePage } from './home.jsx';
+import { advisorVariantMatches, ruleAdvice } from './advisor-matching.js';
+import { HomePage, RequirementChart } from './home.jsx';
 import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
 import './vehicles.css';
@@ -57,7 +57,10 @@ import needGuides from './need-guides.json';
 import imageVariants from './image-variants.json';
 import imagePresentation from './image-presentation.json';
 import './biljournal.css';
-import './sandsten.css';
+import './kombination-d.css';
+import { advisorCatalogRequirements, advisorControls, expiredPrice, towText } from './advisor-presentation.js';
+import { featuredCarsForHome } from './home-featured-photos.js';
+import { catalogFactAnswer } from './catalog-fact-answer.js';
 import { normalizeNameToken, normalizeVehicleNameKey, stripLeadingBrand, displayModelName, displayVariantName, slug, vehicleSlug } from './vehicle-names.js';
 
 
@@ -129,6 +132,7 @@ function transformPublicVariant(row) {
   const derivative = !imageRights?.full_frame && imageVariants[originalImage]?.variants.find((item) => item.width >= 800)?.url;
   const offlineAsset = !isOfflineReview() || assetPath(derivative || originalImage);
   return {
+    publicVariant: row,
     id: vehicleSlug(brand, row.model, variantName),
     canonicalKey: `${row.brand}|${row.model}|${row.variant_name}`,
     canonicalModel: row.model,
@@ -172,19 +176,14 @@ function transformPublicVariant(row) {
     validationStatus: row.validation_status,
     verifiedAt: row.verified_at?.slice(0, 10) || null,
     image: imageRights && offlineAsset ? originalImage : null,
-    imageSource: photo?.source_url || row.image_source_url || null,
     imageNotice: photo?.notice || qualifications.imageNotice || imageRights?.model_image_notice || null,
     imageFullFrame: Boolean(imageRights?.full_frame),
+    imageWidth: imageVariants[originalImage]?.width ?? photo?.width,
+    imageHeight: imageVariants[originalImage]?.height ?? photo?.height,
     marketSeen: row.market_seen,
     availableConfirmed: row.available_confirmed,
     discontinuedCandidate: row.discontinued_candidate,
     comingOrLowVolume: row.coming_or_low_volume,
-    summary:
-      priceProof
-        ? ([rangeVerified && `${qualifications.rangeInterval || rangeVerified + ' km'} ${qualifications.rangeIsTarget ? 'räckviddsmål' : 'räckvidd'} enligt WLTP.`, dcVerified && `Maximal DC-laddning ${detailValue(dcVerified, 'kW')}.`].filter(Boolean).join(' ') || 'Tekniska uppgifter saknas i det verifierade underlaget.')
-        : sourceQuote
-        ? `${sourceQuote.slice(0, 170)}${sourceQuote.length > 170 ? '...' : ''}`
-        : 'Publicerad med verifierade svenska källor för pris och specifikationer.'
   };
 }
 
@@ -228,7 +227,9 @@ async function requestAdvisor(advisor) {
     budget: advisor.budget,
     range: advisor.range,
     need: advisor.need,
-    explicit_controls: { budget: advisor.budgetExplicit === true, range: advisor.rangeExplicit === true },
+    tow: advisor.tow,
+    seats: advisor.seats,
+    explicit_controls: advisorControls(advisor),
   };
   const endpoints = advisorEndpoints('/api/advisor', {
     basePath: import.meta.env.BASE_URL,
@@ -280,15 +281,9 @@ async function requestCompareReport(cars) {
 
 function localAdvisorResult(advisor, cars) {
   const variants = cars.map((car) => ({
-    id: car.id, variant_key: car.canonicalKey, brand: car.brand, model: car.canonicalModel, variant_name: car.variantName,
-    price_sek: car.price, price_type: car.priceType, price_valid_until: car.priceValidUntil,
-    wltp_range_km: car.rangeVerified, dc_charge_kw: car.dcVerified, tow_kg: car.towingVerified,
-    wltp_range_is_target: car.rangeIsTarget,
-    ...(car.rangeMinimum !== null ? {wltp_range_min_km: car.rangeMinimum, wltp_range_interval: car.rangeInterval} : {}),
-    boot_liters: car.cargoVerified, seats: car.seatsVerified, drivetrain: car.drivetrain,
-    source_url: car.source, source_hash: car.sourceHash, validation_status: car.validationStatus, available_confirmed: car.availableConfirmed,
+    ...car.publicVariant, id: car.id, variant_key: car.canonicalKey, price_sek: car.price,
   }));
-  return ruleAdvice(variants, { ...advisor, explicit_controls: { budget: advisor.budgetExplicit === true, range: advisor.rangeExplicit === true } }, { mode: 'local' });
+  return ruleAdvice(variants, { ...advisor, explicit_controls: advisorControls(advisor) }, { mode: 'local' });
 }
 
 function buildLocalCompareReport(cars) {
@@ -352,8 +347,8 @@ function scoreCar(car, advisor) {
   const text = advisor.prompt.toLowerCase();
   const price = car.priceType === MANUFACTURER_FROM_PRICE ? null : car.price;
   const range = car.range || 0;
-  const budgetFit = price == null ? 0 : Math.min(30, Math.max(0, 30 - (price - advisor.budget) / 11000));
-  const rangeFit = Math.min(22, (range / advisor.range) * 22);
+  const budgetFit = price == null ? 0 : Math.min(30, Math.max(0, 30 - (price - (advisor.budget ?? 620000)) / 11000));
+  const rangeFit = Math.min(22, (range / (advisor.range || 520)) * 22);
   const needFit =
     advisor.need === 'familj'
       ? car.familyScore / 4
@@ -366,16 +361,6 @@ function scoreCar(car, advisor) {
     (text.includes('billig') && price != null && price < 500000 ? 7 : 0) +
     (text.includes('vinter') && car.drivetrain === 'Fyrhjulsdrift' ? 8 : 0);
   return Math.round(Math.min(100, budgetFit + rangeFit + needFit + textFit));
-}
-
-function reasonsFor(car, advisor) {
-  const reasons = [];
-  if (car.price && car.price <= advisor.budget && car.priceType !== MANUFACTURER_FROM_PRICE) reasons.push(`${priceLabel(car).toLowerCase()} ${formatSEK(car.price)} inom vald budget`);
-  if (car.rangeVerified && (car.rangeMinimum ?? car.rangeVerified) >= advisor.range) reasons.push(`${car.rangeInterval || car.rangeVerified + ' km'} WLTP mot ditt mål på ${advisor.range} km`);
-  if (car.towing >= 1500) reasons.push(`dragvikt upp till ${car.towing} kg`);
-  if (advisor.need === 'vinter' && car.drivetrain === 'Fyrhjulsdrift') reasons.push('fyrhjulsdrift för vintervägar');
-  if (advisor.need === 'familj' && car.cargo > 450) reasons.push(`${car.cargo} liter lastutrymme`);
-  return reasons.slice(0, 3);
 }
 
 // The final slider position is a distinct, unbounded option, not a price.
@@ -457,9 +442,11 @@ function getRoute(pathname = reviewLocation().pathname, search = reviewLocation(
     return { type: 'car', slug: path.split('/').pop() };
   }
   if (path === '/kallor') return { type: 'sources', sourceTarget: new URLSearchParams(search).get('post') };
-  if (path === '/radgivare') return { type: 'advisor' };
+  if (path === '/radgivare' || path === '/') {
+    return { type: 'home', legacyAdvisor: path === '/radgivare', carIds: new URLSearchParams(search).getAll('bil').slice(0, MAX_COMPARE) };
+  }
   if (path === '/kostnad' || path.startsWith('/kostnad/')) return { type: 'ownership', slug: path.split('/')[2] };
-  if (path === '/bilar') return { type: 'cars', catalogQuery: catalogQuery(search) };
+  if (path === '/bilar') return { type: 'cars', catalogQuery: catalogQuery(search), advisorRequirements: advisorCatalogRequirements(search) };
   if (path === '/jamfor' || path === '/compare') return { type: 'compare' };
   if (path === '/verifiering') return { type: 'verification' };
   if (path === '/kontakt') return { type: 'contact' };
@@ -482,6 +469,11 @@ function navigate(path) {
   window.history.pushState({}, '', nextPath || '/');
   window.dispatchEvent(new PopStateEvent('popstate'));
   window.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
+}
+
+function advisorPath(ids = []) {
+  const params = new URLSearchParams(ids.map(id => ['bil', id]));
+  return '/' + (params.size ? '?' + params : '') + '#home-advisor-query';
 }
 
 function findCarBySlug(cars, routeSlug) {
@@ -577,26 +569,26 @@ export function App({ initialData } = {}) {
   const [route, setRoute] = useState(() => initialData && !isOfflineReview() ? getRoute(initialData.path, '') : getRoute());
   const contentRef = useRef(null);
   const previousRoute = useRef(route);
-  const advisorFocusRequested = useRef(false);
   const focusAdvisorInput = () => {
     document.getElementById('home-advisor-query')?.focus({ preventScroll: true });
     document.getElementById('hitta-elbil')?.scrollIntoView({ behavior: preferredScrollBehavior() });
   };
   useEffect(() => {
     // Resolve the requested target after the new route has mounted.
-    if (advisorFocusRequested.current && ['home','advisor'].includes(route.type)) {
-      advisorFocusRequested.current = false;
+    const location = reviewLocation();
+    if (route.type === 'home' && (route.legacyAdvisor || location.hash === '#home-advisor-query')) {
+      if (route.legacyAdvisor) window.history.replaceState(window.history.state, '', appPath('/' + location.search + (location.hash || '#home-advisor-query')));
       focusAdvisorInput();
     } else if (previousRoute.current !== route && !route.sourceTarget) contentRef.current?.focus({ preventScroll: true });
     previousRoute.current = route;
   }, [route]);
   const [advisor, setAdvisor] = useState({
     prompt: '',
-    budget: 620000,
-    range: 520,
-    need: 'familj'
+    need: 'allround'
   });
   const [advisorResult, setAdvisorResult] = useState(null);
+  const [advisorHistory, setAdvisorHistory] = useState([]);
+  const advisorBusy = useRef(false);
   const [submittedAdvisor, setSubmittedAdvisor] = useState(null);
   const [advisorStatus, setAdvisorStatus] = useState({ state: 'idle', message: '' });
   const [compareReport, setCompareReport] = useState(null);
@@ -612,12 +604,12 @@ export function App({ initialData } = {}) {
     setCompareReport(null);
     setCompareReportStatus({ state: 'idle', message: '' });
   }, [compareSelection]);
-  const resetFilters = () => setFilters(defaultFilters);
+  const resetFilters = () => route.advisorRequirements ? navigate('/bilar') : setFilters(defaultFilters);
 
   useEffect(() => {
     const onPopState = () => {
       const next = getRoute();
-      if (next.catalogQuery) setFilters({ ...defaultFilters, ...next.catalogQuery });
+      if (next.type === 'cars') setFilters({ ...defaultFilters, ...next.catalogQuery });
       setRoute(next);
     };
     window.addEventListener('popstate', onPopState);
@@ -648,7 +640,8 @@ export function App({ initialData } = {}) {
   const ranked = useMemo(() => {
     return cars
       .filter((car) => route.type !== 'segment' || route.segment.predicate(car))
-      .map((car) => ({ ...car, score: scoreCar(car, effectiveAdvisor), reasons: reasonsFor(car, effectiveAdvisor) }))
+      .filter((car) => !route.advisorRequirements || advisorVariantMatches(car.publicVariant, route.advisorRequirements, today))
+      .map((car) => ({ ...car, score: scoreCar(car, effectiveAdvisor) }))
       .filter((car) => filters.body === 'Alla' || car.body === filters.body)
       .filter((car) => filters.brand === 'Alla' || car.brand === filters.brand)
       .filter((car) => `${car.brand} ${car.canonicalModel || ''} ${car.model}`.toLocaleLowerCase('sv-SE').includes(filters.query.trim().toLocaleLowerCase('sv-SE')))
@@ -662,31 +655,49 @@ export function App({ initialData } = {}) {
         if (filters.sort === 'efficiency') return (a.consumption || 999) - (b.consumption || 999);
         return b.score - a.score;
       });
-  }, [cars, effectiveAdvisor, filters, route]);
+  }, [cars, effectiveAdvisor, filters, route, today]);
 
   const compareCars = compare.map((id) => cars.find((car) => car.id === id)).filter(Boolean);
+  const homeCars = useMemo(() => featuredCarsForHome(cars,true),[cars]);
   const routeCar = route.type === 'car' ? findCarBySlug(cars, route.slug) : null;
   const routeArticle = route.type === 'newsArticle' ? publicArticles(news.articles).find((article) => article.slug === route.slug) : null;
   const segmentSeoRows = route.type === 'segment' ? ranked : null;
 
-  async function runAdvisor() {
-    const query = { ...effectiveAdvisor };
+  async function runAdvisor(retry = false) {
+    if (advisorBusy.current) return;
+    advisorBusy.current = true;
+    const query = { ...(retry && submittedAdvisor ? submittedAdvisor : effectiveAdvisor) };
+    if (!retry && advisorResult && submittedAdvisor) {
+      const previous = {
+        question: submittedAdvisor.prompt.trim() || 'Förslag utifrån valda inställningar',
+        summary: advisorResult.summary || advisorStatus.message,
+        versions: (advisorResult.shortlist || []).slice(0, 3).map(item => {
+          const key = item.canonicalKey || [item.brand, item.model, item.variant_name].join('|');
+          const car = cars.find(candidate => candidate.canonicalKey === key);
+          return [car && (car.brand + ' ' + car.model), ...(item.reasons || [])].filter(Boolean).join(' · ');
+        }).filter(Boolean),
+      };
+      setAdvisorHistory(entries => [...entries, previous]);
+    }
     setSubmittedAdvisor(query);
     setAdvisorStatus({ state: 'loading', message: 'Tolkar dina önskemål och söker passande bilar...' });
     try {
-      const result = isPreview || isOfflineReview() ? localAdvisorResult(query,cars) : await requestAdvisor(query);
+      const result = catalogFactAnswer(query.prompt, cars, compareCars.length ? compareCars : homeCars, compareCars.length ? 'ditt jämförelseurval' : 'startsidans bilurval') ?? (isPreview || isOfflineReview() ? localAdvisorResult(query,cars) : await requestAdvisor(query));
       setAdvisorResult(result);
-      setAdvisorStatus({
-        state: 'ready',
-        message: result.mode === 'openai' ? 'Dina önskemål är tolkade. Förslagen bygger på verifierade biluppgifter.' : result.interpretation_method === 'form' ? 'Förslag utifrån din valda budget och räckvidd.' : 'Databaserade förslag. AI-tolkning är inte tillgänglig just nu.'
-      });
+      setAdvisorStatus({state:'ready',message:'Rådet bygger på publicerade biluppgifter.'});
     } catch (error) {
-      const candidates = cars.map((car) => ({ ...car, score: scoreCar(car, query) })).sort((a, b) => b.score - a.score);
-      setAdvisorResult(localAdvisorResult(query, candidates));
-      setAdvisorStatus({
-        state: 'ready',
-        message: 'AI-rådgivaren är tillfälligt otillgänglig. Här visas databaserade förslag; fritextkrav kan inte tolkas fullt ut.'
-      });
+      try {
+        setAdvisorResult(localAdvisorResult(query, cars));
+        setAdvisorStatus({
+          state: 'fallback',
+          message: 'AI-rådgivaren är tillfälligt otillgänglig. Här visas databaserade förslag; fritextkrav kan inte tolkas fullt ut.'
+        });
+      } catch {
+        setAdvisorResult(null);
+        setAdvisorStatus({state:'error',message:'Kraven kunde inte tolkas. Kontrollera siffrorna i frågan och försök igen.'});
+      }
+    } finally {
+      advisorBusy.current = false;
     }
   }
 
@@ -799,19 +810,23 @@ export function App({ initialData } = {}) {
     });
   }
   const compareLimitReached = compare.length >= MAX_COMPARE;
-  const sandsten = route.type === 'home';
+  const contextCars = cars.filter(car => route.carIds?.includes(car.id));
+  const suggestedQuestion = contextCars.length ? 'Vad behöver jag veta om ' + contextCars.map(car => [car.brand, vehicleIdentity(car).model, vehicleIdentity(car).variant].filter(Boolean).join(' ')).join(' och ') + '?' : '';
   const costCar = route.type === 'ownership' && route.slug ? cars.find(car => car.id === route.slug) : null;
   const costCars = route.slug ? (costCar ? [costCar] : []) : compareCars;
 
 
   return (
-    <div className={`appShell biljournal ${sandsten ? 'sandstenReview' : ''} page-${route.type} ${compare.length ? 'hasComparison' : ''}`} onFocusCapture={revealFocusAboveCompareBar}>
+    <div className={`appShell biljournal combinationD page-${route.type} ${compare.length ? 'hasComparison' : ''}`} onFocusCapture={revealFocusAboveCompareBar}>
       <a className="skipLink" href="#main-content" onClick={(event) => { event.preventDefault(); contentRef.current?.focus(); contentRef.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' }); }}>Hoppa till innehållet</a>
       <header className="siteHeader premiumHeader bilHeader">
         <AppLink path="/" className="brand brandButton">Elbilsagenten</AppLink>
         <nav aria-label="Huvudnavigation">
-          {[[ '/', 'Start', 'home' ], [ '/bilar', sandsten ? 'Alla elbilar' : 'Katalog', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/radgivare', 'Rådgivare', 'advisor' ], [ '/nyheter', 'Nyheter', 'news' ]].filter(([, , type]) => !sandsten || !['home','advisor'].includes(type)).map(([path, label, type]) => <AppLink key={path} path={path} current={route.type === type}>{label}</AppLink>)}
+          {[[ advisorPath(), 'Rådgivaren', 'home' ], [ '/bilar', 'Alla elbilar', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/nyheter', 'Nyheter', 'news' ]].map(([path, label, type]) => <AppLink key={path} path={path} current={(route.type === 'car' || route.type === 'segment' ? 'cars' : route.type === 'newsArticle' ? 'news' : route.type) === type}>{label}{type === 'compare' && compare.length > 0 && <span className="dCompareCount"> ({compare.length})</span>}</AppLink>)}
         </nav>
+        <details className="dHeaderMenu"><summary aria-label="Öppna meny"><Menu size={23} /></summary>
+          <div onClick={event => { if (event.target.closest('a')) event.currentTarget.closest('details').open = false; }}>{[['/kontakt','Kontakt'],['/integritet','Dina uppgifter'],['/verifiering','Om våra uppgifter'],['/kallor','Källor och bilder']].map(([path,label]) => <AppLink key={path} path={path}>{label}</AppLink>)}</div>
+        </details>
       </header>
       <main id="main-content" className="siteMain" ref={contentRef} tabIndex={-1} aria-label="Huvudinnehåll">
       {route.type === 'car' ? (
@@ -829,22 +844,29 @@ export function App({ initialData } = {}) {
       {route.type === 'news' && <NewsPage {...news} navigate={navigate} />}
       {route.type === 'newsArticle' && <NewsArticlePage article={routeArticle} articles={news.articles} loading={news.loading} error={news.error} navigate={navigate} cars={cars} sourceLink={routeLink} renderVehicleCard={(car) => <VehicleCard car={car} selected={compare.includes(car.id)} onCompare={toggleCompare} navigate={navigate} appPath={appPath} renderImage={(item) => <CarImage key={item.id} car={item} />} />} />}
 
-      {['home','advisor'].includes(route.type) && (
-        <HomePage sandsten={sandsten} localAdvisor={isPreview || isOfflineReview()}
+      {route.type === 'home' && (
+        <HomePage suggestedQuestion={suggestedQuestion} localAdvisor={isPreview || isOfflineReview()}
           cars={cars}
+          today={today}
           dataStatus={dataStatus}
           advisor={effectiveAdvisor}
           setAdvisor={setAdvisor}
           result={advisorResult}
+          history={advisorHistory}
           status={advisorStatus}
           submittedAdvisor={submittedAdvisor}
           onSubmit={runAdvisor}
           compare={compare}
           onCompare={toggleCompare}
+          onCompareAll={ids => { setCompare(ids.slice(0, MAX_COMPARE)); navigate('/jamfor'); }}
           navigate={navigate}
           appPath={appPath}
-          renderImage={(car, priority = false) => <CarImage key={car.id} car={car} priority={priority} />}
-          newsPreview={<NewsPreview sandsten={sandsten} title={sandsten ? 'Senaste nytt.' : undefined} articles={news.articles} navigate={navigate} loading={news.loading} error={news.error} showEmpty />}
+          renderImage={(car, priority = false) => <CarImage key={car.id} car={car} priority={priority} wholeFrame />}
+          catalogPreview={<section className="dWidth dCatalogPreview" aria-labelledby="d-katalog"><h2 id="d-katalog">Bilar ur katalogen</h2><div>
+            {homeCars.map(car => <AppLink key={car.id} path={'/bilar/' + car.id}>{car.brand} {car.canonicalModel}</AppLink>)}
+            <AppLink path="/bilar">Alla elbilar</AppLink>
+          </div></section>}
+          newsPreview={<NewsPreview title="Nyheter" articles={news.articles} navigate={navigate} loading={news.loading} error={news.error} illustrated showEmpty />}
         />
       )}
 
@@ -852,15 +874,16 @@ export function App({ initialData } = {}) {
       {route.type === 'sources' && <BiljournalSources cars={cars} articles={news.articles} target={route.sourceTarget} link={routeLink} />}
       {route.type === 'ownership' && <OwnershipCosts cars={costCars} assumptions={ownership} setAssumptions={setOwnership} link={routeLink} today={today} fullPage />}
       {['contact', 'privacy'].includes(route.type) && <InfoPage type={route.type} />}
+      {route.advisorRequirements && <p className="vehicleContainer dFiltered">Visar katalogversioner som uppfyller dina krav. <AppLink path="/bilar">Visa hela katalogen</AppLink></p>}
       {['cars', 'segment'].includes(route.type) && <VehicleCatalog
-        cars={cars} ranked={ranked} filters={filters} setFilters={setFilters}
+        advisorLink={<AppLink path={advisorPath(ranked.length === 1 ? [ranked[0].id] : compare)}>Ställ en fråga om bilvalet</AppLink>} cars={cars} ranked={ranked} filters={filters} setFilters={setFilters}
         resetFilters={resetFilters} dataStatus={dataStatus} segment={route.segment}
         compare={compare} onCompare={toggleCompare} navigate={navigate} appPath={appPath}
         renderFilters={(prefix, brands) => <FilterSidebar prefix={prefix} brands={brands} bodies={[...new Set(cars.map((car) => car.body).filter((body) => body !== 'Elbil'))]} filters={filters} setFilters={setFilters} resultCount={ranked.length} totalCount={cars.length} onReset={resetFilters} />}
         renderCard={(car, options = {}) => <CarCard key={options.modelKey || car.id} headingLevel={2} car={car} variants={options.variants} onVariantChange={options.onVariantChange} selected={compare.includes(car.id)} onCompare={() => toggleCompare(car.id)} compareLimitReached={!compare.includes(car.id) && compareLimitReached} />}
       />}
       {route.type === 'compare' && <section className="compareSection vehicleCompare vehicleContainer" id="compare">
-        <div className="vehiclePageIntro"><h1>Jämför elbilar</h1><p>Välj upp till tre bilversioner för att jämföra pris, räckvidd, laddning och ägandekostnad.</p></div>
+        <div className="vehiclePageIntro"><h1>Jämför elbilar</h1><p>Välj upp till tre bilversioner för att jämföra pris, räckvidd, laddning och ägandekostnad.</p><AppLink path={advisorPath(compare)}>Fråga om ditt bilval</AppLink></div>
         <ComparisonSelection cars={compareCars} allCars={cars} onCompare={toggleCompare} renderImage={(car) => <CarImage key={car.id} car={car} />} navigate={navigate} appPath={appPath} />
         {!!compareCars.length && <>
           <div className="comparisonReport">
@@ -868,6 +891,7 @@ export function App({ initialData } = {}) {
             <div className="reportCard"><RecommendationText cars={compareCars} report={compareReport} status={compareReportStatus} onRunReport={runCompareReport} onExportCsv={() => exportCompareCsv(compareCars)} /></div>
           </div>
           <section className="comparisonFacts" aria-labelledby="comparison-facts-title"><div className="vehicleSectionHeading"><span className="vehicleEyebrow">Detaljerna som gör skillnad</span><h2 id="comparison-facts-title">Fakta sida vid sida.</h2></div><ComparisonTable cars={compareCars} /></section>
+          {advisorResult?.interpreted_requirements && <RequirementChart cars={compareCars} requirements={advisorResult.interpreted_requirements} today={today} />}
           <OwnershipCosts cars={compareCars} assumptions={ownership} setAssumptions={setOwnership} link={routeLink} today={today} />
         </>}
       </section>}
@@ -879,8 +903,7 @@ export function App({ initialData } = {}) {
       {!['car', 'compare', 'news', 'newsArticle', 'verification', 'contact', 'privacy', 'ownership', 'sources'].includes(route.type) && <CompareBar cars={compareCars} onRemove={toggleCompare} onClear={() => setCompare([])} />}
       <footer>
         <span><Zap size={16} /> Elbilsagenten · Ditt nästa bilval.</span>
-        {sandsten && <details className="sandstenCredit"><summary>Bildkrediter för förstasidan</summary><p><a href="https://commons.wikimedia.org/wiki/File:Atlanterhavsveien_01.jpg">Atlanterhavsveien 01</a>, Johan Bichel Lindegaard. Beskuren och tonad. <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>.</p><p><a href="https://commons.wikimedia.org/wiki/File:Renault_5_E-Tech_Electric_120_Urban_Range_Evolution_%E2%80%93_f_18042025.jpg">Renault 5 E-Tech Electric</a>, © M 93 / Wikimedia Commons. Förminskad och beskuren. <a href="https://creativecommons.org/licenses/by-sa/3.0/de/">CC BY-SA 3.0 (DE)</a>.</p></details>}
-        <div>{[['/kontakt', 'Kontakt'], ['/integritet', 'Dina uppgifter'], ['/verifiering', 'Om våra uppgifter'], ['/kallor', 'Källor och bildkrediter']].map(([path, label]) => <AppLink key={path} path={path}>{label}</AppLink>)}<button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }); document.querySelector('.brandButton')?.focus({ preventScroll: true }); }}><Home size={16} /> Till toppen</button></div>
+        <div>{[['/kontakt', 'Kontakt'], ['/integritet', 'Dina uppgifter'], ['/verifiering', 'Om våra uppgifter'], ['/kallor', 'Källor och bilder']].map(([path, label]) => <AppLink key={path} path={path}>{label}</AppLink>)}<button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }); document.querySelector('.brandButton')?.focus({ preventScroll: true }); }}><Home size={16} /> Till toppen</button></div>
       </footer>
     </div>
   );
@@ -993,11 +1016,11 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
         <span className="vehicleHeroSource"><BadgeCheck size={15} /> Uppgifter med svenska källor</span>
         <h1 id="vehicle-title">{car.brand} {identity.model}<span>{identity.variant}</span></h1>
         <p className="vehicleHeroDescription">{car.rangeVerified != null ? (car.rangeInterval || car.rangeVerified + ' km') + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP. ' : ''}{car.dcVerified != null ? 'DC-laddning upp till ' + detailValue(car.dcVerified, 'kW') + '.' : ''}</p>
-        <div className="vehicleHeroActions"><button className="uiPrimary" type="button" aria-pressed={selected} onClick={() => onCompare(car.id)}>{selected ? <Check size={17} /> : <Plus size={17} />}{selected ? 'Tillagd i jämförelse' : 'Lägg till i jämförelse'}</button><AppLink path={'/kostnad/'+car.id}>Ägandekostnad <ArrowRight size={16} /></AppLink>{selected && <button className="vehicleHeroCompareLink" type="button" onClick={() => navigate('/jamfor')}>Jämför nu <ArrowRight size={16} /></button>}</div>
+        <div className="vehicleHeroActions"><button className="uiPrimary" type="button" aria-pressed={selected} onClick={() => onCompare(car.id)}>{selected ? <Check size={17} /> : <Plus size={17} />}{selected ? 'Tillagd i jämförelse' : 'Lägg till i jämförelse'}</button><AppLink path={advisorPath([car.id])}>Fråga om bilen</AppLink><AppLink path={'/kostnad/'+car.id}>Ägandekostnad <ArrowRight size={16} /></AppLink>{selected && <button className="vehicleHeroCompareLink" type="button" onClick={() => navigate('/jamfor')}>Jämför nu <ArrowRight size={16} /></button>}</div>
       </div>
       <div className="vehicleHeroMedia"><CarImage key={car.id} car={car} priority wholeFrame /></div>
       </div>
-      <div className="vehicleHeroStats vehicleContainer">{[[Tag, priceLabel(car), car.price ? formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet'], [Route, car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], [PlugZap, 'DC-laddning', detailValue(car.dcVerified, 'kW')], [Weight, 'Dragvikt', detailValue(car.towingVerified, 'kg')]].map(([Icon, label, value]) => <div key={label}><Icon size={20} aria-hidden="true" /><span>{label}</span><strong>{value}</strong></div>)}</div>
+      <div className="vehicleHeroStats vehicleContainer">{[[Tag, priceLabel(car), car.price ? formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet'], [Route, car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], [PlugZap, 'DC-laddning', detailValue(car.dcVerified, 'kW')], [Weight, 'Dragvikt', towText(car.towingVerified)]].map(([Icon, label, value]) => <div key={label}><Icon size={20} aria-hidden="true" /><span>{label}</span><strong>{value}</strong></div>)}</div>
     </section>
     <div className="vehicleContainer bilVehicleNotice"><VehicleImageNotice car={car} /></div>
     <nav className="vehicleDetailNav vehicleContainer" aria-label="På bilsidan"><a href="#bilprofil" onClick={jumpToSection}>Överblick</a><a href="#specifikationer" onClick={jumpToSection}>Specifikationer</a><a href="#nyckeltal" onClick={jumpToSection}>Nyckeltal</a></nav>
@@ -1008,7 +1031,7 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
       <section className="detailSectionGrid" id="specifikationer" aria-label="Detaljerade specifikationer">
         <DetailInfoCard eyebrow="Drivlina" title="Grunden i bilen" source={car.source} verifiedAt={car.verifiedAt} priceSource={car.priceSource} priceVerifiedAt={car.priceVerifiedAt} offerEnd={priceOfferEnd(car.priceType,car.priceValidUntil)} items={[[priceLabel(car), car.price ? formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet'], ['Säten', detailValue(car.seatsVerified)], ['Drivning', car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain], ['Kaross', car.body === 'Elbil' ? 'Uppgift saknas' : car.body]]} />
         <DetailInfoCard eyebrow="Räckvidd och laddning" title="Energi i vardagen" source={car.source} verifiedAt={car.verifiedAt} note={car.consumptionNote} items={[[ car.rangeIsTarget ? 'WLTP-räckviddsmål' : 'WLTP-räckvidd', car.rangeInterval || detailValue(car.rangeVerified, 'km')], ['Batteri', detailValue(car.batteryVerified, 'kWh')], ['DC-laddning', detailValue(car.dcVerified, 'kW')], ['AC-laddning', detailValue(car.acVerified, 'kW')], [car.consumptionInterval ? 'Förbrukning, WLTP-intervall' : car.consumptionNote ? 'Förbrukning, grundutförande' : 'Förbrukning', car.consumptionInterval || (car.consumptionVerified != null ? formatDecimal(car.consumptionVerified) + ' kWh/100 km' : 'Uppgift saknas')]]} />
-        <DetailInfoCard eyebrow="Praktikalitet" title="Plats för ditt liv" source={car.source} verifiedAt={car.verifiedAt} note={car.practicalNote} items={[[ 'Dragvikt', detailValue(car.towingVerified, 'kg')], ['Bagage', detailValue(car.cargoVerified, 'liter')], ['Säten', detailValue(car.seatsVerified)]]} />
+        <DetailInfoCard eyebrow="Praktikalitet" title="Plats för ditt liv" source={car.source} verifiedAt={car.verifiedAt} note={car.practicalNote} items={[[ 'Dragvikt', towText(car.towingVerified)], ['Bagage', detailValue(car.cargoVerified, 'liter')], ['Säten', detailValue(car.seatsVerified)]]} />
       </section>
       <div id="nyckeltal"><DecisionMetricsCard car={car} cars={cars} /></div>
     </div>
@@ -1084,7 +1107,7 @@ function CarImage({ car, priority = false, wholeFrame = false }) {
     const presentation = responsive && imagePresentation.models.find(item => item.asset_url === car.image);
     const fallback = responsive?.variants.find((item) => item.width >= 800)?.url || car.image;
     const image = isOfflineReview() && !fallback.startsWith('/') ? '' : assetPath(fallback);
-    if (image) return <img style={wholeFrame || car.imageFullFrame ? { objectFit: 'contain', objectPosition: 'center' } : presentation ? { objectFit: presentation.object_fit, objectPosition: presentation.object_position } : undefined} src={image} srcSet={isOfflineReview() ? undefined : responsive?.variants.map((item) => `${assetPath(item.url)} ${item.width}w`).join(', ')} sizes={responsive ? priority ? '100vw' : '(max-width: 800px) calc(100vw - 32px), (max-width: 1280px) 50vw, 620px' : undefined} width={responsive?.width} height={responsive?.height} alt={`${car.brand} ${car.canonicalModel || car.model}, modellbild`} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => setFailedImage(car.image)} />;
+    if (image) return <img style={wholeFrame || car.imageFullFrame ? { objectFit: 'contain', objectPosition: 'center' } : presentation ? { objectFit: presentation.object_fit, objectPosition: presentation.object_position } : undefined} src={image} srcSet={isOfflineReview() ? undefined : responsive?.variants.map((item) => `${assetPath(item.url)} ${item.width}w`).join(', ')} sizes={responsive ? priority ? '100vw' : '(max-width: 800px) calc(100vw - 32px), (max-width: 1280px) 50vw, 620px' : undefined} width={car.imageWidth} height={car.imageHeight} alt={`${car.brand} ${car.canonicalModel || car.model}, modellbild`} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => setFailedImage(car.image)} />;
   }
   const message = isOfflineReview() && car?.image && failedImage !== car.image ? 'Bild ej med i förhandsvisningen' : 'Bild saknas';
   return (
@@ -1210,17 +1233,17 @@ function ComparisonTable({ cars }) {
   if (!cars.length) return null;
   const valueMetric = (field) => (car) => car[field];
   const rows = [
-    { label: 'Pris', get: (car) => car.price ? priceLabel(car) + ': ' + formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet', value: valueMetric('price'), best: 'min', comparable: cars.every((car) => car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE) && new Set(cars.map((car) => car.priceType)).size === 1 },
+    { label: 'Pris', get: (car) => car.price ? priceLabel(car) + ': ' + formatSEK(car.price) : car.priceWithheldReason ? 'Ej verifierat' : 'Ej angivet', value: (car) => car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE && !expiredPrice(car) ? car.price : null, best: 'min', comparable: new Set(cars.filter(car => car.price && car.priceType && car.priceType !== MANUFACTURER_FROM_PRICE && !expiredPrice(car)).map(car => car.priceType)).size === 1 },
     { label: 'WLTP-räckvidd', get: (car) => (car.rangeInterval || detailValue(car.rangeVerified, 'km')) + (car.rangeIsTarget ? ' (tillverkarens mål)' : ''), value: car => car.rangeIsTarget || car.rangeInterval ? null : car.rangeVerified, best: 'max' },
     { label: 'Batteri', get: (car) => detailValue(car.batteryVerified, 'kWh') },
     { label: 'DC-laddning', get: (car) => detailValue(car.dcVerified, 'kW'), value: valueMetric('dcVerified'), best: 'max' },
     { label: 'AC-laddning', get: (car) => detailValue(car.acVerified, 'kW') },
     { label: 'Förbrukning WLTP', get: (car) => car.consumptionInterval || (car.consumptionVerified != null ? formatDecimal(car.consumptionVerified) + ' kWh/100 km' + (car.consumptionNote ? ' (grundutförande)' : '') : 'Uppgift saknas'), value: car => car.consumptionInterval ? null : car.consumptionVerified, best: 'min' },
     { label: 'Bagage', get: (car) => detailValue(car.cargoVerified, 'liter'), value: valueMetric('cargoVerified'), best: 'max' },
-    { label: 'Dragvikt', get: (car) => detailValue(car.towingVerified, 'kg'), value: valueMetric('towingVerified'), best: 'max' },
+    { label: 'Dragvikt', get: (car) => towText(car.towingVerified), value: valueMetric('towingVerified'), best: 'max' },
     { label: 'Säten', get: (car) => detailValue(car.seatsVerified) },
     { label: 'Drivning', get: (car) => car.drivetrain === 'Ej verifierad' ? 'Uppgift saknas' : car.drivetrain },
-    { label: 'Räckvidd per 100 000 kr', get: (car) => car.price && car.priceType === 'list_price' && car.rangeVerified ? (car.rangeInterval ? 'Upp till ' : '') + Math.round(car.rangeVerified / (car.price / 100000)) + ' km' : 'Uppgift saknas' }
+    { label: 'Räckvidd per 100 000 kr', get: (car) => car.price && !expiredPrice(car) && car.priceType === 'list_price' && car.rangeVerified && !car.rangeIsTarget ? (car.rangeInterval ? 'Upp till ' : '') + Math.round(car.rangeVerified / (car.price / 100000)) + ' km' : 'Uppgift saknas' }
   ];
   return <div className="comparisonTable" tabIndex={0} role="region" aria-label="Jämförelse av elbilar, rulla i sidled">
     <table style={{ '--comparison-car-count': cars.length }}><caption className="srOnly">Valda varianter och deras uppgifter</caption>
@@ -1232,7 +1255,7 @@ function ComparisonTable({ cars }) {
         return <tr key={row.label}><th scope="row">{row.label}</th>{cars.map((car) => {
           const highlighted = best !== null && row.value(car) === best;
           const tip = highlighted ? (row.best === 'min' ? 'Lägst' : 'Högst') + ' angivet värde bland de valda bilarna med denna uppgift. Saknade uppgifter är inte medräknade.' : undefined;
-          return <td key={car.id} className={highlighted ? 'bestCell' : undefined} title={tip}><span>{row.get(car)}{highlighted && <Check size={14} aria-hidden="true" />}</span></td>;
+          return <td key={car.id} className={highlighted ? 'bestCell' : row.label === 'Pris' && expiredPrice(car) ? 'dExpiredPrice' : undefined} title={tip}><span>{row.get(car)}{highlighted && <small>{row.best === 'min' ? 'Lägst' : 'Högst'}</small>}</span></td>;
         })}</tr>;
       })}<tr><th scope="row">Källa</th>{cars.map((car) => <td key={car.id}><AppLink path={variantSourcePath(car.id)}>Källor för versionen</AppLink>{car.verifiedAt && <small>Verifierad {car.verifiedAt}</small>}</td>)}</tr></tbody>
     </table>
