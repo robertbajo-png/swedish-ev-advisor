@@ -15,9 +15,9 @@ const text = (value, max) => String(value || '').replace(/\s+/g, ' ').trim().sli
 const grouped = (value) => new Intl.NumberFormat('sv-SE').format(value);
 const money = (value) => grouped(value) + ' kr';
 // Owner decision 2026-12-04: a margin is narrow below 0.5 % of the budget, 5 % of the range requirement or 10 % of the towing requirement.
-export const MARGIN_THRESHOLDS = { price: 0.005, range: 0.05, tow: 0.10 };
-export const isNarrowMargin = (key, delta, target) => Number.isFinite(delta) && Number.isFinite(target) && target > 0
-  && delta >= 0 && delta * 1000 < target * Math.round(MARGIN_THRESHOLDS[key] * 1000);
+// Per mille, so that the comparison stays exact: 5 = 0.5 %, 50 = 5 %, 100 = 10 %.
+export const MARGIN_THRESHOLDS = { price: 5, range: 50, tow: 100 };
+export const isNarrowMargin = (key, delta, target) => target > 0 && delta >= 0 && delta * 1000 < target * MARGIN_THRESHOLDS[key];
 
 export function isPublicVariant(row) {
   if (!row || !PUBLIC_STATUSES.has(row.validation_status) || typeof row.source_hash !== 'string' || !row.source_hash.trim()) return false;
@@ -123,15 +123,12 @@ function evaluate(row, r, asOf) {
 }
 
 // A car that only just meets a requirement is a weak lead choice. Rank cars with fewer narrow margins first.
-export function narrowMargins(row, r, asOf = new Date().toISOString().slice(0, 10)) {
-  const price = currentPrice(row, asOf);
+export function narrowMargins(row, r, asOf) {
+  const price = row.price_type === MANUFACTURER_FROM_PRICE ? null : currentPrice(row, asOf);
   const range = row.wltp_range_is_target || specQualifications(row).rangeIsTarget ? null : number(row.wltp_range_km);
   const tow = number(row.tow_kg);
-  return [
-    r.budget_sek > 0 && price !== null && row.price_type !== MANUFACTURER_FROM_PRICE && isNarrowMargin('price', r.budget_sek - price, r.budget_sek),
-    r.min_wltp_range_km > 0 && range !== null && isNarrowMargin('range', range - r.min_wltp_range_km, r.min_wltp_range_km),
-    r.min_tow_kg > 0 && tow !== null && isNarrowMargin('tow', tow - r.min_tow_kg, r.min_tow_kg),
-  ].filter(Boolean).length;
+  return [['price', price, r.budget_sek], ['range', range, r.min_wltp_range_km], ['tow', tow, r.min_tow_kg]]
+    .filter(([key, value, target]) => value !== null && isNarrowMargin(key, key === 'price' ? target - value : value - target, target)).length;
 }
 
 function score(row, r, asOf) {

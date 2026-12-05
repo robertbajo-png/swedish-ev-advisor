@@ -656,7 +656,7 @@ export function App({ initialData } = {}) {
         if (filters.sort === 'price') return (currentCatalogPrice(a, today) || 9999999) - (currentCatalogPrice(b, today) || 9999999);
         if (filters.sort === 'range') return b.range - a.range;
         if (filters.sort === 'efficiency') return (a.consumption || 999) - (b.consumption || 999);
-        if (filters.sort === 'name') return `${a.brand} ${a.canonicalModel || a.model}`.localeCompare(`${b.brand} ${b.canonicalModel || b.model}`, 'sv-SE') || b.score - a.score;
+        if (filters.sort === 'name') return `${a.brand} ${a.canonicalModel || a.model}`.localeCompare(`${b.brand} ${b.canonicalModel || b.model}`, 'sv-SE');
         return b.score - a.score;
       });
   }, [cars, effectiveAdvisor, filters, route, today]);
@@ -1046,7 +1046,7 @@ function CarDetailPage({ car, cars, onCompare, selected, compare = [], newsArtic
 }
 
 function AiSummaryCard({ car }) {
-  const strengths = [car.rangeVerified != null ? (car.rangeInterval || detailValue(car.rangeVerified, 'km')) + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP.' : null, car.dcVerified != null ? 'DC-laddning upp till ' + detailValue(car.dcVerified, 'kW') + '.' : null, car.towingVerified != null ? (car.towingVerified === 0 ? 'Ej godkänd för släp.' : 'Angiven dragvikt: ' + detailValue(car.towingVerified, 'kg') + '.') : null].filter(Boolean);
+  const strengths = [car.rangeVerified != null ? (car.rangeInterval || detailValue(car.rangeVerified, 'km')) + ' ' + (car.rangeIsTarget ? 'räckviddsmål' : 'räckvidd') + ' enligt WLTP.' : null, car.dcVerified != null ? 'DC-laddning upp till ' + detailValue(car.dcVerified, 'kW') + '.' : null, car.towingVerified != null ? 'Dragvikt: ' + towText(car.towingVerified) + '.' : null].filter(Boolean);
   const missing = [[car.price, 'svenskt pris'], [car.dcVerified, 'DC-laddning'], [car.towingVerified, 'dragvikt']].filter(([value]) => value == null).map(([, label]) => label);
   const practical = [car.seatsVerified != null ? car.seatsVerified + ' säten.' : null, car.cargoVerified != null ? 'Bagageutrymme: ' + car.cargoVerified + ' liter.' : null].filter(Boolean);
   return <section className="vehicleAssessment" id="bilprofil"><div><h2>Uppgifter för den här versionen</h2><p>Räckvidden mäts enligt WLTP. Väder, hastighet och last påverkar hur långt du kommer.</p></div><div className="vehicleAssessmentColumns"><SummaryBlock title="Säten och bagage" items={practical.length ? practical : ['Verifierade uppgifter saknas.']} /><SummaryBlock title="Räckvidd, laddning och dragvikt" items={strengths.length ? strengths : ['Uppgift saknas i databasen.']} />{!!missing.length && <SummaryBlock title="Uppgifter som saknas" items={missing} />}</div></section>;

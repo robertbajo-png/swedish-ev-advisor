@@ -65,10 +65,9 @@ export function collectAdvisorSources(recommendations) {
   return { entries, sources: [...sources.values()] };
 }
 
-export const marginThresholds = MARGIN_THRESHOLDS;
 
 export function requirementMargin(key, value, target) {
-  if (!Number.isFinite(value) || !Number.isFinite(target) || target <= 0 || !Object.hasOwn(marginThresholds, key)) return null;
+  if (!Number.isFinite(value) || !Number.isFinite(target) || target <= 0 || !Object.hasOwn(MARGIN_THRESHOLDS, key)) return null;
   const delta = key === 'price' ? target - value : value - target;
   const unit = { price: 'kr', range: 'km', tow: 'kg' }[key];
   const narrow = isNarrowMargin(key, delta, target);
