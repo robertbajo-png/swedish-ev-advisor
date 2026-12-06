@@ -236,3 +236,22 @@ test('a caravan or trailer without weight means a tow hitch is needed', () => {
   assert.equal(ruleRequirements({ prompt: 'Husvagn på 1500 kg' }).min_tow_kg, 1500);
   assert.equal(ruleRequirements({ prompt: 'Ingen husvagn eller släp' }).min_tow_kg, null);
 });
+
+test('written advisor answer keeps only catalog numbers and shown cars', async () => {
+  const { checkedAnswer } = await import('../functions/_shared/advisor-answer.mjs');
+  const variants = [
+    { id: 'a', brand: 'Kia', model: 'EV3', variant_name: 'Long Range 81,4 kWh' },
+    { id: 'b', brand: 'Kia', model: 'EV9', variant_name: 'GT-Line' },
+    { id: 'c', brand: 'Skoda', model: 'Elroq', variant_name: '85' },
+  ];
+  const facts = { question: 'Vi har husvagn på 1500 kg', matching_count: 12, requirements: { min_tow_kg: 1500 },
+    cars: [{ name: 'Kia EV3', variant: 'Long Range 81,4 kWh', price_sek: 449900, wltp_range_km: 605, tow_kg: 1000, why: [], gives_up: [] },
+      { name: 'Skoda Elroq', variant: '85', price_sek: 489900, wltp_range_km: 560, tow_kg: 1200, why: [], gives_up: [] }] };
+  const good = 'Kia EV3 Long Range 81,4 kWh når 605 km enligt WLTP för 449 900 kr. Skoda Elroq drar 1 200 kg, men ingen av dem klarar 1500 kg.';
+  assert.equal(checkedAnswer(good, facts, variants), good);
+  assert.equal(checkedAnswer('Kia EV3 når 650 km enligt WLTP, ett smart val.', facts, variants), null);
+  assert.equal(checkedAnswer('Kia EV9 drar mer, men Kia EV3 når 605 km.', facts, variants), null);
+  assert.equal(checkedAnswer('Volvo har bättre alternativ, men Kia EV3 når 605 km.', facts, variants), null);
+  assert.equal(checkedAnswer('Kia EV3 är ett smart val med 605 km enligt WLTP.', facts, variants), 'Kia EV3 är ett smart val med 605 km enligt WLTP.');
+  assert.equal(checkedAnswer('**Kia EV3** når 605 km.', facts, variants), null);
+});

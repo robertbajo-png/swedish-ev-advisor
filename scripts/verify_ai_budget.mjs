@@ -136,6 +136,15 @@ try {
   await incident.settle(usage({ output_tokens: 513, total_tokens: 1513 }));
   assert.equal(faulty.db.prepare('SELECT enabled FROM ai_budget_policy').get().enabled, 0);
 
+  // Written answers count against money limits only, never against the per-visitor question limits.
+  const answers = budgetFixture();
+  answers.db.exec('UPDATE ai_budget_policy SET client_per_minute = 1');
+  await createAiBudget(answers.env, request('192.0.2.20')).reserve({ kind: 'advisor', body: body() });
+  const written = await createAiBudget(answers.env, request('192.0.2.20')).reserve({ kind: 'advisor', body: body(), answer: true });
+  assert.ok(written.settle);
+  await rejected(createAiBudget(answers.env, request('192.0.2.20')).reserve({ kind: 'advisor', body: body() }), 'budget_limited');
+  assert.equal(answers.total(), 40000);
+
   // Exercise both HTTP routes with a real ledger and fake provider, then exhaust it.
   const edge = budgetFixture();
   let successful = 0;
@@ -146,9 +155,11 @@ try {
   const env = { ...edge.env, OPENAI_API_KEY: 'fixture-only', ASSETS: { fetch: async () => Response.json({ records: variants }) } };
   const result = await advisorPost({ env, request: request('192.0.2.11', 'advisor', query) });
   assert.equal((await result.json()).mode, 'openai');
-  assert.equal(successful, 1);
-  assert.equal(edge.total(), 1200);
-  edge.db.exec('UPDATE ai_budget_policy SET monthly_limit_micro = 1200');
+  // One question call plus one separately reserved written-answer call ('svar-' id).
+  assert.equal(successful, 2);
+  assert.equal(edge.total(), 2400);
+  assert.equal(edge.db.prepare("SELECT COUNT(*) AS n FROM ai_budget_reservations WHERE id LIKE 'svar-%'").get().n, 1);
+  edge.db.exec('UPDATE ai_budget_policy SET monthly_limit_micro = 2400');
   globalThis.fetch = noFetch;
   for (const [handler, path, data] of [[advisorPost, 'advisor', query], [comparePost, 'compare', { variant_keys: options.variantKeys }]]) {
     const response = await handler({ env, request: request('192.0.2.12', path, data) });

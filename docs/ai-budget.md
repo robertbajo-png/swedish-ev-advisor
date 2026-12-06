@@ -25,6 +25,11 @@
 - No refunds on unverified usage, public quota-management endpoints, client-provided costs or automatic limit increases.
 - A daily HMAC of the Cloudflare-supplied IP limits each visitor to 5 paid calls/minute
   and 50/day across isolates. Raw IPs, questions and responses are never stored in D1.
+- Since 2026-12-06 an advisor question may make a second, separately reserved advisor
+  call (`svar-` reservation id) that writes a 2–3 sentence answer about the already chosen
+  cars. It counts fully against the daily/monthly money limits but not against the
+  per-visitor question limits; it is only made after that visitor's question call passed them.
+  Every number and named car in the text must exist in the facts sent, otherwise the rule text is shown.
 - Before each paid reservation, prior UTC days' client hashes are replaced with
   `expired`. Costs, settlement flags, request identifiers and timestamps are not
   deleted or refunded. Failed anonymization fails closed before provider access.

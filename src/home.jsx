@@ -328,9 +328,15 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
         {dirty && !loading && <p className="dStale" role="status">Frågan har ändrats. Välj Visa råd för att uppdatera.</p>}
         <div className={`dAnswerLayout${dirty && !loading ? ' dIsStale' : ''}`}>
           <div>
+            {!!history.length && <ol className="dThread" aria-label="Tidigare i samtalet">{history.slice(-3).map((entry,i) => <li key={i}>
+              <p className="dThreadQ"><span className="srOnly">Du frågade: </span>{entry.question}</p>
+              <p className="dThreadA"><span className="srOnly">Rådgivaren svarade: </span>{entry.summary}{!!entry.versions.length && <small> Förslag: {entry.versions.join(', ')}.</small>}</p>
+            </li>)}</ol>}
+            {!!submittedAdvisor?.prompt?.trim() && (loading || result) && <p className="dThreadQ dThreadNow"><span className="srOnly">Din fråga: </span>{submittedAdvisor.prompt}</p>}
             <p className="dAnswerMeta">{loading ? status.message : isFallback || fact || localAdvisor ? 'Svar ur katalogen utan AI-tolkning' : 'AI-tolkad fråga, urval ur katalogen'}{!loading && <> · Utifrån {cars.length} versioner med svenska källor</>}</p>
             <h2 id="advisor-results-title" ref={resultsRef} tabIndex={-1}>{heading}</h2>
             {loading ? <div className="dSkeleton" aria-hidden="true"><span /><span /><span /></div> : <>
+              {result?.answer_text && !fact && <p className="dAnswerText">{result.answer_text}</p>}
               {fact || !lead ? <p className="dAnswerLead">{result?.summary}</p> : <p className="dAnswerLead">
                 {focusFact ? <>{cardName(lead)} {focusFact}{leadNote(entries[0].specRef)}</> : <>{cardName(lead)} är det första förslaget utifrån ditt val.</>}
                 {marginSentence && <> {marginSentence}{!focusFact && leadNote(entries[0].specRef)}</>}
@@ -366,6 +372,12 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
                 <p className="dUncoveredHint">Kravet läggs till och svaret uppdateras. Du kan ändra värdet bland kraven ovanför.</p>
               </div>}
               {status.state === 'fallback' && <div className="dDataError" role="status">{status.message} <button className="dTextButton" type="button" onClick={() => onSubmit(true)}>Försök igen med samma fråga</button></div>}
+              {!fact && result && <form className="dFollowUp" onSubmit={event => { event.preventDefault(); askFollowUp(followUp); }}>
+                <label htmlFor="d-foljdfraga">Fråga vidare om förslagen</label>
+                <div><input id="d-foljdfraga" type="text" maxLength={300} value={followUp} onChange={event => setFollowUp(event.target.value)} placeholder="T.ex. men billigare, eller ta bort Tesla" />
+                  <button type="submit" className="uiPrimary" disabled={!followUp.trim()}>Fråga vidare</button></div>
+                <div className="dFollowUpChips">{['Men billigare?', 'Längre räckvidd?', 'Större bagage?'].map(text => <button key={text} type="button" className="dChip" onClick={() => askFollowUp(text)}>{text}</button>)}</div>
+              </form>}
               {entries.length ? <>
                 <Recommendation entry={entries[0]} main {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />
                 {entries.length > 1 && <section className="dAlternatives" aria-labelledby="d-alternatives-title">
@@ -380,18 +392,11 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
           </div>
           {!loading && <AdvisorSources {...{sources,sourcesRef,returnRef,appPath}} />}
         </div>
-        {!loading && !fact && result && <form className="dFollowUp" onSubmit={event => { event.preventDefault(); askFollowUp(followUp); }}>
-          <label htmlFor="d-foljdfraga">Fråga vidare om förslagen</label>
-          <div><input id="d-foljdfraga" type="text" maxLength={300} value={followUp} onChange={event => setFollowUp(event.target.value)} placeholder="T.ex. men billigare, eller ta bort Tesla" />
-            <button type="submit" className="uiPrimary" disabled={!followUp.trim()}>Fråga vidare</button></div>
-          <div className="dFollowUpChips">{['Men billigare?', 'Längre räckvidd?', 'Större bagage?'].map(text => <button key={text} type="button" className="dChip" onClick={() => askFollowUp(text)}>{text}</button>)}</div>
-        </form>}
         {!loading && submittedAdvisor && result && <div className="dShare">
           <button type="button" className="dTextButton" onClick={share}>Kopiera länk till frågan</button>
           {shared === 'copied' && <span role="status">Länken är kopierad. Den innehåller din fråga och dina krav.</span>}
           {shared === 'manual' && <label>Kopiera länken: <input readOnly value={shareLink} onFocus={event => event.target.select()} /></label>}
         </div>}
-        {!!history.length && <details className="dHistory"><summary>Tidigare frågor och svar ({history.length})</summary><ol>{history.map((entry,i) => <li key={i}><strong>{entry.question}</strong><p>{entry.summary}</p>{!!entry.versions.length && <ul>{entry.versions.map((version,n) => <li key={n}>{version}</li>)}</ul>}</li>)}</ol></details>}
       </div>
     </section>}
     {status.state === 'error' && <div className="dWidth"><p className="dDataError" role="alert">{status.message}</p></div>}

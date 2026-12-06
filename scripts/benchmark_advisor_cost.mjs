@@ -51,7 +51,9 @@ export async function runBenchmark({ variants, apiKey, fetchImpl = fetch, search
   let calls = 0;
   let reserved = 0;
   // Explicit standalone benchmark only: max five bounded calls, never a web runtime adapter.
-  const budget = { reserve: async ({ kind, body }) => {
+  const budget = { reserve: async ({ kind, body, answer }) => {
+    // The owner-authorized benchmark measures the question call only; the written answer is skipped, never paid here.
+    if (answer) throw new Error('Written answer is outside this benchmark.');
     reserved += requestAllowance(kind, body).reserve;
     assert.ok(reserved <= 100000, 'Standalone benchmark allowance reached.');
     return { settle: async () => {} };

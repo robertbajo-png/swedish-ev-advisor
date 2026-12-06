@@ -10,6 +10,7 @@ export const ANONYMIZE_CLIENTS_SQL = `UPDATE ai_budget_reservations
   WHERE created_at < unixepoch('now', 'start of day') AND client_hash <> 'expired'`;
 
 // One primary write decides and reserves. Never split the check from the insert.
+// The written answer that follows an advisor question ('svar-' ids) counts against the money limits, not the per-client question limits.
 export const RESERVE_SQL = `
 INSERT INTO ai_budget_reservations (id, kind, client_hash, reserved_micro, charged_micro)
 SELECT ?1, ?2, ?3, ?4, ?4 FROM ai_budget_policy p
@@ -19,10 +20,10 @@ WHERE p.id = 1 AND p.enabled = 1 AND p.pricing_version = ?5
     WHERE created_at >= unixepoch('now', 'start of day')), 0) <= p.daily_limit_micro
   AND ?4 + COALESCE((SELECT SUM(charged_micro) FROM ai_budget_reservations
     WHERE created_at >= unixepoch('now', 'start of month')), 0) <= p.monthly_limit_micro
-  AND (SELECT COUNT(*) FROM ai_budget_reservations
-    WHERE client_hash = ?3 AND created_at > unixepoch() - 60) < p.client_per_minute
-  AND (SELECT COUNT(*) FROM ai_budget_reservations
-    WHERE client_hash = ?3 AND created_at >= unixepoch('now', 'start of day')) < p.client_per_day
+  AND (?1 LIKE 'svar-%' OR (SELECT COUNT(*) FROM ai_budget_reservations
+    WHERE client_hash = ?3 AND created_at > unixepoch() - 60 AND id NOT LIKE 'svar-%') < p.client_per_minute)
+  AND (?1 LIKE 'svar-%' OR (SELECT COUNT(*) FROM ai_budget_reservations
+    WHERE client_hash = ?3 AND created_at >= unixepoch('now', 'start of day') AND id NOT LIKE 'svar-%') < p.client_per_day)
 RETURNING id`;
 
 export class AiBudgetError extends Error {
@@ -66,13 +67,13 @@ async function clientHash(request, secret) {
 
 export function createAiBudget(env, request) {
   return {
-    async reserve({ kind, body }) {
+    async reserve({ kind, body, answer = false }) {
       const allowance = requestAllowance(kind, body);
       if (env.AI_ENABLED !== 'true') throw new AiBudgetError('budget_disabled');
       if (!env.AI_BUDGET_DB?.prepare || typeof env.AI_BUDGET_SALT !== 'string' || env.AI_BUDGET_SALT.length < 32) {
         throw new AiBudgetError('budget_unavailable');
       }
-      const id = crypto.randomUUID();
+      const id = (answer && kind === 'advisor' ? 'svar-' : '') + crypto.randomUUID();
       let row;
       try {
         await env.AI_BUDGET_DB.prepare(ANONYMIZE_CLIENTS_SQL).run();
