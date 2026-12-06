@@ -255,3 +255,11 @@ test('written advisor answer keeps only catalog numbers and shown cars', async (
   assert.equal(checkedAnswer('Kia EV3 är ett smart val med 605 km enligt WLTP.', facts, variants), 'Kia EV3 är ett smart val med 605 km enligt WLTP.');
   assert.equal(checkedAnswer('**Kia EV3** når 605 km.', facts, variants), null);
 });
+
+test('short model names use the manufacturer casing from the version name', async () => {
+  const { shortModelName } = await import('../src/vehicle-names.js');
+  assert.equal(shortModelName('Kia', 'Ev6', 'EV6 RWD'), 'EV6');
+  assert.equal(shortModelName('Mercedes-Benz', 'Cla', 'CLA 350 4MATIC Advanced Edition'), 'CLA');
+  assert.equal(shortModelName('Skoda', 'Elroq', '85 Selection Explore Edition'), 'Elroq');
+  assert.equal(shortModelName('Lexus', 'Rz', '450e'), 'RZ');
+});

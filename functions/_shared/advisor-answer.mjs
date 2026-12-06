@@ -1,4 +1,5 @@
 import { ASK_OPTIONS } from '../../src/advisor-ask.js';
+import { shortModelName } from '../../src/vehicle-names.js';
 
 // The AI may only phrase what the catalog already says about the chosen cars.
 export const ANSWER_SCHEMA = {
@@ -22,7 +23,7 @@ export function answerFacts(advice, variants, request) {
     cars: advice.shortlist.slice(0, 3).map((item) => {
       const row = byId.get(item.id) || {};
       return {
-        name: `${item.brand} ${item.model}`, variant: item.variant_name, body_type: row.body_type ?? null,
+        name: `${item.brand} ${shortModelName(item.brand, item.model, item.variant_name)}`, variant: item.variant_name, body_type: row.body_type ?? null,
         price_sek: row.price_sek ?? null, price_type: PRICE_TYPES[row.price_type] || null,
         wltp_range_km: row.wltp_range_km ?? null, tow_kg: row.tow_kg ?? null, boot_liters: row.boot_liters ?? null,
         dc_charge_kw: row.dc_charge_kw ?? null, seats: row.seats ?? null, drivetrain: row.drivetrain ?? null,
@@ -34,7 +35,7 @@ export function answerFacts(advice, variants, request) {
 
 export function answerPrompt(facts) {
   return [
-    { role: 'system', content: 'Du är Elbilsagentens rådgivare. Skriv 2–3 korta meningar (högst 60 ord) på svenska, direkt till användaren, som svar på frågan utifrån bilarna i underlaget. Det första förslaget är cars[0]. Förklara kort varför det passar användarens egna behov och vad alternativen gör bättre eller sämre. Använd bara uppgifter i underlaget och skriv siffror exakt som där (mellanslag som tusentalsavgränsare går bra). Nämn inga andra bilar eller märken. Hitta inte på något om vinterräckvidd, laddtid, utrustning, leverans, tillgänglighet eller rabatter. Saknas en uppgift som användaren frågar om, säg kort att den inte kan kontrolleras här. Är det en följdfråga, börja med vad som ändrats. Finns counter_question, upprepa den inte; avsluta gärna med att svaret blir bättre om användaren svarar på frågan nedan. Ingen markdown, inga länkar.' },
+    { role: 'system', content: 'Du är Elbilsagentens rådgivare. Skriv 2–3 korta meningar (högst 60 ord) på svenska, direkt till användaren, som svar på frågan utifrån bilarna i underlaget. Det första förslaget är cars[0]. Skriv bilnamn exakt som i name. Förklara kort varför det passar användarens egna behov och vad alternativen gör bättre eller sämre. Använd bara uppgifter i underlaget och skriv siffror exakt som där (mellanslag som tusentalsavgränsare går bra). Nämn inga andra bilar eller märken. Hitta inte på något om vinterräckvidd, laddtid, utrustning, leverans, tillgänglighet eller rabatter. Saknas en uppgift som användaren frågar om, säg kort att den inte kan kontrolleras här. Är det en följdfråga, börja med vad som ändrats. Finns counter_question, upprepa den inte; avsluta gärna med att svaret blir bättre om användaren svarar på frågan nedan. Ingen markdown, inga länkar.' },
     { role: 'user', content: JSON.stringify(facts) },
   ];
 }
