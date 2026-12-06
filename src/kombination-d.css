@@ -148,9 +148,13 @@
 .dAlternatives > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 12px; }
 .dAlternativeCar h4 { margin: 0; font-size: 16px; line-height: 1.4; }
 .dAlternativeCar .dPrice { font-size: 16px; }
-.dHistory { border-top: 1px solid var(--color-line); margin-top: 24px; font-size: 14px; }
-.dHistory summary { padding-block: 12px; min-height: 44px; font-weight: 750; cursor: pointer; }
-.dHistory p { margin-block: 4px; }
+.dThread { list-style: none; margin: 0 0 20px; padding: 0 0 16px; border-bottom: 1px solid var(--color-line); display: grid; gap: 14px; }
+.dThreadQ { justify-self: end; max-width: 46ch; margin: 0 0 6px auto; width: fit-content; padding: 8px 14px; background: var(--color-accent-tint); color: var(--color-ink); border-radius: 14px 14px 2px 14px; font-weight: 600; }
+.dThreadA { max-width: 60ch; margin: 0; color: var(--color-ink-soft); font-size: 15px; }
+.dThreadA small { color: var(--color-muted); font-size: 14px; }
+.dThreadNow { margin-bottom: 14px; }
+.dAnswerText { max-width: 60ch; margin: 0 0 14px; padding-left: 14px; border-left: 3px solid var(--color-accent); color: var(--color-ink); font: 400 21px/1.55 var(--display-font); }
+.dAnswerText + .dAnswerLead { font-size: 16px; font-family: inherit; }
 
 .dMeasurement { padding-block: 48px; border-block: 1px solid var(--color-line); background: var(--color-surface); }
 .combinationD .dMeasurement h2 { font: 600 40px/1.07 var(--display-font); margin: 0 0 12px; }
@@ -234,7 +238,7 @@
   .dExamples > span { grid-column: 1/-1; }
   .dExamples button { padding: 6px 0; line-height: 1.3; }
   .combinationD .dResults h2 { font-size: 31px; }
-  .dAnswerLead { font-size: 18px; }
+  .dAnswerLead, .dAnswerText { font-size: 18px; }
   .combinationD .dLeadCar h3 { font-size: 28px; }
   .dCarSpecs { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .dCarProof { flex-basis: 100%; }
@@ -284,7 +288,7 @@
 .dAsk { margin-block: 20px; padding: 14px 16px; border: 1px solid var(--color-line); border-left: 3px solid var(--color-accent); background: var(--color-surface); }
 .dAsk > p { margin: 0 0 10px; }
 .dAsk > div, .dFollowUpChips { display: flex; flex-wrap: wrap; gap: 8px; }
-.dFollowUp { display: grid; gap: 10px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--color-line); }
+.dFollowUp { display: grid; gap: 10px; margin-block: 20px 28px; padding: 14px 16px; border: 1px solid var(--color-line); background: var(--color-surface); }
 .dFollowUp label { font-weight: 600; }
 .dFollowUp > div:first-of-type { display: flex; flex-wrap: wrap; gap: 8px; }
 .dFollowUp input { flex: 1 1 260px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-control-border); font: inherit; color: var(--color-ink); background: var(--color-surface); }

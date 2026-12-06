@@ -711,12 +711,12 @@ export function App({ initialData } = {}) {
     if (!retry && advisorResult && submittedAdvisor) {
       const previous = {
         question: submittedAdvisor.prompt.trim() || 'Förslag utifrån valda inställningar',
-        summary: advisorResult.summary || advisorStatus.message,
-        versions: (advisorResult.shortlist || []).slice(0, 3).map(item => {
+        summary: advisorResult.answer_text || advisorResult.summary || advisorStatus.message,
+        versions: [...new Set((advisorResult.shortlist || []).slice(0, 3).map(item => {
           const key = item.canonicalKey || [item.brand, item.model, item.variant_name].join('|');
           const car = cars.find(candidate => candidate.canonicalKey === key);
-          return [car && (car.brand + ' ' + car.model), ...(item.reasons || [])].filter(Boolean).join(' · ');
-        }).filter(Boolean),
+          return car && (car.brand + ' ' + (car.canonicalModel || car.model));
+        }).filter(Boolean))],
       };
       setAdvisorHistory(entries => [...entries, previous]);
     }

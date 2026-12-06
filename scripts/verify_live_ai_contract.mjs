@@ -39,6 +39,7 @@ const compareFixture = {
     price_sek: 1, wltp_range_km: 9999, source_url: 'https://wrong.example' })),
 };
 let providerCalls = 0;
+let answerText = '';
 const provider = (fixture) => async (url, options) => {
   providerCalls++;
   assert.equal(url, 'https://api.openai.com/v1/responses');
@@ -58,6 +59,12 @@ const provider = (fixture) => async (url, options) => {
     assert.ok(options.body.length < 6000);
     assert.ok(!options.body.includes(raw.source_url) && !options.body.includes('public_variants'));
     assert.equal(body.text.format.schema.properties.shortlist, undefined, 'AI must not select cars');
+  } else if (body.text.format.name === 'advisor_answer') {
+    assert.equal(body.max_output_tokens, 512);
+    assert.ok(Array.isArray(context.cars) && context.cars.length >= 1 && context.cars.length <= 3);
+    assert.ok(!options.body.includes(raw.source_url), 'Answer facts carry no source URLs');
+    assert.ok(options.body.length < 10000);
+    return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ answer: answerText }) }] }] });
   } else {
     assert.equal(body.text.format.name, 'ev_compare_report');
     assert.equal(body.max_output_tokens, 2400);
@@ -83,6 +90,17 @@ assert.ok(advice.shortlist[0].match_score <= 100);
 assert.equal(advice.recommendation_method, 'database_rules');
 assert.equal(advice.interpreted_requirements.budget_sek, 600000);
 assert.ok(advice.shortlist[0].reasons[0].length <= 140);
+assert.equal(advice.answer_text, undefined, 'An empty written answer keeps the rule text');
+// The written answer is shown only when every number and car comes from the facts.
+answerText = 'Fixture One Long Range passar er familj: 520 km enligt WLTP och 450 liter bagage för 550 000 kr.';
+assert.equal((await createAdvisorResult({ ...options, request, fetchImpl: provider(adviceFixture) })).answer_text, answerText);
+answerText = 'Fixture One klarar 610 km enligt WLTP och passar er familj bra.';
+assert.equal((await createAdvisorResult({ ...options, request, fetchImpl: provider(adviceFixture) })).answer_text, undefined, 'Invented number rejected');
+answerText = 'Fixture One passar er, men Tesla Model Y har längre räckvidd för samma pris.';
+assert.equal((await createAdvisorResult({ ...options, request, fetchImpl: provider(adviceFixture) })).answer_text, undefined, 'Car outside the shortlist rejected');
+answerText = 'Fixture One passar er, och Fixture Two har ännu större bagage enligt underlaget.';
+assert.equal((await createAdvisorResult({ ...options, request, fetchImpl: provider(adviceFixture) })).answer_text, undefined, 'Catalog car not shown rejected');
+answerText = '';
 const variantKeys = variants.map((row) => row.variant_key);
 const compare = await createCompareResult({ ...options, variantKeys, fetchImpl: provider(compareFixture) });
 assert.equal(compare.mode, 'openai');

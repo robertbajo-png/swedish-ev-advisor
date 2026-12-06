@@ -1,6 +1,7 @@
 import { isPublicVariant, normalizeRequirements } from '../../src/advisor-matching.js';
 import { conversationAdvice, ruleAsk, ruleConversationAdvice } from '../../src/advisor-conversation.js';
 import { ADVISOR_SCHEMA, advisorPrompt } from './advisor-requirements.mjs';
+import { ANSWER_SCHEMA, answerFacts, answerPrompt, checkedAnswer } from './advisor-answer.mjs';
 import { AiBudgetError } from './ai-budget.mjs';
 import { displayModelName } from '../../src/vehicle-names.js';
 import { MANUFACTURER_FROM_PRICE, PRICE_TYPES, hasPriceEvidence, priceEvidence, verifiedManufacturerFrom } from '../../src/price-evidence.js';
@@ -233,7 +234,7 @@ function parseOpenAiJson(payload) {
   return JSON.parse(outputText);
 }
 
-async function openAiJson({ input, schemaName, schema, apiKey, model, fetchImpl, budget, maxOutputTokens = 2400 }) {
+async function openAiJson({ input, schemaName, schema, apiKey, model, fetchImpl, budget, maxOutputTokens = 2400, answer = false }) {
   if (!apiKey) return null;
   const body = {
     model: model || 'gpt-5.4-mini', store: false, service_tier: 'default',
@@ -241,7 +242,7 @@ async function openAiJson({ input, schemaName, schema, apiKey, model, fetchImpl,
     text: { format: { type: 'json_schema', name: schemaName, strict: true, schema } },
   };
   if (!budget?.reserve) throw new AiBudgetError('budget_unavailable');
-  const permit = await budget.reserve({ kind: schemaName === 'ev_search_requirements' ? 'advisor' : 'compare', body });
+  const permit = await budget.reserve({ kind: ['ev_search_requirements', 'advisor_answer'].includes(schemaName) ? 'advisor' : 'compare', body, answer });
   if (!permit?.settle) throw new AiBudgetError('budget_unavailable');
   const response = await fetchImpl('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -282,6 +283,20 @@ function comparePrompt(selected) {
   ];
 }
 
+// A short written answer about the chosen cars. Any failure, or any number or car not in the catalog facts, keeps the rule text.
+async function withWrittenAnswer(advice, variants, request, { apiKey, model, fetchImpl, budget }) {
+  if (!advice.shortlist?.length) return advice;
+  try {
+    const facts = answerFacts(advice, variants, request);
+    const result = await openAiJson({ input: answerPrompt(facts), schemaName: 'advisor_answer', schema: ANSWER_SCHEMA, apiKey, model, fetchImpl, budget, maxOutputTokens: 512, answer: true });
+    const text = checkedAnswer(result?.answer, facts, variants);
+    return text ? { ...advice, answer_text: text } : advice;
+  } catch (error) {
+    console.error('Advisor written answer skipped.', failureCode(error));
+    return advice;
+  }
+}
+
 export async function createAdvisorResult({ request, variants, apiKey, model, budget, fetchImpl = fetch }) {
   variants = variants.filter(isPublicVariant);
   let aiStatus;
@@ -302,7 +317,8 @@ export async function createAdvisorResult({ request, variants, apiKey, model, bu
       // The model sometimes leaves a clear gap unasked; towing without weight and large families always get the fixed question.
       const backupAsk = ruleAsk(requirements, request.prompt);
       const settledAsk = ask && ask !== 'none' ? ask : ['tow_weight', 'seats'].includes(backupAsk) ? backupAsk : 'none';
-      return conversationAdvice(variants, request, requirements, { continues: continues === true, adjustment: adjust, ask: settledAsk, complete: true, mode: 'openai', interpretation: 'openai' });
+      const advice = conversationAdvice(variants, request, requirements, { continues: continues === true, adjustment: adjust, ask: settledAsk, complete: true, mode: 'openai', interpretation: 'openai' });
+      return await withWrittenAnswer(advice, variants, request, { apiKey, model, fetchImpl, budget });
     } catch (error) {
       aiStatus = error instanceof AiBudgetError ? error.budgetCode : 'provider_unavailable';
       console.error('OpenAI advisor unavailable; returning canonical fallback.', failureCode(error));
