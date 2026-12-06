@@ -63,7 +63,7 @@ import './kombination-d.css';
 import { advisorCatalogRequirements, advisorControls, advisorFromSearch, advisorSharePath, towText } from './advisor-presentation.js';
 import { featuredCarsForHome } from './home-featured-photos.js';
 import { catalogFactAnswer } from './catalog-fact-answer.js';
-import { normalizeNameToken, normalizeVehicleNameKey, stripLeadingBrand, displayModelName, displayVariantName, slug, vehicleSlug } from './vehicle-names.js';
+import { normalizeNameToken, normalizeVehicleNameKey, stripLeadingBrand, displayModelName, displayVariantName, shortModelName, slug, vehicleSlug } from './vehicle-names.js';
 
 
 const formatSEK = (value) =>
@@ -715,7 +715,7 @@ export function App({ initialData } = {}) {
         versions: [...new Set((advisorResult.shortlist || []).slice(0, 3).map(item => {
           const key = item.canonicalKey || [item.brand, item.model, item.variant_name].join('|');
           const car = cars.find(candidate => candidate.canonicalKey === key);
-          return car && (car.brand + ' ' + (car.canonicalModel || car.model));
+          return car && (car.brand + ' ' + shortModelName(car.brand, car.canonicalModel, car.publicVariant?.variant_name));
         }).filter(Boolean))],
       };
       setAdvisorHistory(entries => [...entries, previous]);

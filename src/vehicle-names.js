@@ -57,3 +57,10 @@ export function vehicleSlug(brand, model, variant) {
   const routeVariant = legacyClaOffer ? variant.replace('(beställningsbil)', '(lagerbil)') : variant;
   return slug(`${brand} ${combineModelName(brand, model, routeVariant)}`);
 }
+
+// Model name with the manufacturer's casing when the version name starts with it (Ev6 -> EV6, Cla -> CLA).
+export function shortModelName(brand, model, variantName) {
+  const text = String(model || '');
+  const first = String(variantName || '').split(' ').slice(0, text.split(' ').length).join(' ');
+  return first.toLowerCase() === text.toLowerCase() ? first : displayModelName(brand, text);
+}
