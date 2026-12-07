@@ -29,7 +29,7 @@ import {
   WalletCards,
   Zap
 } from 'lucide-react';
-import { GitCompareArrows, Menu, Plus, Weight, X } from 'lucide-react';
+import { GitCompareArrows, Plus, Weight, X } from 'lucide-react';
 import './styles.css';
 import { vehicleRedirect, catalogQuery } from './vehicle-redirects.js';
 import { OWNERSHIP_ASSUMPTIONS } from './ownership-cost.js';
@@ -868,9 +868,6 @@ export function App({ initialData } = {}) {
         <nav aria-label="Huvudnavigation">
           {[[ advisorPath(), 'Rådgivaren', 'home' ], [ '/bilar', 'Alla elbilar', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/nyheter', 'Nyheter', 'news' ]].map(([path, label, type]) => <AppLink key={path} path={path} current={(route.type === 'car' || route.type === 'segment' ? 'cars' : route.type === 'newsArticle' ? 'news' : route.type) === type}>{label}{type === 'compare' && compare.length > 0 && <span className="dCompareCount"> ({compare.length})</span>}</AppLink>)}
         </nav>
-        <details className="dHeaderMenu"><summary aria-label="Öppna meny"><Menu size={23} /></summary>
-          <div onClick={event => { if (event.target.closest('a')) event.currentTarget.closest('details').open = false; }}>{[['/kontakt','Kontakt'],['/integritet','Dina uppgifter'],['/verifiering','Om våra uppgifter'],['/kallor','Källor och bilder']].map(([path,label]) => <AppLink key={path} path={path}>{label}</AppLink>)}</div>
-        </details>
       </header>
       <main id="main-content" className="siteMain" ref={contentRef} tabIndex={-1} aria-label="Huvudinnehåll">
       {route.type === 'car' ? (
