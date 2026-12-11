@@ -44,6 +44,7 @@ import { advisorEndpoints } from './api-endpoints.js';
 import { advisorVariantMatches, isAwdDrivetrain, matchAdvisorVariants, ruleAdvice } from './advisor-matching.js';
 import { ruleAsk } from './advisor-ask.js';
 import { HomePage, RequirementChart } from './home.jsx';
+import { STUDIO_DESIGN, StudioHeader, StudioHero, StudioSections, StudioFooter, studioModels } from './studio-home.jsx';
 import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
 import { catalogCompleteness } from './vehicle-catalog.js';
@@ -689,6 +690,7 @@ export function App({ initialData } = {}) {
 
   const compareCars = compare.map((id) => cars.find((car) => car.id === id)).filter(Boolean);
   const homeCars = useMemo(() => featuredCarsForHome(cars,true),[cars]);
+  const studioHomeModels = useMemo(() => STUDIO_DESIGN ? studioModels(cars, today) : [], [cars, today]);
   const routeCar = route.type === 'car' ? findCarBySlug(cars, route.slug) : null;
   const routeArticle = route.type === 'newsArticle' ? publicArticles(news.articles).find((article) => article.slug === route.slug) : null;
   const segmentSeoRows = route.type === 'segment' ? ranked : null;
@@ -861,14 +863,16 @@ export function App({ initialData } = {}) {
 
 
   return (
-    <div className={`appShell biljournal combinationD page-${route.type} ${compare.length ? 'hasComparison' : ''}`} onFocusCapture={revealFocusAboveCompareBar}>
+    <div className={`appShell biljournal combinationD${STUDIO_DESIGN ? ' studio' : ''} page-${route.type} ${compare.length ? 'hasComparison' : ''}`} onFocusCapture={revealFocusAboveCompareBar}>
       <a className="skipLink" href="#main-content" onClick={(event) => { event.preventDefault(); contentRef.current?.focus(); contentRef.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' }); }}>Hoppa till innehållet</a>
-      <header className="siteHeader premiumHeader bilHeader">
-        <AppLink path="/" className="brand brandButton">Elbilsagenten</AppLink>
-        <nav aria-label="Huvudnavigation">
-          {[[ advisorPath(), 'Rådgivaren', 'home' ], [ '/bilar', 'Alla elbilar', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/nyheter', 'Nyheter', 'news' ]].map(([path, label, type]) => <AppLink key={path} path={path} current={(route.type === 'car' || route.type === 'segment' ? 'cars' : route.type === 'newsArticle' ? 'news' : route.type) === type}>{label}{type === 'compare' && compare.length > 0 && <span className="dCompareCount"> ({compare.length})</span>}</AppLink>)}
-        </nav>
-      </header>
+      {STUDIO_DESIGN ? <StudioHeader route={route} navigate={navigate} compareCount={compare.length} advisorPath={advisorPath()} /> : (
+        <header className="siteHeader premiumHeader bilHeader">
+          <AppLink path="/" className="brand brandButton">Elbilsagenten</AppLink>
+          <nav aria-label="Huvudnavigation">
+            {[[ advisorPath(), 'Rådgivaren', 'home' ], [ '/bilar', 'Alla elbilar', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/nyheter', 'Nyheter', 'news' ]].map(([path, label, type]) => <AppLink key={path} path={path} current={(route.type === 'car' || route.type === 'segment' ? 'cars' : route.type === 'newsArticle' ? 'news' : route.type) === type}>{label}{type === 'compare' && compare.length > 0 && <span className="dCompareCount"> ({compare.length})</span>}</AppLink>)}
+          </nav>
+        </header>
+      )}
       <main id="main-content" className="siteMain" ref={contentRef} tabIndex={-1} aria-label="Huvudinnehåll">
       {route.type === 'car' ? (
         dataStatus === 'loading' ? <section className="newsPage"><p role="status">Hämtar bilen...</p></section> : dataStatus === 'error' ? <section className="notFoundPage vehicleContainer"><h1>Biluppgifterna kunde inte hämtas.</h1><p>Försök igen om en stund.</p><button className="uiPrimary" type="button" onClick={() => window.location.reload()}>Försök igen</button></section> : <CarDetailPage
@@ -903,11 +907,15 @@ export function App({ initialData } = {}) {
           navigate={navigate}
           appPath={appPath}
           renderImage={(car, priority = false) => <CarImage key={car.id} car={car} priority={priority} wholeFrame />}
-          catalogPreview={<section className="dWidth dCatalogPreview" aria-labelledby="d-katalog"><h2 id="d-katalog">Bilar ur katalogen</h2><div>
+          question={STUDIO_DESIGN ? <StudioHero cars={cars} models={studioHomeModels} advisor={effectiveAdvisor} setAdvisor={setAdvisor} onSubmit={runAdvisor}
+            status={advisorStatus} result={advisorResult} dataStatus={dataStatus} today={today} navigate={navigate} appPath={appPath} /> : null}
+          catalogPreview={STUDIO_DESIGN ? <StudioSections cars={cars} models={studioHomeModels} compare={compare} onCompare={toggleCompare}
+            onOpenCompare={ids => { setCompare(ids.slice(0, MAX_COMPARE)); navigate('/jamfor'); }}
+            renderImage={car => <CarImage key={car.id} car={car} wholeFrame />} navigate={navigate} appPath={appPath} news={news} /> : <section className="dWidth dCatalogPreview" aria-labelledby="d-katalog"><h2 id="d-katalog">Bilar ur katalogen</h2><div>
             {homeCars.map(car => <AppLink key={car.id} path={'/bilar/' + car.id}>{car.brand} {car.canonicalModel}</AppLink>)}
             <AppLink path="/bilar">Alla elbilar</AppLink>
           </div></section>}
-          newsPreview={<NewsPreview title="Nyheter" articles={news.articles} navigate={navigate} loading={news.loading} error={news.error} illustrated showEmpty />}
+          newsPreview={STUDIO_DESIGN ? null : <NewsPreview title="Nyheter" articles={news.articles} navigate={navigate} loading={news.loading} error={news.error} illustrated showEmpty />}
         />
       )}
 
@@ -942,10 +950,12 @@ export function App({ initialData } = {}) {
       </main>
 
       {!['car', 'compare', 'news', 'newsArticle', 'verification', 'contact', 'privacy', 'ownership', 'sources'].includes(route.type) && <CompareBar cars={compareCars} onRemove={toggleCompare} onClear={() => setCompare([])} />}
+      {STUDIO_DESIGN ? <StudioFooter navigate={navigate} /> : (
       <footer>
         <span><Zap size={16} /> Elbilsagenten · Ditt nästa bilval.</span>
         <div>{[['/kontakt', 'Kontakt'], ['/integritet', 'Dina uppgifter'], ['/verifiering', 'Om våra uppgifter'], ['/kallor', 'Källor och bilder']].map(([path, label]) => <AppLink key={path} path={path}>{label}</AppLink>)}<button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }); document.querySelector('.brandButton')?.focus({ preventScroll: true }); }}><Home size={16} /> Till toppen</button></div>
       </footer>
+      )}
     </div>
   );
 }

@@ -245,7 +245,7 @@ export function RequirementChart({ cars, requirements, today, onCompareAll }) {
 }
 
 export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, advisor, setAdvisor,
-  result, history, status, submittedAdvisor, onSubmit, compare, onCompare, onCompareAll, navigate, appPath, renderImage, catalogPreview, newsPreview, today }) {
+  result, history, status, submittedAdvisor, onSubmit, compare, onCompare, onCompareAll, navigate, appPath, renderImage, catalogPreview, newsPreview, today, question = null }) {
   const [open,setOpen] = useState(null);
   const [shared,setShared] = useState(null);
   const [followUp,setFollowUp] = useState('');
@@ -322,7 +322,7 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
   const heading = loading ? 'Vi letar efter en elbil' : fact ? 'Svar ur katalogen' : entries.length
     ? `${result?.matching_count ?? entries.length} ${(result?.matching_count ?? entries.length) === 1 ? 'version' : 'versioner'} klarar kraven. Visar ${entries.length} ${entries.length === 1 ? 'modell' : 'modeller'}.` : 'Ingen version klarar alla krav.';
   return <div className="consumerHome dHome">
-    <AdvisorQuestion {...{advisor,setAdvisor,submittedAdvisor,interpreted,status,dataStatus,suggestedQuestion,onSubmit,open,setOpen}} disabled={!cars.length} />
+    {question || <AdvisorQuestion {...{advisor,setAdvisor,submittedAdvisor,interpreted,status,dataStatus,suggestedQuestion,onSubmit,open,setOpen}} disabled={!cars.length} />}
     {(loading || result) && <section className="dResults homeAdvisorResults" id="dina-forslag" aria-labelledby="advisor-results-title" aria-busy={loading}>
       <div className="dWidth">
         {dirty && !loading && <p className="dStale" role="status">Frågan har ändrats. Välj Visa råd för att uppdatera.</p>}
