@@ -1,0 +1,14 @@
+{
+  "policy": "AI-generated catalog illustrations. Owner decision 2026-12-11, see AGENTS.md and docs/design/ai-bilbilder.md.",
+  "images": {
+    "volvo|ex30": {
+      "url": "/media/generated/volvo-ex30.webp",
+      "width": 1024,
+      "height": 576,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-11",
+      "checked": "pending",
+      "label": "AI-genererad illustration"
+    }
+  }
+}

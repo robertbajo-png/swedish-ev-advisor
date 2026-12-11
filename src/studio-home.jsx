@@ -10,6 +10,7 @@ import { publicArticles, newsDate, NEWS_CATEGORIES } from './news-presentation.j
 import { coverPhoto, photoCredit } from './biljournal-images.js';
 import { assetPath, sitePath } from './preview-paths.js';
 import imageVariants from './image-variants.json';
+import generatedImages from './generated-car-images.json';
 import './studio.css';
 
 export const STUDIO_DESIGN = import.meta.env.VITE_DESIGN === 'studio';
@@ -48,6 +49,7 @@ export function studioModels(cars, today) {
       name: `${entry.brand} ${vehicleIdentity(entry).model}`,
       body: entry.body !== 'Elbil' ? entry.body : null,
       image: variants.find(car => car.image) || null,
+      generated: generatedImages.images[key] || null,
       price: priced[0]?.price ?? null,
       priceLabel: priced[0] ? vehiclePriceLabel(priced[0], today) : null,
       entryRange: entry.rangeIsTarget ? null : entry.rangeVerified ?? null,
@@ -177,7 +179,11 @@ const SHOWN = 6;
 function ModelCard({ model, selected, onCompare, renderImage, navigate, appPath }) {
   const id = 'st-' + model.entry.id;
   return <article className="stCard" aria-labelledby={id}>
-    <div className="stCardImage">{model.image ? renderImage(model.image) : <span>Ingen godkänd bild av modellen</span>}</div>
+    <div className={'stCardImage' + (model.generated ? ' stCardImage--generated' : '')}>
+      {model.generated ? <><img src={assetPath(model.generated.url)} width={model.generated.width} height={model.generated.height} loading="lazy" decoding="async"
+        alt={`${model.generated.label} av ${model.name}`} /><span className="stAiLabel">{model.generated.label}</span></>
+        : model.image ? renderImage(model.image) : <span>Ingen godkänd bild av modellen</span>}
+    </div>
     <div className="stCardBody">
       <h3 id={id}><VehicleLink car={model.entry} appPath={appPath} navigate={navigate}>{model.name}</VehicleLink></h3>
       <p className="stTagline">{[model.body, model.variants.length === 1 ? '1 version' : `${model.variants.length} versioner`].filter(Boolean).join(' · ')}</p>
@@ -209,8 +215,8 @@ export function StudioSections({ cars, models, compare, onCompare, onOpenCompare
   const test = FILTERS.find(item => item[0] === filter)[2];
   // Models with an approved photo, price and range first; within that, lowest price first.
   const complete = m => (m.price != null) + (m.rangeMax != null) + (m.cargo != null);
-  const ordered = useMemo(() => [...models].filter(m => m.image)
-    .sort((a, b) => complete(b) - complete(a) || (a.price ?? Infinity) - (b.price ?? Infinity)), [models]);
+  const ordered = useMemo(() => [...models].filter(m => m.image || m.generated)
+    .sort((a, b) => !!b.generated - !!a.generated || complete(b) - complete(a) || (a.price ?? Infinity) - (b.price ?? Infinity)), [models]);
   const matching = ordered.filter(test);
   const shown = matching.slice(0, SHOWN);
   const selectedKeys = new Set(compare.map(id => models.find(m => m.variants.some(car => car.id === id))?.key).filter(Boolean));
