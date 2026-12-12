@@ -26,6 +26,29 @@ const ciFetch = (p = project, { green = true, current = true } = {}) => async (u
   return json({ success: true, result: p });
 };
 assert((await checkTarget(config, { fetchImpl: ciFetch() })).budget_binding_preserved);
+const pagesOrigin = 'https://8c032e43.elbilsagenten.pages.dev';
+const canonical = { id: '8c032e43-9b86-4b86-8008-39045384634d', url: pagesOrigin, project_name: 'elbilsagenten',
+  environment: 'production', latest_stage: { status: 'success' },
+  deployment_trigger: { metadata: { branch: 'main', commit_hash: 'b'.repeat(40) } } };
+const resolve = canonical_deployment => checkTarget(config, {
+  resolveDeployment: true, fetchImpl: ciFetch({ ...project, canonical_deployment }),
+});
+assert.equal((await resolve(canonical)).read_origin, pagesOrigin);
+assert.equal((await resolve(canonical)).revision, 'b'.repeat(40));
+for (const patch of [{ environment: 'preview' }, { project_name: 'another' }, { url: ORIGIN },
+  { url: pagesOrigin + '?redirect=1' }, { deployment_trigger: { metadata: { branch: 'preview' } } },
+  { latest_stage: { status: 'failure' } }]) {
+  await assert.rejects(resolve({ ...canonical, ...patch }));
+}
+const expectedUpload = { baseline: '4c4e87b1-6476-4d60-942b-1e9faab00f38', message: 'production-news:' + 'c'.repeat(64) + ':1234:1' };
+const uploaded = { ...canonical, deployment_trigger: { metadata: { branch: 'main', commit_hash: env.DEPLOY_SHA, commit_message: expectedUpload.message } } };
+const verifyUpload = (canonical_deployment, expectations = expectedUpload) => checkTarget(config, {
+  resolveDeployment: true, expectedUpload: expectations, fetchImpl: ciFetch({ ...project, canonical_deployment }),
+});
+assert.equal((await verifyUpload(uploaded)).revision, env.DEPLOY_SHA);
+await assert.rejects(verifyUpload(canonical), /does not match the authorized upload/);
+await assert.rejects(verifyUpload(uploaded, { ...expectedUpload, baseline: uploaded.id }), /does not match the authorized upload/);
+await assert.rejects(verifyUpload(uploaded, { ...expectedUpload, message: expectedUpload.message + '0' }), /does not match the authorized upload/);
 for (const patch of [{ name: 'seekev-ai-preview' }, { production_branch: 'another' }, { deployment_configs: {} }]) {
   await assert.rejects(checkTarget(config, { fetchImpl: ciFetch({ ...project, ...patch }) }));
 }
@@ -37,7 +60,13 @@ for (const status of [401, 403, 429, 503]) {
     ? new Response('private provider response; do not log', { status })
     : ciFetch()(url, opts);
   await assert.rejects(checkTarget(config, { fetchImpl }), error => {
-    const message = productionDeliveryDiagnostic(error);
+    const message = productionDeliveryDiagnostic(error, 'check');
+    assert.match(message, /^Before upload/);
+    assert.match(productionDeliveryDiagnostic(error, 'resolve-after-upload', 'true'),
+      /^Upload command completed\. Production version unconfirmed\. Cloudflare API returned HTTP/);
+    assert.doesNotMatch(productionDeliveryDiagnostic(error, 'resolve-after-upload', 'false'), /Upload command completed/);
+    assert.match(productionDeliveryDiagnostic(new Error('private provider response'), 'verify-public'),
+      /^Public domain unverified\. Production news delivery failed/);
     return message.includes(`HTTP ${status}`) && !message.includes('private provider response');
   });
 }
@@ -52,11 +81,15 @@ const rss = rows => new Response('<?xml version="1.0"?><rss version="2.0" xmlns:
   '<item><guid>' + ORIGIN + '/nyheter/' + row.slug + '/</guid></item>').join('') + '</channel></rss>',
   { headers: { 'content-type': 'application/rss+xml; charset=utf-8' } });
 const currentHome = `<html><head><meta name="public-content-version" content="${PUBLIC_CONTENT_VERSION}" /></head><body><main><h1>Synthetic home</h1></main><script id="public-page-data" type="application/json">{}</script></body></html>`;
-const snapshotFetch = (rows, live = [article], feed = () => rss(rows), home = currentHome) => async (url, options) => {
+const snapshotFetch = (rows, live = [article], feed = () => rss(rows), home = currentHome, readOrigin = ORIGIN) => async (url, options) => {
   assert.equal(options.method, 'GET');
+  if (String(url).startsWith(readOrigin)) {
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.headers, undefined, 'Provider credentials must stay off asset reads');
+  }
   if (String(url).endsWith('/nyheter/rss.xml')) return feed();
-  if (String(url) === ORIGIN + '/') return new Response(home);
-  if (String(url).startsWith(ORIGIN)) return json({ records: live });
+  if (String(url) === readOrigin + '/') return new Response(home);
+  if (String(url).startsWith(readOrigin)) return json({ records: live });
   assert.equal(options.headers.apikey, publicKey);
   return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json',
     'content-range': rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0' } });
@@ -64,6 +97,13 @@ const snapshotFetch = (rows, live = [article], feed = () => rss(rows), home = cu
 const publicConfig = { url: 'https://eutcryxbitudllcnpnex.supabase.co', key: publicKey };
 const unchanged = await snapshot(publicConfig, { fetchImpl: snapshotFetch([article]) });
 assert.equal(unchanged.upload_required, false);
+assert.deepEqual(await snapshot(publicConfig, {
+  readOrigin: pagesOrigin, fetchImpl: snapshotFetch([article], [article], () => rss([article]), currentHome, pagesOrigin),
+}), unchanged);
+await assert.rejects(snapshot(publicConfig, {
+  readOrigin: pagesOrigin, fetchImpl: snapshotFetch([article], [article],
+    () => new Response('fixture body', { status: 403, headers: { 'cf-mitigated': 'challenge' } }), currentHome, pagesOrigin),
+}), /HTTP 403 path=\/nyheter\/rss.xml challenge=true/);
 assert.equal(authorizeProductionRedeploy(unchanged), unchanged);
 const redeploy = { GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main',
   NEWS_PRODUCTION_REDEPLOY_HASH: unchanged.snapshot_hash };
@@ -86,18 +126,23 @@ await assert.rejects(snapshot(publicConfig, { fetchImpl: snapshotFetch([article]
 await assert.rejects(snapshot(publicConfig, { fetchImpl: snapshotFetch([]) }));
 await assert.rejects(snapshot({ ...publicConfig, key: 'not-a-public-key' }, { fetchImpl: snapshotFetch([article]) }));
 await assert.rejects(snapshot(publicConfig, { fetchImpl: snapshotFetch([{ ...article, status: 'draft' }]) }));
-const htmlFetch = ({ missing = false, noindex = false } = {}) => async (url, options) => {
+const htmlFetch = ({ missing = false, noindex = false, readOrigin = ORIGIN, canonicalOrigin = ORIGIN } = {}) => async (url, options) => {
   assert.equal(options.method, 'GET');
-  if (url === ORIGIN + '/') return new Response(missing ? '<html>Missing public HTML</html>' : currentHome);
+  assert(url.startsWith(readOrigin));
+  if (url === readOrigin + '/') return new Response(missing ? '<html>Missing public HTML</html>' : currentHome);
   if (url.endsWith('/nyheter/rss.xml')) return missing ? rss([]) : rss([article]);
   if (url.endsWith('/data/news_articles.json')) return json({ records: [article] });
-  return new Response(url.endsWith('/sitemap.xml') ? `<urlset><loc>/nyheter/${article.slug}</loc></urlset>`
-    : missing ? '<html>Unavailable</html>' : '<html>Syntetiskt test &amp; kontroll NewsArticle</html>',
+  return new Response(url.endsWith('/sitemap.xml') ? `<urlset><loc>${ORIGIN}/nyheter/${article.slug}</loc></urlset>`
+    : missing ? '<html>Unavailable</html>' : `<html><link rel="canonical" href="${canonicalOrigin}/nyheter/${article.slug}">Syntetiskt test &amp; kontroll NewsArticle</html>`,
   { headers: noindex ? { 'x-robots-tag': 'noindex' } : {} });
 };
 assert((await verify([article], { fetchImpl: htmlFetch() })).production_news_verified);
 await assert.rejects(verify([article], { fetchImpl: htmlFetch({ missing: true }) }));
 await assert.rejects(verify([article], { fetchImpl: htmlFetch({ noindex: true }) }));
+assert.equal((await verify([article], { readOrigin: pagesOrigin, fetchImpl: htmlFetch({ readOrigin: pagesOrigin, noindex: true }) })).verification,
+  'canonical-deployment');
+await assert.rejects(verify([article], { readOrigin: pagesOrigin, fetchImpl: htmlFetch({ readOrigin: pagesOrigin, canonicalOrigin: pagesOrigin }) }),
+  /unexpected canonical URL/);
 assert.equal(newsHash([article]).length, 64);
 assert(FUNCTION_SOURCE_PATHS.includes('src/spec-qualifications.js'), 'Range qualification is shared by the actual deployed advisor');
 assert(FUNCTION_SOURCE_PATHS.includes('src/advisor-redirect.js'), 'Legacy advisor redirect must be included in the deployed functions');
@@ -151,6 +196,14 @@ for (const file of ['news.yml', 'news-production-distribution.yml']) {
     assert.equal(worker.steps.find(s => s.run === 'bun install --frozen-lockfile').if, undefined,
       'Unchanged snapshots still need parse5 for the GET-only deployment verifier');
     assert(source.includes('production_news_distribution.mjs confirm'));
+    const snapshotStep = worker.steps.find(s => s.id === 'snapshot');
+    assert.equal(snapshotStep.env.NEWS_PRODUCTION_READ_ORIGIN, '${{ steps.baseline.outputs.read_origin }}');
+    assert(!JSON.stringify(snapshotStep).includes('CLOUDFLARE_API_TOKEN'));
+    assert(worker.steps.findIndex(s => s.id === 'baseline') < worker.steps.indexOf(snapshotStep));
+    const privateVerify = worker.steps.find(s => s.run === 'node scripts/production_news_distribution.mjs verify');
+    const publicVerify = worker.steps.find(s => s.run === 'node scripts/production_news_distribution.mjs verify-public');
+    assert.equal(privateVerify.env.NEWS_PRODUCTION_READ_ORIGIN, '${{ steps.verified_target.outputs.read_origin }}');
+    assert(worker.steps.indexOf(privateVerify) < worker.steps.indexOf(publicVerify));
     assert(source.includes('verify_deployment.mjs https://elbilsagenten.se --production'));
     const sitemap = worker.steps.find(s => s.name === 'Prepare approved sitemap from the current published snapshot');
     assert(sitemap?.run.includes('generate_sitemap.py'));

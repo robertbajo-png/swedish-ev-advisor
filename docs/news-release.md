@@ -190,7 +190,16 @@ canonical catalog, runtime functions and advisor budget binding. The older previ
 distributor retains its preview-only target. A delivery retry never buys another
 article. The schedule also catches a missed post-publication deployment.
 
-If the Cloudflare check reports HTTP 401 or 403, verify the existing Pages
+After exact-main CI, the distributor resolves the current production deployment
+through the authenticated Pages project API. It reads the published snapshot
+from that deployment's fixed URL without credentials or redirects. Immediately
+before upload it checks that production still points to the same deployment.
+After an upload it verifies the new deployment and binds it to the revision,
+snapshot hash and workflow attempt. The canonical links, RSS and sitemap retain
+the public domain. The workflow reports the public-domain check in a separate
+step, including a Cloudflare challenge if one prevents verification.
+
+If the Cloudflare API check reports HTTP 401 or 403, verify the existing Pages
 credential and replace it in the same GitHub environment if expired, without
 adding permissions or changing either budget. A manual dispatch on `main`
 can set `redeploy_hash` to the exact SHA-256 of the current nonempty published
