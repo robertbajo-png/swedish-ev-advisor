@@ -282,6 +282,7 @@ jobs:
           done
           node scripts/verify_news_photos.mjs
           node scripts/verify_studio_ui.mjs
+          bun run verify:news-ui
           bun run verify:public-content-ui
       - name: Preserve UI diagnostics
         if: always()

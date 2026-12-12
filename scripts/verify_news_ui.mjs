@@ -52,7 +52,9 @@ try {
     await page.screenshot({ path: fileURLToPath(new URL(`article-${name}.png`, out)), fullPage: true });
   }
   await page.goto(base + '/');
-  await page.getByRole('heading', { name: 'Nyheter', exact: true }).waitFor();
+  const newsTitle = process.env.VITE_DESIGN === 'classic' ? 'Nyheter' : 'Senaste elbilsnyheterna';
+  await page.getByRole('heading', { name: newsTitle, exact: true }).waitFor();
+  await page.getByRole('link', { name: records[0].title, exact: true }).waitFor();
   await page.goto(base + '/bilar/kia-ev6-rwd');
   await page.getByRole('heading', { name: 'Nyheter om modellen' }).waitFor();
   await page.unroute('**/data/news_articles.json');
