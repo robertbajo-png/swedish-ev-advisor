@@ -8,5 +8,10 @@
     "digest": "3813b32236fd76a00d6343a121f8fc25930f1d6c8969fe5ed56fbb16170d6f75",
     "reviewer": "independent-qa",
     "screensSha256": "d610add6b52aa7c6861c3de572e93252c5232b015dd4274964d760f0bda59743"
+  },
+  "nyhet-0984b9d3-531a-52ed-a339-438f802bc6ac": {
+    "digest": "eb9d93e1e6280e0e77c240aa2966bcc305e4d05adf85fa0b838169a4bee72e9a",
+    "reviewer": "independent-qa",
+    "screensSha256": "c34384b1ca9c51fdc6adc7c53c53be29c0e55b699dc741750592b472f264f029"
   }
 }

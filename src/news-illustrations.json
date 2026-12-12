@@ -32,5 +32,22 @@
     "caption": "AI-genererad illustration",
     "credit": "Elbilsagenten",
     "kind": "ai-illustration"
+  },
+  "nyhet-0984b9d3-531a-52ed-a339-438f802bc6ac": {
+    "state": "reviewed",
+    "key": "2b7681fb04db1d33d141b90ec77210156bc298ae8fbb35670b72dd15899b1917",
+    "id": "0984b9d3-531a-52ed-a339-438f802bc6ac",
+    "slug": "nyhet-0984b9d3-531a-52ed-a339-438f802bc6ac",
+    "title": "Rapporterat: Elbilar stod för 38 procent av tyska nyregistreringar i november",
+    "intro": "Enligt The Driven stod batterielektriska bilar för 38 procent av nyregistreringarna i Tyskland i november.",
+    "published_at": "2026-12-12T12:24:44.039275+00:00",
+    "url": "/media/news/ai-2b7681fb04db1d33d141b90ec77210156bc298ae8fbb35670b72dd15899b1917.webp",
+    "sha256": "aa4c052134f5157cad4bca6a527e5ad35855759f8109dfc4d239a61eb497583c",
+    "width": 1672,
+    "height": 941,
+    "alt": "En blå elbil laddas framför en bilhall med tysk flagga.",
+    "caption": "AI-genererad illustration",
+    "credit": "Elbilsagenten",
+    "kind": "ai-illustration"
   }
 }
