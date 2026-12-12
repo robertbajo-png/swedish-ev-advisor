@@ -118,7 +118,7 @@ export function StudioHero({ cars, models, advisor, setAdvisor, onSubmit, status
   return <section className="stHero" aria-labelledby="home-heading">
     <div className="stHeroMedia">
       <img src={assetPath(heroImage.url)} srcSet={heroImage.variants.map(v => `${assetPath(v.url)} ${v.width}w`).join(', ')}
-        sizes="100vw" width={heroImage.width} height={heroImage.height} alt="" fetchPriority="high" decoding="async" />
+        sizes="(min-width: 1440px) 1037px, (min-width: 900px) 72vw, 100vw" width={heroImage.width} height={heroImage.height} alt="" fetchPriority="high" decoding="async" />
       <p className="stCredit">{heroImage.subject} · {heroImage.label}</p>
     </div>
     <div className="stContainer stHeroInner">
@@ -208,18 +208,20 @@ export function StudioSections({ cars, models, compare, compareLimitReached, onC
     <section className="stSection" id="katalogen" aria-labelledby="st-katalog">
       <div className="stContainer">
         <p className="stEyebrow"><span className="stNum">.01</span> Katalogen</p>
-        <div className="stSectionHead">
+        <div className="stCatalogHead">
           <h2 id="st-katalog">Utforska Sveriges elbilar</h2>
-          <p>Jämför pris, räckvidd och utrymme för {models.length} modeller och {cars.length} versioner. Här visas den billigaste versionen per modell som matchar ditt val.</p>
-        </div>
-        <div className="stFilters" role="group" aria-label="Filtrera katalogen">
-          {groups.map(({key, label, matches}) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
-            {label} <span className="stFilterCount">{matches.length}</span></button>)}
+          <div className="stFilters" role="group" aria-label="Filtrera katalogen">
+            {groups.map(({key, label, matches}) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {label} <span className="stFilterCount">{matches.length}</span></button>)}
+          </div>
         </div>
         {shown.length ? <div className="stGrid">{shown.map(model => <ModelCard key={model.entry.id} model={model}
           selected={compare.includes(model.entry.id)} {...{ compareLimitReached, onCompare, renderImage, navigate, appPath }} />)}</div>
           : <p className="stEmpty">Inga modeller i katalogen matchar filtret just nu.</p>}
-        <p className="stMore"><Link path="/bilar" navigate={navigate} className="stShowAll">Visa alla {models.length} modeller <span aria-hidden="true">→</span></Link></p>
+        <div className="stMore">
+          <Link path="/bilar" navigate={navigate} className="stShowAll">Visa alla {models.length} modeller <span aria-hidden="true">→</span></Link>
+          <p>Jämför pris, räckvidd och utrymme för {models.length} modeller och {cars.length} versioner. Här visas den billigaste versionen per modell som matchar ditt val.</p>
+        </div>
       </div>
     </section>
 

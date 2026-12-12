@@ -1,6 +1,6 @@
 // Run against the default local preview with the public catalog snapshot.
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import { launchQaBrowser } from './qa_browser.mjs';
@@ -47,6 +47,34 @@ async function visit(page, path = '/') {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflow');
 }
 
+async function checkStudioLayout(page) {
+  const { width } = page.viewportSize();
+  const problems = await page.evaluate(() => {
+    const issues = [];
+    const el = selector => document.querySelector(selector);
+    const box = selector => el(selector).getBoundingClientRect();
+    const panel = box('.stKeyline');
+    const transition = box('.stHero').bottom - parseFloat(getComputedStyle(el('.stHero')).getPropertyValue('--st-overlap'));
+    if (panel.top >= transition || panel.bottom <= transition) issues.push('panel placement');
+    if (box('.stChips').bottom > panel.top || box('.stCredit').bottom > panel.top ||
+        panel.bottom > box('#st-katalog').top) issues.push('overlap');
+    if ([...document.querySelectorAll('.stKeyline div, .stAsk, .stChips, .stGrid')].some(node =>
+      node.scrollWidth > node.clientWidth + 1)) issues.push('overflow');
+    for (const selector of ['.stAsk', '.stAsk button', '.stKeyline', '.stCard', '.stFilters button']) {
+      const style = getComputedStyle(el(selector));
+      if (parseFloat(style.borderTopLeftRadius) < 10) issues.push(selector + ' corners');
+      if (style.animationName !== 'none' || parseFloat(style.transitionDuration) > .001) issues.push(selector + ' motion');
+    }
+    return issues;
+  });
+  assert.deepEqual(problems, [], 'Studio layout at ' + width + 'px: ' + problems.join(', '));
+  if (width === 390 || width === 1440) {
+    await mkdir('data/local/design-qa', { recursive: true });
+    await page.screenshot({ path: 'data/local/design-qa/studio-' + width + '.png',
+      clip: { x: 0, y: 0, width, height: Math.ceil(await page.locator('.stCardImage').first().evaluate(el => el.getBoundingClientRect().bottom)) } });
+  }
+}
+
 async function checkA11y(page, label) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   for (const violation of violations) errors.push([label, violation.id, violation.nodes[0].target, violation.nodes[0].failureSummary]);
@@ -72,6 +100,7 @@ async function checkComparison(page, ids, expected) {
 try {
   const desktop = await open(1440, 900);
   await visit(desktop);
+  await checkStudioLayout(desktop);
   const logo = desktop.getByRole('link', { name: 'Elbilsagenten, startsidan', exact: true });
   assert.equal(await logo.getAttribute('href'), '/');
   assert.deepEqual(await desktop.locator('.stWordmark').allTextContents(), ['Elbilsagenten', 'Elbilsagenten']);
@@ -86,6 +115,9 @@ try {
   assert.deepEqual(await trend.locator('dd').allTextContents(), ['417 km', '383 l', '100 kW']);
   assert.match(await trend.innerText(), /DC-laddning/);
   await checkA11y(desktop, 'home');
+  await desktop.emulateMedia({ reducedMotion: 'no-preference' });
+  assert(await desktop.locator('.stCard').first().evaluate(card => parseFloat(getComputedStyle(card).transitionDuration) > 0));
+  await desktop.emulateMedia({ reducedMotion: 'reduce' });
   await desktop.locator('.stFilters button').filter({ hasText: '430 km' }).click();
   const card = desktop.locator('.stCard').filter({ hasText: 'Kia EV2' });
   assert.equal(await card.locator('a').getAttribute('href'), '/bilar/' + kia);
@@ -119,8 +151,10 @@ try {
   assert(await sameModel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const mobile = await open(390, 844);
   await visit(mobile);
-  for (const width of [320, 370, 390, 768]) {
+  for (const width of [900, 1024, 1280, 320, 370, 390, 768]) {
     await mobile.setViewportSize({ width, height: 844 });
+    await checkStudioLayout(mobile);
+    if (width >= 900) continue;
     assert(await mobile.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
       const logo = box('.stHeader .stWordmark');
