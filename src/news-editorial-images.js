@@ -2,6 +2,7 @@ import { approvedNewsImage, isPublishedArticle } from './news-presentation.js';
 import { reviewedNewsPhoto } from './biljournal-images.js';
 import editorialPhotos from './news-editorial-images.json' with { type: 'json' };
 import topics from './news-topic-images.json' with { type: 'json' };
+import illustrations from './news-illustrations.json' with { type: 'json' };
 
 export function topicNewsImage(article) {
   if (!isPublishedArticle(article)) return null;
@@ -12,6 +13,9 @@ export function topicNewsImage(article) {
 
 export function editorialNewsImage(article, { allowTopic = true } = {}) {
   if (!isPublishedArticle(article)) return null;
+  const art = illustrations[article.slug];
+  if (art?.state === 'reviewed' && art.id === article.id && art.slug === article.slug &&
+      art.title === article.title && art.intro === article.intro && art.published_at === article.published_at) return art;
   const approved = approvedNewsImage(article);
   if (approved) {
     const photo = reviewedNewsPhoto(approved);

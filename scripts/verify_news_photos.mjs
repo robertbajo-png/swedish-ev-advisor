@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { parse } from 'parse5';
 import { editorialNewsImage, topicNewsImage } from '../src/news-editorial-images.js';
+import illustrations from '../src/news-illustrations.json' with { type: 'json' };
 
 const root = 'dist';
 const records = JSON.parse(await readFile(root + '/data/news_articles.json')).records;
@@ -18,14 +19,17 @@ const cards = new Map();
 for (const card of listing.filter(node => hasClass(node, 'newsStory'))) {
   const elements = [...walk(card)];
   const link = elements.find(node => hasClass(node, 'newsReadLink'));
-  cards.set(attr(link, 'href'), elements.find(node => node.tagName === 'img'));
+  cards.set(attr(link, 'href'), {image:elements.find(node => node.tagName === 'img'),elements});
 }
 const verified = new Set();
 for (const article of records) {
   const primary = editorialNewsImage(article);
   const localBackup = topicNewsImage(article);
   for (const image of [primary, localBackup]) {
-    assert(image?.alt && image.credit && image.source_url && image.license_url, 'Missing photo or attribution: ' + article.slug);
+    if (image === illustrations[article.slug] && image?.kind === 'ai-illustration') {
+      assert(image.alt && image.credit && image.caption.startsWith('AI-genererad illustration.'));
+      assert.match(image.url, /^\/media\/news\/ai-[a-f0-9]{64}\.webp$/);
+    } else assert(image?.alt && image.credit && image.source_url && image.license_url, 'Missing photo or attribution: ' + article.slug);
     assert([image.width, image.height].every(size => Number.isSafeInteger(size) && size > 0), 'Missing photo dimensions: ' + article.slug);
     if (!image.url.startsWith('/') || verified.has(image.url)) continue;
     assert.match(image.url, /^\/media\/[\w/-]+\.(?:webp|jpg|png)$/);
@@ -40,7 +44,12 @@ for (const article of records) {
   assert(photo && attr(photo, 'src') === primary.url && attr(photo, 'alt') === primary.alt, 'Missing rendered article photo: ' + route);
   assert(cards.has(route), 'Missing news card: ' + route);
   const cardPhoto = editorialNewsImage(article, { allowTopic: false });
-  const cardImage = cards.get(route);
+  const {image:cardImage,elements} = cards.get(route);
+  if (primary.kind === 'ai-illustration') {
+    for (const nodes of [elements,[...walk(figure)]]) {
+      assert(nodes.some(node=>node.nodeName==='#text' && node.value===primary.caption),'Missing AI disclosure: '+route);
+    }
+  }
   if (cardPhoto) assert(cardImage && attr(cardImage, 'src') === cardPhoto.url && attr(cardImage, 'alt') === cardPhoto.alt, 'Missing specific news card photo: ' + route);
   else assert(!cardImage, 'No generic illustration on a text-only news card: ' + route);
 }
