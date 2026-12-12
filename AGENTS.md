@@ -80,8 +80,9 @@ Permanent project rules for the Swedish EV Advisor codebase.
   generation, use the standard prompt in `docs/design/ai-bilbilder.md`, be
   registered in `src/generated-car-images.json`, and be visibly labelled
   "AI-genererad illustration" wherever it is shown (EU AI Act art. 50(4)).
-  Before publication, check it against the manufacturer's official Swedish image
-  for model, generation and body shape. Never use a press photo as generation input.
+  On 2026-12-12 the owner removed the requirement to check each illustration
+  against the manufacturer's official Swedish image before publication; the
+  visible label is the safeguard. Never use a press photo as generation input.
   This exception covers catalog/car images only, not news images or other models' photos.
 
 ## Engineering Rules

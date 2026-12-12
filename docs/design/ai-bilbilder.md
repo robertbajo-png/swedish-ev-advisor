@@ -7,10 +7,11 @@ Byt bara ut `[MÄRKE MODELL, GENERATION/ÅR]`. Allt annat ska vara exakt lika f�
 
 ## Arbetsgång per modell
 1. Generera bilden med prompten ovan. Använd inte en pressbild som förlaga.
-2. Snabbkontroll mot tillverkarens svenska konfigurator: rätt modell, generation och karossform, och inga uppenbara fel på front eller ljus.
-3. Spara bilden som `public/media/generated/<märke>-<modell>.webp`.
-4. Lägg till en rad i `src/generated-car-images.json` med nyckel `märke|modell` (gemener) och sätt `checked` till kontrolldatum.
-5. Etiketten "AI-genererad illustration" visas automatiskt på kortet.
+2. Spara bilden som `public/media/generated/<märke>-<modell>.webp`.
+3. Lägg till en rad i `src/generated-car-images.json` med nyckel `märke|modell` (gemener).
+4. Etiketten "AI-genererad illustration" visas automatiskt på kortet.
+
+Ingen kontroll mot tillverkarens bild krävs (ägarbeslut 12 december 2026). Märkningen nedan är skyddet.
 
 ## Märkning
 "AI-genererad illustration av [modell]. Färg och utrustning kan skilja sig från verkliga versioner." Etiketten ska synas vid bilden, inte bara i sidfoten.
