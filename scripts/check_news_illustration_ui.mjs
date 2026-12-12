@@ -37,7 +37,7 @@ try {
       await figure.scrollIntoViewIfNeeded();
       await figure.locator('img').evaluate(i=>i.decode());
       assert(await figure.locator('figcaption').isVisible());
-      assert((await figure.innerText()).includes(item.caption));
+      assert.equal((await figure.innerText()).trim(),'AI-genererad illustration');
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await figure.screenshot({path:output+'/'+name+'-'+width+'.png'});
       console.log(name,width,'ok');

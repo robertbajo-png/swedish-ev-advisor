@@ -27,7 +27,7 @@ test('each AI file has a unique reviewed article, disclosure and verified bytes'
     assert.equal(queue([art],registry)[0].state,'ready');
     assert.equal(art.kind,'ai-illustration');
     assert.equal(art.url,'/media/news/ai-'+art.key+'.webp');
-    assert.match(art.caption,/^AI-genererad illustration\. /);
+    assert.equal(art.caption,'AI-genererad illustration');
     assert(art.alt && art.credit && !hashes.has(art.sha256));
     hashes.add(art.sha256);
     const bytes=await readFile(new URL('../public'+art.url,import.meta.url));
