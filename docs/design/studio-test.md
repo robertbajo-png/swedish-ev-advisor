@@ -1,29 +1,17 @@
-# Studio: test av ny startsidedesign (11 december 2026)
+# Polestar / Studio (12 december 2026)
 
-Status: **färdig för granskning, inte godkänd för publicering.** Enligt `sandsten.md` ska en större designändring granskas här och godkännas separat.
+## Bygge
 
-## Hur testet slås på
-- Byggflagga: `VITE_DESIGN=studio`. Utan flaggan renderas Sandsten exakt som tidigare (header, sidfot och startsida oförändrade).
-- Lokalt: `VITE_DESIGN=studio bun run dev`.
+Studio är standard i Vite, både för klienten och vid förrendering. `scripts/build_release.mjs` väljer uttryckligen `VITE_DESIGN=studio` för hela releasebygget. För lokal jämförelse med Sandsten, ange `VITE_DESIGN=classic` före start eller bygge. Använd samma val för klient och server.
 
-## Vad som ingår
-- `src/studio-home.jsx`, `src/studio.css`: topbar, hero med frågefält och svarskort, .01 Katalogen, .02 Jämför, .03 Så funkar det, .04 Nyheter och sidfot.
-- `src/home.jsx`: ny valfri prop `question`, som ersätter frågerutan. Hela det befintliga svaret (källor, alternativ, följdfrågor, mätvärden) renderas oförändrat under hero.
-- Archivo variabelt typsnitt (OFL 1.1) lokalt i `public/fonts/`.
+## Gränssnitt
 
-## Data
-- Ingen data är hårdkodad. Nyckeltal, katalogkort, jämförelsetabell och nyheter räknas från samma validerade katalog (`public_ev_variants`) och publika nyhetsdata som resten av sajten. Svarskortet använder rådgivarens befintliga transport (`runAdvisor`).
-- Frånpris = lägsta aktuella pris bland modellens versioner. Kampanjpriser vars giltighetstid har passerat räknas inte. Kronor per km = frånpris delat med instegsversionens WLTP-räckvidd.
+- `src/studio-home.jsx` och `src/studio.css` innehåller huvudmeny, frågefält, katalog, jämförelse, förklaring, nyheter och sidfot. Länkarna ligger på en andra rad på mobil. Archivo laddas lokalt.
+- Rådgivarens svar i `src/home.jsx` börjar med förslaget. Alternativ, följdfrågor, krav och källor ligger i samma flöde, utan ett andra svar i sidhuvudet.
+- Katalogen visar sex modeller per urval och länkar till alla bilar. Bild, pris, fakta, länk och jämförelse avser samma version. Vid ett aktivt filter används den billigaste versionen som uppfyller filtret. Utgångna kampanjpriser används inte.
+- Bilbilderna visas i färg direkt. Modellillustrationerna i `src/generated-car-images.json` märks med "AI-genererad illustration". Nyheterna använder sitt eget granskade bildregister.
 
-## Beslut (12 december 2026)
-1. Bildmaterial: löst med ägarens AI-illustrationer (Nano Banana), en per katalogmodell, i `src/generated-car-images.json`. I studioläget ersätter de fotona överallt (startsida, /bilar, /jamfor, bilsidor och rådgivarens svar) och märks alltid "AI-genererad illustration". Hero använder en illustration av Polestar 3 med märkning i stället för Inster-fotot.
-2. Mobilmeny: ingen hamburgermeny, i linje med #167. Länkarna ligger i en andra rad.
-3. Dubbel visning av svaret: svarskortet i hero är nu en kort sammanfattning (bil, version, första skälet, närmaste alternativ). Skäl, kompromisser, nyckeltal och källor visas bara i det fullständiga svaret under hero.
-4. /bilar, /jamfor, bilsidor och svaret har fått studiostilen genom att de gamla färgvariablerna pekas om i `studio.css`: monokromt, Archivo med lätta rubriker, raka hörn, guld bara som liten accent. Katalogkorten är svartvita tills man pekar på dem.
+## Katalog och kontroller
 
-Startsidans katalog visar 12 modeller i tre kolumner (två på surfplatta, en på mobil) och en knapp som visar alla modeller på plats.
-
-## Kontroller gjorda
-- 1440 px och 390 px utan horisontell scroll.
-- `verify:static-content` passerar efter `build` + `prerender` i standardläge.
-- `verify:public-content-ui` och `verify:kombination-d` fallerar likadant med och utan ändringen i testmiljön. Det beror på webbläsarversion och saknat lokalt API, så de bör köras i CI.
+- ID.3 Neo Trend: kör `scripts/volkswagen_id3_specs_intake.py --output <privat katalog>` och använd `scripts/refresh_volkswagen_id3_specs.mjs` med samma katalog och befintlig TLS-anslutning. Den förberedda planen kräver ny hämtning och identiskt underlag före uppdatering. Prisbeviset behålls separat. På kortet visas DC-laddning när dragvikt saknas men laddningen är verifierad.
+- CI bygger först den klassiska versionen för befintliga regressionstester och sedan standardversionen för kontroll av statiska sidor, nyhetsbilder, mobil, dator, tillgänglighet och storleksbudget. `scripts/verify_studio_ui.mjs` använder en lokal förhandsvisning och gör inga betalda anrop.

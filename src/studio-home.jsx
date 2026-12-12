@@ -1,4 +1,4 @@
-// Studio design test (VITE_DESIGN=studio). Presentation only: every number,
+// Studio is the default presentation. Every number,
 // car, answer and article comes from the same validated catalog, advisor
 // transport and public news snapshot as the current home page.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -166,7 +166,9 @@ function ModelCard({ model, selected, compareLimitReached, onCompare, renderImag
       <dl className="stSpecs">
         <div><dt>Räckvidd WLTP</dt><dd>{model.range != null ? (entry.rangeInterval || n(model.range) + ' km') : '—'}</dd></div>
         <div><dt>Bagage</dt><dd>{model.cargo != null ? n(model.cargo) + ' l' : '—'}</dd></div>
-        <div><dt>Dragvikt</dt><dd>{model.tow === 0 ? 'Ej släp' : model.tow != null ? n(model.tow) + ' kg' : '—'}</dd></div>
+        {model.tow == null && entry.dcVerified != null
+          ? <div><dt>DC-laddning</dt><dd>{n(entry.dcVerified)} kW</dd></div>
+          : <div><dt>Dragvikt</dt><dd>{model.tow === 0 ? 'Ej släp' : model.tow != null ? n(model.tow) + ' kg' : '—'}</dd></div>}
       </dl>
       <div className="stCardFoot">
         <p className="stPrice">{model.price != null ? <>{n(model.price)} kr<span>{model.priceLabel}</span></> : <><small>Pris</small> Ej verifierat</>}</p>

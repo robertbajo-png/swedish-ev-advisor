@@ -217,6 +217,7 @@ jobs:
       - run: bun run verify:kia-spec-sync
       - run: bun run verify:skoda-specs
       - run: bun run verify:skoda-spec-sync
+      - run: node --test tests/volkswagen-id3-specs.test.mjs
       - run: bun run verify:press-images
       - run: bun run verify:vehicle-catalog
       - run: bun run verify:decision-metrics
@@ -227,7 +228,10 @@ jobs:
       - run: bun run verify:toyota-grade-discovery
       - run: bun run verify:toyota-configurator
       - run: bun scripts/verify_function_package.mjs
-      - run: bun run seo:build
+      - name: Build classic UI for regression coverage
+        env:
+          VITE_DESIGN: classic
+        run: bun run seo:build
       - run: bun run verify:seo
       - run: node scripts/run_python.mjs -m unittest discover -s tests -p test_search_console_report.py -v
       - run: node scripts/run_python.mjs -m unittest discover -s tests -p test_seo_routes.py -v
@@ -241,6 +245,8 @@ jobs:
             bunx playwright install --with-deps chromium
           fi
       - name: Verify accessibility and UI regressions
+        env:
+          VITE_DESIGN: classic
         run: |
           node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5174 --strictPort > /tmp/seekev-ui-preview.log 2>&1 &
           preview_pid=$!
@@ -262,6 +268,20 @@ jobs:
           bun run verify:price-evidence-ui
           bun run verify:journal-ui
           bun run verify:news-ui
+          bun run verify:public-content-ui
+      - name: Verify default Polestar build and browser flows
+        run: |
+          bun run seo:build
+          bun run verify:static-content
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5174 --strictPort > /tmp/seekev-ui-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid"' EXIT
+          for attempt in {1..40}; do
+            if curl --fail --silent http://127.0.0.1:5174/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/verify_news_photos.mjs
+          node scripts/verify_studio_ui.mjs
           bun run verify:public-content-ui
       - name: Preserve UI diagnostics
         if: always()

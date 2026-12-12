@@ -25,6 +25,7 @@ export default defineConfig(async () => {
   const defaults = await resolveConfig({ configFile: false, envFile: false }, 'serve');
   const privateData = normalizePath(fileURLToPath(new URL('./data', import.meta.url)));
   return {
+    define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(process.env.VITE_DESIGN || 'studio') },
     base: basePath.endsWith('/') ? basePath : `${basePath}/`,
     plugins: [react(), {
       name: 'reviewed-news-art',

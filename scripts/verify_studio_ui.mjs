@@ -1,11 +1,22 @@
-// Run against a VITE_DESIGN=studio local preview with the public catalog snapshot.
+// Run against the default local preview with the public catalog snapshot.
 import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import { launchQaBrowser } from './qa_browser.mjs';
 import { assertVehiclePhotoFrame } from './qa_vehicle_photo_frame.mjs';
 
 const origin = new URL(process.env.PUBLIC_CONTENT_QA_URL || 'http://127.0.0.1:5174').origin;
 assert(['localhost', '127.0.0.1'].includes(new URL(origin).hostname), 'Local preview only');
+const assets = new URL('../dist/assets/', import.meta.url);
+const files = await readdir(assets);
+for (const [suffix, limit] of [['.js', 136], ['.css', 30]]) {
+  const bundle = files.filter(name => name.endsWith(suffix));
+  assert(bundle.length, 'Missing ' + suffix + ' bundle');
+  const bytes = await Promise.all(bundle.map(async name => gzipSync(await readFile(new URL(name, assets))).length));
+  const size = bytes.reduce((sum, n) => sum + n, 0);
+  assert(size < limit * 1024, suffix + ' gzip budget exceeded: ' + size);
+}
 const browser = await launchQaBrowser();
 const errors = [];
 const kia = 'kia-ev2-fwd-long-range-5-sits';
@@ -63,6 +74,9 @@ try {
   await visit(desktop);
   assert.equal(await desktop.locator('.stCard').count(), 6);
   assert.equal(await desktop.locator('.stShowAll').getAttribute('href'), '/bilar');
+  const trend = desktop.locator('.stCard').filter({ has: desktop.locator('a[href="/bilar/volkswagen-id-3-neo-trend"]') });
+  assert.deepEqual(await trend.locator('dd').allTextContents(), ['417 km', '383 l', '100 kW']);
+  assert.match(await trend.innerText(), /DC-laddning/);
   await checkA11y(desktop, 'home');
   await desktop.locator('.stFilters button').filter({ hasText: '430 km' }).click();
   const card = desktop.locator('.stCard').filter({ hasText: 'Kia EV2' });
