@@ -6,7 +6,7 @@ import { auditReleaseConfig } from './verify_release_config.mjs';
 // Keep Python metadata and Vite's public settings on the same environment.
 async function main() {
   const env = { ...loadEnv('production', process.cwd(), ''), ...process.env,
-    NEWS_BUILD_SYNC: '0', VEHICLE_DATA_MODE: 'snapshot', VITE_VEHICLE_DATA_MODE: 'snapshot' };
+    VITE_DESIGN: 'studio', NEWS_BUILD_SYNC: '0', VEHICLE_DATA_MODE: 'snapshot', VITE_VEHICLE_DATA_MODE: 'snapshot' };
   const catalog = JSON.parse(await readFile('public/data/public_ev_variants.json', 'utf8'));
   const report = auditReleaseConfig(env, catalog);
   console.log(JSON.stringify(report));

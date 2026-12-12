@@ -1,0 +1,399 @@
+{
+  "policy": "AI-generated catalog illustrations. Owner decision 2026-12-11, see AGENTS.md and docs/design/ai-bilbilder.md.",
+  "hero": {
+    "url": "/media/generated/hero-polestar-3-2560.webp",
+    "width": 2560,
+    "height": 1440,
+    "variants": [
+      {
+        "url": "/media/generated/hero-polestar-3-1280.webp",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "url": "/media/generated/hero-polestar-3-1920.webp",
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "url": "/media/generated/hero-polestar-3-2560.webp",
+        "width": 2560,
+        "height": 1440
+      }
+    ],
+    "subject": "Polestar 3",
+    "generator": "Nano Banana (Google)",
+    "created": "2026-12-12",
+    "label": "AI-genererad illustration"
+  },
+  "images": {
+    "audi|a6 e-tron": {
+      "url": "/media/generated/audi-a6-e-tron.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "audi|q4 e-tron": {
+      "url": "/media/generated/audi-q4-e-tron.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "audi|q6 e-tron": {
+      "url": "/media/generated/audi-q6-e-tron.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "bmw|i4": {
+      "url": "/media/generated/bmw-i4.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "bmw|i5": {
+      "url": "/media/generated/bmw-i5.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "bmw|ix1": {
+      "url": "/media/generated/bmw-ix1.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "bmw|ix3": {
+      "url": "/media/generated/bmw-ix3.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "cupra|born": {
+      "url": "/media/generated/cupra-born.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "cupra|tavascan": {
+      "url": "/media/generated/cupra-tavascan.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "ford|explorer": {
+      "url": "/media/generated/ford-explorer.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "ford|puma gen-e": {
+      "url": "/media/generated/ford-puma-gen-e.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "hyundai|inster": {
+      "url": "/media/generated/hyundai-inster.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "hyundai|ioniq 5": {
+      "url": "/media/generated/hyundai-ioniq-5.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "hyundai|ioniq 9": {
+      "url": "/media/generated/hyundai-ioniq-9.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "kia|ev2": {
+      "url": "/media/generated/kia-ev2.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "kia|ev3": {
+      "url": "/media/generated/kia-ev3.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "kia|ev4": {
+      "url": "/media/generated/kia-ev4.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "kia|ev5": {
+      "url": "/media/generated/kia-ev5.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "kia|ev6": {
+      "url": "/media/generated/kia-ev6.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "kia|ev9": {
+      "url": "/media/generated/kia-ev9.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "lexus|rz": {
+      "url": "/media/generated/lexus-rz.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "mazda|6e": {
+      "url": "/media/generated/mazda-6e.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "mercedes-benz|cla": {
+      "url": "/media/generated/mercedes-benz-cla.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "mercedes-benz|eqa": {
+      "url": "/media/generated/mercedes-benz-eqa.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "mercedes-benz|glb": {
+      "url": "/media/generated/mercedes-benz-glb.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "polestar|2": {
+      "url": "/media/generated/polestar-2.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "polestar|3": {
+      "url": "/media/generated/polestar-3.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "polestar|4": {
+      "url": "/media/generated/polestar-4.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "porsche|macan": {
+      "url": "/media/generated/porsche-macan.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "renault|4": {
+      "url": "/media/generated/renault-4.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "renault|5": {
+      "url": "/media/generated/renault-5.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "skoda|elroq": {
+      "url": "/media/generated/skoda-elroq.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "skoda|enyaq": {
+      "url": "/media/generated/skoda-enyaq.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "tesla|model 3": {
+      "url": "/media/generated/tesla-model-3.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "tesla|model y": {
+      "url": "/media/generated/tesla-model-y.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "toyota|bz4x": {
+      "url": "/media/generated/toyota-bz4x.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "toyota|bz4x touring": {
+      "url": "/media/generated/toyota-bz4x-touring.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "toyota|c-hr+": {
+      "url": "/media/generated/toyota-c-hr-plus.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "volkswagen|id. buzz": {
+      "url": "/media/generated/volkswagen-id-buzz.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "volkswagen|id.3": {
+      "url": "/media/generated/volkswagen-id-3.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "volkswagen|id.4": {
+      "url": "/media/generated/volkswagen-id-4.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "volvo|es90": {
+      "url": "/media/generated/volvo-es90.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "volvo|ex30": {
+      "url": "/media/generated/volvo-ex30.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "xpeng|g6": {
+      "url": "/media/generated/xpeng-g6.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "xpeng|g9": {
+      "url": "/media/generated/xpeng-g9.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    },
+    "zeekr|7x": {
+      "url": "/media/generated/zeekr-7x.webp",
+      "width": 1280,
+      "height": 720,
+      "generator": "Nano Banana (Google)",
+      "created": "2026-12-12",
+      "label": "AI-genererad illustration"
+    }
+  }
+}

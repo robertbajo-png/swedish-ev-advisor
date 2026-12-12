@@ -44,6 +44,7 @@ import { advisorEndpoints } from './api-endpoints.js';
 import { advisorVariantMatches, isAwdDrivetrain, matchAdvisorVariants, ruleAdvice } from './advisor-matching.js';
 import { ruleAsk } from './advisor-ask.js';
 import { HomePage, RequirementChart } from './home.jsx';
+import { STUDIO_DESIGN, StudioHeader, StudioHero, StudioSections, StudioFooter, studioModels, generatedImageFor } from './studio-home.jsx';
 import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
 import { catalogCompleteness } from './vehicle-catalog.js';
@@ -128,11 +129,6 @@ function transformPublicVariant(row) {
   const priceProof = priceEvidence(row);
   const withheldPrice = priceWithholding(row);
   const qualifications = specQualifications(row);
-  const photo = vehiclePhotoOverride(brand,row.model);
-  const originalImage = photo?.asset_url || row.image_url || officialImageFor(brand,row.model);
-  const imageRights = photoCredit(originalImage);
-  const derivative = !imageRights?.full_frame && imageVariants[originalImage]?.variants.find((item) => item.width >= 800)?.url;
-  const offlineAsset = !isOfflineReview() || assetPath(derivative || originalImage);
   return {
     publicVariant: row,
     id: vehicleSlug(brand, row.model, variantName),
@@ -179,15 +175,40 @@ function transformPublicVariant(row) {
     sourceQuote,
     validationStatus: row.validation_status,
     verifiedAt: row.verified_at?.slice(0, 10) || null,
+    ...(STUDIO_DESIGN ? studioIllustration(brand, row.model, model) : catalogPhoto(brand, row, qualifications)),
+    marketSeen: row.market_seen,
+    availableConfirmed: row.available_confirmed,
+    discontinuedCandidate: row.discontinued_candidate,
+    comingOrLowVolume: row.coming_or_low_volume,
+  };
+}
+
+function catalogPhoto(brand, row, qualifications) {
+  const photo = vehiclePhotoOverride(brand,row.model);
+  const originalImage = photo?.asset_url || row.image_url || officialImageFor(brand,row.model);
+  const imageRights = photoCredit(originalImage);
+  const derivative = !imageRights?.full_frame && imageVariants[originalImage]?.variants.find((item) => item.width >= 800)?.url;
+  const offlineAsset = !isOfflineReview() || assetPath(derivative || originalImage);
+  return {
     image: imageRights && offlineAsset ? originalImage : null,
     imageNotice: photo?.notice || qualifications.imageNotice || imageRights?.model_image_notice || null,
     imageFullFrame: Boolean(imageRights?.full_frame),
     imageWidth: imageVariants[originalImage]?.width ?? photo?.width,
     imageHeight: imageVariants[originalImage]?.height ?? photo?.height,
-    marketSeen: row.market_seen,
-    availableConfirmed: row.available_confirmed,
-    discontinuedCandidate: row.discontinued_candidate,
-    comingOrLowVolume: row.coming_or_low_volume,
+  };
+}
+
+// Studio test only: the owner's AI illustration replaces the photo everywhere, always labelled.
+function studioIllustration(brand, canonicalModel, model) {
+  const generated = generatedImageFor(brand, canonicalModel);
+  if (!generated) return { image: null, imageNotice: null };
+  return {
+    image: generated.url,
+    imageGenerated: true,
+    imageFullFrame: true,
+    imageNotice: `${generated.label} av ${brand} ${model}. Färg och utrustning kan skilja sig från verkliga versioner.`,
+    imageWidth: generated.width,
+    imageHeight: generated.height,
   };
 }
 
@@ -596,6 +617,8 @@ export function App({ initialData } = {}) {
     if (route.type === 'home' && (route.legacyAdvisor || location.hash === '#home-advisor-query')) {
       if (route.legacyAdvisor) window.history.replaceState(window.history.state, '', appPath('/' + location.search + (location.hash || '#home-advisor-query')));
       focusAdvisorInput();
+    } else if (STUDIO_DESIGN && route.type === 'home' && location.hash === '#sa-funkar-det') {
+      document.getElementById('sa-funkar-det')?.scrollIntoView({ behavior: preferredScrollBehavior() });
     } else if (previousRoute.current !== route && !route.sourceTarget) contentRef.current?.focus({ preventScroll: true });
     previousRoute.current = route;
   }, [route]);
@@ -689,6 +712,7 @@ export function App({ initialData } = {}) {
 
   const compareCars = compare.map((id) => cars.find((car) => car.id === id)).filter(Boolean);
   const homeCars = useMemo(() => featuredCarsForHome(cars,true),[cars]);
+  const studioHomeModels = useMemo(() => STUDIO_DESIGN ? studioModels(cars, today) : [], [cars, today]);
   const routeCar = route.type === 'car' ? findCarBySlug(cars, route.slug) : null;
   const routeArticle = route.type === 'newsArticle' ? publicArticles(news.articles).find((article) => article.slug === route.slug) : null;
   const segmentSeoRows = route.type === 'segment' ? ranked : null;
@@ -861,14 +885,16 @@ export function App({ initialData } = {}) {
 
 
   return (
-    <div className={`appShell biljournal combinationD page-${route.type} ${compare.length ? 'hasComparison' : ''}`} onFocusCapture={revealFocusAboveCompareBar}>
+    <div className={`appShell biljournal combinationD${STUDIO_DESIGN ? ' studio' : ''} page-${route.type} ${compare.length ? 'hasComparison' : ''}`} onFocusCapture={revealFocusAboveCompareBar}>
       <a className="skipLink" href="#main-content" onClick={(event) => { event.preventDefault(); contentRef.current?.focus(); contentRef.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' }); }}>Hoppa till innehållet</a>
-      <header className="siteHeader premiumHeader bilHeader">
-        <AppLink path="/" className="brand brandButton">Elbilsagenten</AppLink>
-        <nav aria-label="Huvudnavigation">
-          {[[ advisorPath(), 'Rådgivaren', 'home' ], [ '/bilar', 'Alla elbilar', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/nyheter', 'Nyheter', 'news' ]].map(([path, label, type]) => <AppLink key={path} path={path} current={(route.type === 'car' || route.type === 'segment' ? 'cars' : route.type === 'newsArticle' ? 'news' : route.type) === type}>{label}{type === 'compare' && compare.length > 0 && <span className="dCompareCount"> ({compare.length})</span>}</AppLink>)}
-        </nav>
-      </header>
+      {STUDIO_DESIGN ? <StudioHeader route={route} navigate={navigate} compareCount={compare.length} advisorPath={advisorPath()} /> : (
+        <header className="siteHeader premiumHeader bilHeader">
+          <AppLink path="/" className="brand brandButton">Elbilsagenten</AppLink>
+          <nav aria-label="Huvudnavigation">
+            {[[ advisorPath(), 'Rådgivaren', 'home' ], [ '/bilar', 'Alla elbilar', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/nyheter', 'Nyheter', 'news' ]].map(([path, label, type]) => <AppLink key={path} path={path} current={(route.type === 'car' || route.type === 'segment' ? 'cars' : route.type === 'newsArticle' ? 'news' : route.type) === type}>{label}{type === 'compare' && compare.length > 0 && <span className="dCompareCount"> ({compare.length})</span>}</AppLink>)}
+          </nav>
+        </header>
+      )}
       <main id="main-content" className="siteMain" ref={contentRef} tabIndex={-1} aria-label="Huvudinnehåll">
       {route.type === 'car' ? (
         dataStatus === 'loading' ? <section className="newsPage"><p role="status">Hämtar bilen...</p></section> : dataStatus === 'error' ? <section className="notFoundPage vehicleContainer"><h1>Biluppgifterna kunde inte hämtas.</h1><p>Försök igen om en stund.</p><button className="uiPrimary" type="button" onClick={() => window.location.reload()}>Försök igen</button></section> : <CarDetailPage
@@ -903,11 +929,15 @@ export function App({ initialData } = {}) {
           navigate={navigate}
           appPath={appPath}
           renderImage={(car, priority = false) => <CarImage key={car.id} car={car} priority={priority} wholeFrame />}
-          catalogPreview={<section className="dWidth dCatalogPreview" aria-labelledby="d-katalog"><h2 id="d-katalog">Bilar ur katalogen</h2><div>
+          question={STUDIO_DESIGN ? <StudioHero cars={cars} models={studioHomeModels} advisor={effectiveAdvisor} setAdvisor={setAdvisor} onSubmit={runAdvisor}
+            status={advisorStatus} dataStatus={dataStatus} suggestedQuestion={suggestedQuestion} /> : null}
+          catalogPreview={STUDIO_DESIGN ? <StudioSections cars={cars} today={today} models={studioHomeModels} compare={compare} compareLimitReached={compareLimitReached} onCompare={toggleCompare}
+            onOpenCompare={ids => { setCompare(ids.slice(0, MAX_COMPARE)); navigate('/jamfor'); }}
+            renderImage={car => <CarImage key={car.id} car={car} wholeFrame />} navigate={navigate} appPath={appPath} news={news} /> : <section className="dWidth dCatalogPreview" aria-labelledby="d-katalog"><h2 id="d-katalog">Bilar ur katalogen</h2><div>
             {homeCars.map(car => <AppLink key={car.id} path={'/bilar/' + car.id}>{car.brand} {car.canonicalModel}</AppLink>)}
             <AppLink path="/bilar">Alla elbilar</AppLink>
           </div></section>}
-          newsPreview={<NewsPreview title="Nyheter" articles={news.articles} navigate={navigate} loading={news.loading} error={news.error} illustrated showEmpty />}
+          newsPreview={STUDIO_DESIGN ? null : <NewsPreview title="Nyheter" articles={news.articles} navigate={navigate} loading={news.loading} error={news.error} illustrated showEmpty />}
         />
       )}
 
@@ -942,10 +972,12 @@ export function App({ initialData } = {}) {
       </main>
 
       {!['car', 'compare', 'news', 'newsArticle', 'verification', 'contact', 'privacy', 'ownership', 'sources'].includes(route.type) && <CompareBar cars={compareCars} onRemove={toggleCompare} onClear={() => setCompare([])} />}
+      {STUDIO_DESIGN ? <StudioFooter navigate={navigate} /> : (
       <footer>
         <span><Zap size={16} /> Elbilsagenten · Ditt nästa bilval.</span>
         <div>{[['/kontakt', 'Kontakt'], ['/integritet', 'Dina uppgifter'], ['/verifiering', 'Om våra uppgifter'], ['/kallor', 'Källor och bilder']].map(([path, label]) => <AppLink key={path} path={path}>{label}</AppLink>)}<button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }); document.querySelector('.brandButton')?.focus({ preventScroll: true }); }}><Home size={16} /> Till toppen</button></div>
       </footer>
+      )}
     </div>
   );
 }
@@ -1152,7 +1184,13 @@ function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceV
 
 function CarImage({ car, priority = false, wholeFrame = false }) {
   const [failedImage, setFailedImage] = useState(null);
-  if (car?.image && failedImage !== car.image) {
+  if (STUDIO_DESIGN && car?.imageGenerated && failedImage !== car.image) {
+    return <><img className="stGeneratedImage" src={assetPath(car.image)} width={car.imageWidth} height={car.imageHeight}
+      alt={`AI-genererad illustration av ${car.brand} ${car.canonicalModel || car.model}`} loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => setFailedImage(car.image)} />
+      <span className="stAiLabel" aria-hidden="true">AI-genererad illustration</span></>;
+  }
+  if (!STUDIO_DESIGN && car?.image && failedImage !== car.image) {
     const responsive = car.imageFullFrame ? null : imageVariants[car.image];
     const presentation = responsive && imagePresentation.models.find(item => item.asset_url === car.image);
     const fallback = responsive?.variants.find((item) => item.width >= 800)?.url || car.image;

@@ -25,11 +25,13 @@ export default defineConfig(async () => {
   const defaults = await resolveConfig({ configFile: false, envFile: false }, 'serve');
   const privateData = normalizePath(fileURLToPath(new URL('./data', import.meta.url)));
   return {
+    define: { 'import.meta.env.VITE_DESIGN': JSON.stringify(process.env.VITE_DESIGN === 'classic' ? 'classic' : 'studio') },
     base: basePath.endsWith('/') ? basePath : `${basePath}/`,
     plugins: [react(), {
       name: 'reviewed-news-art',
-      apply: 'build',
-      // Keep the growing public manifest out of the application bundle.
+      // Only the browser can read the embedded manifest. A bundled SSR
+      // renderer needs the actual JSON when generating article markup.
+      apply: (config, env) => env.command === 'build' && !config.build?.ssr,
       load(id) {
         if (normalizePath(id) === newsArt) return '{}';
       },

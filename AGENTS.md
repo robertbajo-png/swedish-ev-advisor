@@ -74,6 +74,16 @@ Permanent project rules for the Swedish EV Advisor codebase.
   - `coming_or_low_volume`
 - The UI must show clear source and verification signals for specs and prices.
 - Never use a visually similar vehicle as an image fallback. Use an exact verified model image or the neutral missing-image state.
+- On 2026-12-11 the owner approved AI-generated catalog illustrations (Nano Banana)
+  as an alternative to licensed photos, so that every model can be shown in the
+  same studio style. Each illustration must depict the exact canonical model and
+  generation, use the standard prompt in `docs/design/ai-bilbilder.md`, be
+  registered in `src/generated-car-images.json`, and be visibly labelled
+  "AI-genererad illustration" wherever it is shown (EU AI Act art. 50(4)).
+  On 2026-12-12 the owner removed the requirement to check each illustration
+  against the manufacturer's official Swedish image before publication; the
+  visible label is the safeguard. Never use a press photo as generation input.
+  This exception covers catalog/car images only, not news images or other models' photos.
 
 ## Engineering Rules
 

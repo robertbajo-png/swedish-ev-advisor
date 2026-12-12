@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import { createServer } from 'vite';
+import { build, createServer } from 'vite';
 import { parse } from 'parse5';
 import { isPublishedArticle, publicArticles } from '../src/news-presentation.js';
 import { PUBLIC_CONTENT_VERSION } from '../src/public-content-version.js';
@@ -56,6 +56,16 @@ export function replaceRoot(html, content, data) {
   return html.slice(0, location.startTag.endOffset) + content + html.slice(location.endTag.startOffset).replace('</body>', bootstrap + '\n</body>');
 }
 
+// Optional local path for worktrees where Vite's per-module SSR transport times out.
+async function bundleRenderer() {
+  const result = await build({
+    configLoader: 'runner',
+    build: { ssr: 'src/entry-server.jsx', outDir: 'data/local/studio-qa/ssr', copyPublicDir: false, emptyOutDir: false },
+  });
+  const entry = result.output.find(chunk => chunk.isEntry);
+  return import('../data/local/studio-qa/ssr/' + entry.fileName);
+}
+
 async function main() {
   const root = process.env.BILJOURNAL_RENDER_DIST === '1' ? 'dist' : 'public';
   const snapshot = JSON.parse(await readFile(root + '/data/public_ev_variants.json', 'utf8'));
@@ -66,9 +76,9 @@ async function main() {
   const sitemap = await readFile(root + '/sitemap.xml', 'utf8');
   const origin = (process.env.SITE_URL || 'https://elbilsagenten.se').replace(/\/$/, '');
   // Vite's SSR loader transforms the existing components without opening an HTTP listener.
-  const server = await createServer({ mode: 'production', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom' });
+  const server = process.argv.includes('--bundle-ssr') ? null : await createServer({ mode: 'production', server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] }, appType: 'custom' });
   try {
-    const { renderPublicPage } = await server.ssrLoadModule('/src/entry-server.jsx');
+    const { renderPublicPage } = await (server ? server.ssrLoadModule('/src/entry-server.jsx') : bundleRenderer());
     const locations = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]));
     if (root === 'dist' && process.env.BILJOURNAL_REVIEW_NEWS) {
       for (const article of publicArticles(news.records)) locations.add(origin + '/nyheter/' + article.slug);
@@ -88,7 +98,7 @@ async function main() {
       await writeFile(file, rendered);
     }
     console.log(JSON.stringify({ rendered_public_pages: paths.length, source: snapshot.source, paid_calls: 0 }));
-  } finally { await server.close(); }
+  } finally { await server?.close(); }
 }
 
 if (process.argv[1]?.replaceAll('\\', '/').endsWith('/render_public_pages.mjs')) {

@@ -13,7 +13,7 @@ export async function assertVehiclePhotoFrame(page, label) {
       height: media.height,
       copyAbove: media.top - copy.bottom,
       copyAlongside: media.left - copy.right,
-      headerGap: media.top - bounds('.siteHeader').bottom,
+      headerGap: media.top - bounds('.siteHeader, .stHeader').bottom,
       statsGap: bounds('.vehicleHeroStats').top - media.bottom,
       centerOffset: Math.abs(media.left + media.width / 2 - lead.left - lead.width / 2),
       overlayVisible: Boolean(overlay && getComputedStyle(overlay).display !== 'none'),
