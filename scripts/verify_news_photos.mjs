@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { parse } from 'parse5';
 import { editorialNewsImage, topicNewsImage } from '../src/news-editorial-images.js';
 import illustrations from '../src/news-illustrations.json' with { type: 'json' };
+import approvals from '../src/news-illustration-reviews.json' with {type:'json'};
+import { approved } from './news_illustration_review.mjs';
 
 const root = 'dist';
 const records = JSON.parse(await readFile(root + '/data/news_articles.json')).records;
@@ -27,6 +29,7 @@ for (const article of records) {
   const localBackup = topicNewsImage(article);
   for (const image of [primary, localBackup]) {
     if (image === illustrations[article.slug] && image?.kind === 'ai-illustration') {
+      assert(approved(image,approvals[article.slug]),'Missing independent review: '+article.slug);
       assert(image.alt && image.credit && image.caption.startsWith('AI-genererad illustration.'));
       assert.match(image.url, /^\/media\/news\/ai-[a-f0-9]{64}\.webp$/);
     } else assert(image?.alt && image.credit && image.source_url && image.license_url, 'Missing photo or attribution: ' + article.slug);

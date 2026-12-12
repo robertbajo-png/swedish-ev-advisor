@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { queue } from '../scripts/news_illustrations.mjs';
 import { editorialNewsImage } from '../src/news-editorial-images.js';
 import registry from '../src/news-illustrations.json' with { type: 'json' };
+import approvals from '../src/news-illustration-reviews.json' with {type:'json'};
+import { approved } from '../scripts/news_illustration_review.mjs';
 
 test('only new published articles enter the illustration queue, changes require review',()=>{
   const row = {slug:'test',id:'a',published_at:'2026-12-12T00:00:00Z',title:'Rubrik',intro:'Ingress'};
@@ -19,6 +21,9 @@ test('each AI file has a unique reviewed article, disclosure and verified bytes'
   const hashes=new Set();
   for(const [slug, art] of Object.entries(registry)) {
     assert.equal(slug,art.slug);
+    assert(approved(art,approvals[slug]),'Missing independent UI review: '+slug);
+    assert(!approved({...art,caption:'Revised'},approvals[slug]));
+    assert(!approved({...art,sha256:'changed'},approvals[slug]));
     assert.equal(queue([art],registry)[0].state,'ready');
     assert.equal(art.kind,'ai-illustration');
     assert.equal(art.url,'/media/news/ai-'+art.key+'.webp');

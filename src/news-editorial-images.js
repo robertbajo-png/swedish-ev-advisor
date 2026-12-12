@@ -2,7 +2,10 @@ import { approvedNewsImage, isPublishedArticle } from './news-presentation.js';
 import { reviewedNewsPhoto } from './biljournal-images.js';
 import editorialPhotos from './news-editorial-images.json' with { type: 'json' };
 import topics from './news-topic-images.json' with { type: 'json' };
-import illustrations from './news-illustrations.json' with { type: 'json' };
+import localArt from './news-illustrations.json' with { type: 'json' };
+
+const embedded = typeof document !== 'undefined' && document.getElementById('news-art');
+const illustrations = embedded ? JSON.parse(embedded.textContent) : localArt;
 
 export function topicNewsImage(article) {
   if (!isPublishedArticle(article)) return null;
