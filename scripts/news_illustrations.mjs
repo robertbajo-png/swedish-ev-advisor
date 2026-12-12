@@ -39,7 +39,7 @@ async function convert(source) {
     },bytes.toString('base64'));
   } finally { await browser.close(); }
 }
-async function main([mode,key,source,alt,caption]) {
+async function main([mode,key,source,alt]) {
   const registry = JSON.parse(await readFile(index));
   for (const [slug, item] of Object.entries(registry)) {
     assert.equal(item.url,'/media/news/ai-'+item.key+'.webp');
@@ -59,7 +59,7 @@ async function main([mode,key,source,alt,caption]) {
   if(mode==='claim') return writeFile(claim,JSON.stringify(item),{flag:'wx'});
   assert.equal(mode,'add');
   assert.deepEqual(JSON.parse(await readFile(claim)),item);
-  assert(alt?.trim() && caption?.trim() && !/[<>]/.test(alt+caption));
+  assert(alt?.trim() && !/[<>]/.test(alt));
   const image=await convert(source);
   assert(image.url.startsWith('data:image/webp;base64,'));
   const bytes=Buffer.from(image.url.split(',')[1],'base64');
@@ -69,7 +69,7 @@ async function main([mode,key,source,alt,caption]) {
   const url='/media/news/ai-'+key+'.webp';
   await writeFile(file('public'+url),bytes,{flag:'wx'});
   registry[item.slug]={...item,state:'reviewed',url,sha256,width:image.width,height:image.height,alt,
-    caption:'AI-genererad illustration. '+caption,credit:'Elbilsagenten',kind:'ai-illustration'};
+    caption:'AI-genererad illustration',credit:'Elbilsagenten',kind:'ai-illustration'};
   const temp=file('src/news-illustrations.json.tmp');
   await writeFile(temp,JSON.stringify(registry,null,2)+'\n',{flag:'wx'});
   await rename(temp,index);

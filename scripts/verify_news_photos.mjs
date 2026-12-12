@@ -30,7 +30,7 @@ for (const article of records) {
   for (const image of [primary, localBackup]) {
     if (image === illustrations[article.slug] && image?.kind === 'ai-illustration') {
       assert(approved(image,approvals[article.slug]),'Missing independent review: '+article.slug);
-      assert(image.alt && image.credit && image.caption.startsWith('AI-genererad illustration.'));
+      assert(image.alt && image.credit && image.caption === 'AI-genererad illustration');
       assert.match(image.url, /^\/media\/news\/ai-[a-f0-9]{64}\.webp$/);
     } else assert(image?.alt && image.credit && image.source_url && image.license_url, 'Missing photo or attribution: ' + article.slug);
     assert([image.width, image.height].every(size => Number.isSafeInteger(size) && size > 0), 'Missing photo dimensions: ' + article.slug);
@@ -50,7 +50,9 @@ for (const article of records) {
   const {image:cardImage,elements} = cards.get(route);
   if (primary.kind === 'ai-illustration') {
     for (const nodes of [elements,[...walk(figure)]]) {
-      assert(nodes.some(node=>node.nodeName==='#text' && node.value===primary.caption),'Missing AI disclosure: '+route);
+      const label=nodes.find(node=>node.tagName==='figcaption');
+      assert(label,'Missing AI disclosure: '+route);
+      assert.equal([...walk(label)].filter(n=>n.nodeName==='#text').map(n=>n.value).join('').trim(),primary.caption,route);
     }
   }
   if (cardPhoto) assert(cardImage && attr(cardImage, 'src') === cardPhoto.url && attr(cardImage, 'alt') === cardPhoto.alt, 'Missing specific news card photo: ' + route);
