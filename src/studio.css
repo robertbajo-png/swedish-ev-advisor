@@ -49,8 +49,19 @@
 .stHeader { position: fixed; inset: 0 0 auto; z-index: 50; color: #fff; transition: background-color .25s, color .25s; border-bottom: 1px solid transparent; }
 .stHeader--solid { background: rgba(244,244,242,.92); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); border-bottom-color: var(--line); }
 .stHeaderInner { max-width: 1440px; margin: 0 auto; padding: 0 var(--st-pad); height: 72px; display: flex; align-items: center; gap: 40px; }
-.stWordmark { font-size: 13px; font-weight: 500; color: inherit; text-decoration: none; white-space: nowrap; }
-.stWordmark span { color: var(--gold); }
+.stWordmark { display: inline-flex; align-items: center; font: 380 24px/1 Archivo, sans-serif; color: inherit; text-decoration: none; white-space: nowrap; }
+.appShell.studio .stWordmark b { font-weight: 795; }
+.stHeader--solid .stWordmark { --gold: #946718; }
+/* Colour only the dot of the real i; keep the whole letter in high-contrast mode. */
+@media (forced-colors: none) {
+  @supports (background-clip: text) {
+    .stWordmark b span {
+      background: linear-gradient(var(--gold) 32%, currentColor 32%);
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+}
 .stNav { display: flex; gap: 32px; margin-left: auto; }
 .stNav a, .stCta { color: inherit; text-decoration: none; font-size: 14px; }
 .stNav a { padding: 6px 0; border-bottom: 1px solid transparent; }
@@ -65,11 +76,15 @@
 /* Mobile: no menu button (owner removed it 7 Dec). Links sit in a second row. */
 @media (max-width: 759px) {
   .stHeaderInner { height: auto; flex-wrap: wrap; row-gap: 0; column-gap: 12px; padding-top: 14px; padding-bottom: 8px; }
-  .stWordmark { font-size: 12px; flex: 1; }
+  .stHeader .stWordmark { flex: 1; }
   .stCta { padding: 8px 12px; font-size: 13px; }
   .stNav { order: 3; width: 100%; margin: 6px 0 0; gap: 0; justify-content: space-between; }
   .stNav a { font-size: 11px; text-transform: uppercase; padding: 8px 0; }
   .studio:not(.page-home) .siteMain { padding-top: 104px; }
+}
+
+@media (max-width: 370px) {
+  .stHeader .stWordmark { font-size: 21px; }
 }
 
 /* Hero */

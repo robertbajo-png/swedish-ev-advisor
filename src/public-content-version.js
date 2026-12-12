@@ -3,4 +3,4 @@ import illustrations from './news-illustrations.json' with { type: 'json' };
 
 // News distribution must notice a reviewed image even if the articles are unchanged.
 const artwork = createHash('sha256').update(JSON.stringify(illustrations)).digest('hex');
-export const PUBLIC_CONTENT_VERSION = '2026-12-polestar-v1-art-' + artwork;
+export const PUBLIC_CONTENT_VERSION = '2026-12-polestar-wordmark-02-art-' + artwork;

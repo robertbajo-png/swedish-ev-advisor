@@ -66,6 +66,10 @@ export function studioModels(cars, today) {
 
 /* ---------- Header ---------- */
 
+function StudioWordmark() {
+  return <><b>Elb<span>i</span>ls</b>agenten</>;
+}
+
 export function StudioHeader({ route, navigate, compareCount, advisorPath }) {
   const overHero = route.type === 'home';
   const [solid, setSolid] = useState(!overHero);
@@ -81,7 +85,7 @@ export function StudioHeader({ route, navigate, compareCount, advisorPath }) {
   const items = [['/bilar', 'Bilar', 'cars'], ['/jamfor', 'Jämför', 'compare'], ['/#sa-funkar-det', 'Så funkar det', 'how'], ['/nyheter', 'Nyheter', 'news']];
   return <header className={'stHeader' + (solid ? ' stHeader--solid' : '')}>
     <div className="stHeaderInner">
-      <Link path="/" navigate={navigate} className="stWordmark brandButton" aria-label="Elbils—agenten, startsidan">ELBILS<span aria-hidden="true">—</span>AGENTEN</Link>
+      <Link path="/" navigate={navigate} className="stWordmark brandButton" aria-label="Elbilsagenten, startsidan"><StudioWordmark /></Link>
       <nav aria-label="Huvudnavigation" className="stNav">
         {items.map(([path, label, type]) => <Link key={path} path={path} navigate={navigate} aria-current={current === type ? 'page' : undefined}>
           {label}{type === 'compare' && compareCount > 0 && <span className="stCount"> ({compareCount})</span>}</Link>)}
@@ -270,7 +274,7 @@ export function StudioFooter({ navigate }) {
     <div className="stContainer">
       <p className="stFooterLine">Rätt elbil är den som passar vardagen.</p>
       <div className="stFooterCols">
-        <div><p className="stWordmark">ELBILS<span aria-hidden="true">—</span>AGENTEN</p><p>Oberoende jämförelse av elbilar på den svenska marknaden.</p></div>
+        <div><p className="stWordmark"><StudioWordmark /></p><p>Oberoende jämförelse av elbilar på den svenska marknaden.</p></div>
         <nav aria-label="Sidfot"><p className="stEyebrow stEyebrow--light">Sajten</p>
           {[['/bilar', 'Alla elbilar'], ['/jamfor', 'Jämför'], ['/nyheter', 'Nyheter'], ['/kontakt', 'Kontakt'], ['/integritet', 'Dina uppgifter']].map(([path, label]) => <Link key={path} path={path} navigate={navigate}>{label}</Link>)}</nav>
         <div><p className="stEyebrow stEyebrow--light">Datakällor</p>

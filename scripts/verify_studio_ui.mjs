@@ -72,6 +72,14 @@ async function checkComparison(page, ids, expected) {
 try {
   const desktop = await open(1440, 900);
   await visit(desktop);
+  const logo = desktop.getByRole('link', { name: 'Elbilsagenten, startsidan', exact: true });
+  assert.equal(await logo.getAttribute('href'), '/');
+  assert.deepEqual(await desktop.locator('.stWordmark').allTextContents(), ['Elbilsagenten', 'Elbilsagenten']);
+  assert.equal(await logo.locator('b').textContent(), 'Elbils');
+  assert.equal(await logo.locator('b span').textContent(), 'i');
+  assert.deepEqual(await desktop.locator('.stWordmark').evaluateAll(marks => marks.map(mark => [
+    getComputedStyle(mark).fontWeight, getComputedStyle(mark.querySelector('b')).fontWeight,
+  ])), [['380', '795'], ['380', '795']]);
   assert.equal(await desktop.locator('.stCard').count(), 6);
   assert.equal(await desktop.locator('.stShowAll').getAttribute('href'), '/bilar');
   const trend = desktop.locator('.stCard').filter({ has: desktop.locator('a[href="/bilar/volkswagen-id-3-neo-trend"]') });
@@ -111,11 +119,14 @@ try {
   assert(await sameModel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const mobile = await open(390, 844);
   await visit(mobile);
-  for (const width of [320, 390, 768]) {
+  for (const width of [320, 370, 390, 768]) {
     await mobile.setViewportSize({ width, height: 844 });
     assert(await mobile.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
-      return document.documentElement.scrollWidth <= innerWidth &&
+      const logo = box('.stHeader .stWordmark');
+      const action = box('.stHeader .stCta');
+      return logo.right <= action.left && logo.top < action.bottom && action.top < logo.bottom &&
+        document.documentElement.scrollWidth <= innerWidth &&
         box('.stHeroMedia img').bottom <= box('#home-heading').top &&
         box('.stHeader').bottom <= box('.stHeroMedia img').top + 1;
     }), 'Unobstructed image at ' + width);
