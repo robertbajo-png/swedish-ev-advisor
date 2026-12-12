@@ -34,14 +34,16 @@ function Photos({ cars, articles }) {
   }
   // The contextual link to Bildkällor leads directly to the current three
   // homepage photographs; model-view and article credits follow as before.
-  for (const car of featuredCarsForHome(cars, true)) {
-    const alternate = featuredHomePhoto(car);
-    if (car.image) add(alternate?.publisher_display.url || car.image, alternate || photoCredit(car.image), car.brand+' '+car.canonicalModel+' · startsidans bilurval');
-  }
-  for (const car of cars) {
-    if (!car.image) continue;
-    const candidate = !car.imageFullFrame && responsive[car.image]?.variants.find(item => item.width >= 800)?.url;
-    if (!isOfflineReview() || assetPath(candidate || car.image)) add(car.image,photoCredit(car.image),car.brand+' '+car.model+' · modellvyer');
+  if (import.meta.env.VITE_DESIGN !== 'studio') {
+    for (const car of featuredCarsForHome(cars, true)) {
+      const alternate = featuredHomePhoto(car);
+      if (car.image) add(alternate?.publisher_display.url || car.image, alternate || photoCredit(car.image), car.brand+' '+car.canonicalModel+' · startsidans bilurval');
+    }
+    for (const car of cars) {
+      if (!car.image) continue;
+      const candidate = !car.imageFullFrame && responsive[car.image]?.variants.find(item => item.width >= 800)?.url;
+      if (!isOfflineReview() || assetPath(candidate || car.image)) add(car.image,photoCredit(car.image),car.brand+' '+car.model+' · modellvyer');
+    }
   }
   for (const article of articles) {
     for (const image of [editorialNewsImage(article), topicNewsImage(article)]) {
@@ -49,6 +51,7 @@ function Photos({ cars, articles }) {
     }
   }
   return <section aria-labelledby="bilder"><h2 id="bilder" tabIndex={-1}>Bildkällor</h2>
+    {import.meta.env.VITE_DESIGN === 'studio' && <p>Bilbilderna i katalogen och på startsidan är AI-genererade illustrationer med Google Gemini. Färg, fälgar och utrustning kan skilja sig från den valda versionen.</p>}
     <ul className="bilSourcesList">{[...photos].map(([key,{photo,contexts}]) =>
       <li key={key}><h3>{photo.title || [...contexts][0]}</h3><p>{photo.credit || photo.author} · <External url={photo.source_url}>Bildkälla</External> · <External url={photo.license_url}>{photo.license_id || 'Bildvillkor'}</External></p>
         <p>{[...contexts].join(' · ')}</p>

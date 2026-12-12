@@ -96,11 +96,11 @@ function NewsHeadline({ title }) {
   return title.startsWith('Rapporterat:') ? <><span className="dReported">Rapporterat:</span>{title.slice(12)}</> : title;
 }
 
-function NewsCard({ article, navigate, headingLevel = 3 }) {
+export function NewsCard({ article, navigate, headingLevel = 3, priority = false }) {
   const Heading = 'h' + headingLevel;
   const publishers = [...new Set((article.sources || []).map((source) => source.publisher).filter(Boolean))].slice(0, 2);
   return <article className="newsStory dNewsCard">
-    <NewsImage article={article} card />
+    <NewsImage article={article} card priority={priority} />
     <div className="newsStoryContent">
       <NewsMeta article={article} />
       <Heading className="newsStoryTitle"><NewsLink path={'/nyheter/' + article.slug} navigate={navigate}><NewsHeadline title={article.title} /></NewsLink></Heading>
@@ -162,8 +162,8 @@ export function NewsPage({ articles, loading, error, navigate }) {
       <a className="newsReadLink" href={assetPath('/nyheter/rss.xml')} download={isOfflineReview() ? 'elbilsagenten-rss.xml' : undefined} title="Följ Elbilsagentens nyheter via RSS"><Rss size={16} aria-hidden="true" /> RSS</a>
       {activeFilters && <button type="button" className="journalReset" onClick={reset}><X size={14} /> Rensa filter</button>}
     </div>
-    {loading ? <NewsLoading /> : !filtered.length ? <NewsEmpty error={error} filtered={!!published.length} onReset={reset} navigate={navigate} /> : <div className="dNewsGrid">
-      {filtered.map(article => <NewsCard key={article.id || article.slug} article={article} navigate={navigate} headingLevel={2} />)}
+    {loading ? <NewsLoading /> : !filtered.length ? <NewsEmpty error={error} filtered={!!published.length} onReset={reset} navigate={navigate} /> : <div className={import.meta.env.VITE_DESIGN === 'studio' ? 'stJournal' : 'dNewsGrid'}>
+      {filtered.map((article, index) => <NewsCard priority={index === 0} key={article.id || article.slug} article={article} navigate={navigate} headingLevel={2} />)}
     </div>}
   </section>;
 }

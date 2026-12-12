@@ -8,6 +8,8 @@ import { priceCheckedMonth } from './price-evidence.js';
 import { VehicleImageNotice } from './vehicle-image-notice.jsx';
 import { preferredScrollBehavior } from './ui-navigation.js';
 
+const studio = import.meta.env.VITE_DESIGN === 'studio';
+
 const controls = [
   { key: 'budget', field: 'budget_sek', label: 'Budget', limit: 'högst', min: 100000, max: 3000000, step: 1000, unit: 'kr', initial: 620000 },
   { key: 'range', field: 'min_wltp_range_km', label: 'Räckvidd', limit: 'minst', min: 0, max: 1200, step: 1, unit: 'km', initial: 520 },
@@ -66,15 +68,15 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
     setAdvisor(previous => ({...previous, prompt, need:need || 'allround'}));
     promptRef.current?.focus();
   }
-  return <section className="dQuestion" id="hitta-elbil" aria-labelledby="home-heading">
+  return <section className={studio ? "stEdit" : "dQuestion"} id={studio ? "st-edit" : "hitta-elbil"} aria-labelledby={studio ? "st-edit-label" : "home-heading"}>
     <div className="dWidth">
-      <h1 id="home-heading">Vilken elbil passar er? Beskriv vardagen.</h1>
+      {studio ? <h3 id="st-edit-label">Justera dina krav</h3> : <h1 id="home-heading">Vilken elbil passar er? Beskriv vardagen.</h1>}
       <form className="dForm homeAdvisorForm" onSubmit={event => {event.preventDefault(); setOpen(null); onSubmit();}}
         onKeyDown={event => { if (event.key === 'Escape' && open) { event.preventDefault(); closeEditor(); } }}>
-        <label className="srOnly" htmlFor="home-advisor-query">Din fråga om elbilar</label>
+        {!studio && <><label className="srOnly" htmlFor="home-advisor-query">Din fråga om elbilar</label>
         <textarea id="home-advisor-query" ref={promptRef} rows={2} maxLength={2000}
           value={advisor.prompt} onChange={event => setAdvisor({...advisor,prompt:event.target.value})}
-          placeholder="Jag söker en familjebil med plats för barnvagnen…" />
+          placeholder="Jag söker en familjebil med plats för barnvagnen…" /></>}
         <div className="dFormActions">
           <div className="dChips" ref={chipsRef}>
             {controls.filter(control => values[control.key] !== null || open === control.key).map(control => <button
@@ -125,10 +127,10 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
             onClick={() => setOpen(control.key)}><Plus size={15} />{control.label}</button>)}</div>}
         </div>
       </form>
-      <div className="dExamples"><span>Prova:</span>
+      {!studio && <div className="dExamples"><span>Prova:</span>
         {suggestedQuestion && <button type="button" onClick={() => useExample(suggestedQuestion)}>{suggestedQuestion}</button>}
         {examples.map(([label,prompt,need]) => <button type="button" key={label} onClick={() => useExample(prompt,need)}>{label}</button>)}
-      </div>
+      </div>}
       {dataStatus === 'error' && <div className="dDataError" role="status">Biluppgifterna kunde inte hämtas just nu. <button className="dTextButton" type="button" onClick={() => window.location.reload()}>Försök igen</button></div>}
     </div>
   </section>;
@@ -136,6 +138,7 @@ function AdvisorQuestion({ advisor, setAdvisor, submittedAdvisor, interpreted, s
 
 function AdvisorSources({ sources, sourcesRef, returnRef, appPath }) {
   useEffect(() => {
+    if (studio) return;
     const wide = window.matchMedia('(min-width: 1000px)');
     const sync = () => { if(sourcesRef.current) sourcesRef.current.open = wide.matches; };
     sync();
@@ -173,6 +176,9 @@ function Recommendation({ entry, main, renderImage, onCompare, compare, appPath,
   const amount = 'd-pris-' + car.id;
   const Heading = main ? 'h3' : 'h4';
   const variant = identity.variant;
+  const drivetrain = car.drivetrain !== 'Ej verifierad' && car.drivetrain;
+  const description = [variant, drivetrain && !(studio && variant?.split(/\s+/).includes(drivetrain)) && drivetrain,
+    car.body !== 'Elbil' && car.body].filter(Boolean).join(' · ');
   const market = [
     car.marketSeen && 'Registrerad i Sverige',
     car.availableConfirmed && 'Tillgänglighet bekräftad',
@@ -186,18 +192,21 @@ function Recommendation({ entry, main, renderImage, onCompare, compare, appPath,
   return <article className={'dRecommendation ' + (main ? 'dLeadCar' : 'dAlternativeCar')} data-model={car.brand + '|' + car.canonicalModel}>
     <figure className="dCarFigure">
       <div className="dCarPhoto">{car.image ? renderImage(car,main) : <span>Ingen godkänd bild av modellen</span>}</div>
-      {car.image && <figcaption>{car.imageNotice ? <VehicleImageNotice car={car} /> : <p>Modellbild. Utrustning kan skilja mellan versioner.</p>}<a href={appPath('/kallor?post=bilder')}>Bildkällor</a></figcaption>}
+      {car.image && <figcaption>{studio ? <p>Färg och utrustning kan variera.</p> : car.imageNotice ? <VehicleImageNotice car={car} /> : <p>Modellbild. Utrustning kan skilja mellan versioner.</p>}<a href={appPath('/kallor?post=bilder')}>Bildkällor</a></figcaption>}
     </figure>
       <div className="dCarHeading" id={detail + '-heading'}>
-        <div><Heading>{cardName(car)}</Heading>{(variant || car.drivetrain !== 'Ej verifierad' || car.body !== 'Elbil') && <p>{[variant, car.drivetrain !== 'Ej verifierad' && car.drivetrain, car.body !== 'Elbil' && car.body].filter(Boolean).join(' · ')}</p>}</div>
+        <div><Heading>{cardName(car)}</Heading>{description && <p>{description}</p>}</div>
         <div className="dPrice" id={amount}>
           <strong>{price}</strong>
           {car.price != null && <span>{priceType}{priceCheckedMonth(car.priceCheckedAt) ? ` · kontrollerat ${priceCheckedMonth(car.priceCheckedAt)}` : ''}</span>}
         </div>
       </div>
       {main && <dl className="dCarSpecs" id={detail}>{specs.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
-      {!!reasons?.length && <p className="dCarReason" id={detail + '-reason'}>{reasons.join(' ')}</p>}
-      {!!recommendation.tradeoffs?.length && <p className="dCompromise"><strong>Det ni ger upp:</strong> {recommendation.tradeoffs.join(' ')}</p>}
+      {studio && main && !!reasons?.length ? <ul className="stReasons" id={detail + '-reason'}>{reasons.slice(0, 3).map((reason, i) => <li key={i}><Check size={17} aria-hidden="true" />{reason}</li>)}</ul> : !!reasons?.length && <p className="dCarReason" id={detail + '-reason'}>{reasons.join(' ')}</p>}
+      {!!recommendation.tradeoffs?.length && (studio && main ? <div className="dCompromise">
+        <strong>Att tänka på:</strong> {recommendation.tradeoffs[0]}
+        {recommendation.tradeoffs.length > 1 && <details><summary>Fler avvägningar</summary>{recommendation.tradeoffs.slice(1).join(' ')}</details>}
+      </div> : <p className="dCompromise"><strong>{studio ? 'Att tänka på:' : 'Det ni ger upp:'}</strong> {recommendation.tradeoffs.join(' ')}</p>)}
       <div className="dCarActions">
         <div className="dCarProof">{car.verifiedAt && <span><Check size={14} />Kontrollerat {displayDate(car.verifiedAt)}{car.priceVerifiedAt && car.priceVerifiedAt !== car.verifiedAt ? ` · pris ${displayDate(car.priceVerifiedAt)}` : ''}</span>}
           {!!market.length && <span>{market.join(' · ')}</span>}</div>
@@ -306,12 +315,13 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
     if (result !== lastResult.current && (status.state === 'ready' || status.state === 'fallback')) {
       lastResult.current = result;
       resultsRef.current?.focus({preventScroll:true});
-      resultsRef.current?.scrollIntoView({behavior:preferredScrollBehavior(),block:'start'});
+      const target = studio ? resultsRef.current?.previousElementSibling : resultsRef.current;
+      target?.scrollIntoView({behavior:preferredScrollBehavior(),block:'start'});
     }
   }, [result,status.state]);
   const selectEdit = key => {
     setOpen(key);
-    if (key === 'add') document.getElementById('hitta-elbil')?.scrollIntoView({behavior:preferredScrollBehavior(),block:'start'});
+    if (studio || key === 'add') document.getElementById(studio ? 'st-edit' : 'hitta-elbil')?.scrollIntoView({behavior:preferredScrollBehavior(),block:'start'});
   };
   const relaxRequirement = () => {
     if (!stopRequirement) return selectEdit('add');
@@ -321,8 +331,21 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
   };
   const heading = loading ? 'Vi letar efter en elbil' : fact ? 'Svar ur katalogen' : entries.length
     ? `${result?.matching_count ?? entries.length} ${(result?.matching_count ?? entries.length) === 1 ? 'version' : 'versioner'} klarar kraven. Visar ${entries.length} ${entries.length === 1 ? 'modell' : 'modeller'}.` : 'Ingen version klarar alla krav.';
+  const measurements = <RequirementChart cars={entries.map(entry => entry.car)} requirements={interpreted} {...{today,onCompareAll}} />;
+  const alternatives = entries.length > 1 && <section className="dAlternatives" aria-labelledby="d-alternatives-title">
+    <h3 id="d-alternatives-title">{entries.length === 2 ? 'Ett alternativ' : 'Två alternativ'}</h3>
+    <div>{entries.slice(1, 3).map(entry => <Recommendation key={entry.car.id} entry={entry} {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />)}</div>
+  </section>;
+  const choices = entries.length ? <>
+    <Recommendation entry={entries[0]} main {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />
+    {!studio && alternatives}
+  </> : !fact && <div className="dNoResults">
+    {stopRequirement && <p>{stopRequirement.label} begränsar flest bland de krav som kan justeras här.</p>}
+    <button type="button" className="dCompareButton" onClick={relaxRequirement}>{stopRequirement ? `Lätta på kravet: ${metricText(stopRequirement.value,controls.find(control => control.key === stopRequirement.key).unit)}` : 'Ändra dina krav'}</button>
+  </div>;
+  const editor = <AdvisorQuestion {...{advisor,setAdvisor,submittedAdvisor,interpreted,status,dataStatus,suggestedQuestion,onSubmit,open,setOpen}} disabled={!cars.length} />;
   return <div className="consumerHome dHome">
-    {question || <AdvisorQuestion {...{advisor,setAdvisor,submittedAdvisor,interpreted,status,dataStatus,suggestedQuestion,onSubmit,open,setOpen}} disabled={!cars.length} />}
+    {question || editor}
     {(loading || result) && <section className="dResults homeAdvisorResults" id="dina-forslag" aria-labelledby="advisor-results-title" aria-busy={loading}>
       <div className="dWidth">
         {dirty && !loading && <p className="dStale" role="status">Frågan har ändrats. Välj Visa råd för att uppdatera.</p>}
@@ -334,8 +357,10 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
             </li>)}</ol>}
             {!!submittedAdvisor?.prompt?.trim() && (loading || result) && <p className="dThreadQ dThreadNow"><span className="srOnly">Din fråga: </span>{submittedAdvisor.prompt}</p>}
             <p className="dAnswerMeta">{loading ? status.message : isFallback || fact || localAdvisor ? 'Svar ur katalogen utan AI-tolkning' : 'AI-tolkad fråga, urval ur katalogen'}{!loading && <> · Utifrån {cars.length} versioner med svenska källor</>}</p>
-            <h2 id="advisor-results-title" ref={resultsRef} tabIndex={-1}>{heading}</h2>
+            <h2 id="advisor-results-title" ref={resultsRef} tabIndex={-1}>{studio && lead && !fact && !loading ? 'Mitt förslag till dig' : heading}</h2>
             {loading ? <div className="dSkeleton" aria-hidden="true"><span /><span /><span /></div> : <>
+              {studio && lead && !fact && <p className="stMatches">{heading}</p>}
+              {studio && choices}
               {result?.answer_text && !fact && <p className="dAnswerText">{result.answer_text}</p>}
               {fact || !lead ? <p className="dAnswerLead">{result?.summary}</p> : <p className="dAnswerLead">
                 {focusFact ? <>{cardName(lead)} {focusFact}{leadNote(entries[0].specRef)}</> : <>{cardName(lead)} är det första förslaget utifrån ditt val.</>}
@@ -349,6 +374,8 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
               </p>}
               {result?.follow_up && <p className="dFollowUpNote" role="status">Tolkat som följdfråga: kraven från förra frågan gäller fortfarande{result.adjustment_text ? `, nu med ${result.adjustment_text}` : ''}.{interpreted.exclude?.length ? ` Bortvalt: ${interpreted.exclude.join(', ')}.` : ''} <button type="button" className="dTextButton" disabled={dirty} onClick={() => onSubmit(false, {fresh: true})}>Ställ som ny fråga i stället</button></p>}
               {interpreted.notes && <p className="dAnswerNotes">{interpreted.notes}</p>}
+              {studio && alternatives}
+              {studio && !fact && editor}
               {ask && <div className="dAsk" role="group" aria-labelledby="d-ask-title">
                 <p id="d-ask-title"><strong>En fråga till er:</strong> {ask.question}</p>
                 <div>{ask.values.map(value => <button key={value} type="button" className="dCompareButton" disabled={dirty} onClick={() => onSubmit(false, {[ask.key]: value})}>
@@ -378,16 +405,7 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
                   <button type="submit" className="uiPrimary" disabled={!followUp.trim()}>Fråga vidare</button></div>
                 <div className="dFollowUpChips">{['Men billigare?', 'Längre räckvidd?', 'Större bagage?'].map(text => <button key={text} type="button" className="dChip" onClick={() => askFollowUp(text)}>{text}</button>)}</div>
               </form>}
-              {entries.length ? <>
-                <Recommendation entry={entries[0]} main {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />
-                {entries.length > 1 && <section className="dAlternatives" aria-labelledby="d-alternatives-title">
-                  <h3 id="d-alternatives-title">{entries.length === 2 ? 'Ett alternativ' : 'Två alternativ'}</h3>
-                  <div>{entries.slice(1).map(entry => <Recommendation key={entry.car.id} entry={entry} {...{renderImage,onCompare,compare,appPath,navigate,sourceLink,today}} />)}</div>
-                </section>}
-              </> : !fact && <div className="dNoResults">
-                {stopRequirement && <p>{stopRequirement.label} begränsar flest bland de krav som kan justeras här.</p>}
-                <button type="button" className="dCompareButton" onClick={relaxRequirement}>{stopRequirement ? `Lätta på kravet: ${metricText(stopRequirement.value,controls.find(control => control.key === stopRequirement.key).unit)}` : 'Ändra dina krav'}</button>
-              </div>}
+              {!studio && choices}
             </>}
           </div>
           {!loading && <AdvisorSources {...{sources,sourcesRef,returnRef,appPath}} />}
@@ -400,7 +418,9 @@ export function HomePage({ suggestedQuestion, localAdvisor, cars, dataStatus, ad
       </div>
     </section>}
     {status.state === 'error' && <div className="dWidth"><p className="dDataError" role="alert">{status.message}</p></div>}
-    {!loading && !fact && !!entries.length && <div className={dirty ? 'dIsStale' : undefined}><RequirementChart cars={entries.map(entry => entry.car)} requirements={interpreted} {...{today,onCompareAll}} /></div>}
+    {!loading && !fact && !!entries.length && <div className={dirty ? 'dIsStale' : undefined}>
+      {studio ? <details className="dWidth stMeasurements"><summary>Jämför förslagen med dina krav</summary>{measurements}</details> : measurements}
+    </div>}
     {catalogPreview}
     {newsPreview}
   </div>;

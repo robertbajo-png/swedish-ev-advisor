@@ -129,11 +129,6 @@ function transformPublicVariant(row) {
   const priceProof = priceEvidence(row);
   const withheldPrice = priceWithholding(row);
   const qualifications = specQualifications(row);
-  const photo = vehiclePhotoOverride(brand,row.model);
-  const originalImage = photo?.asset_url || row.image_url || officialImageFor(brand,row.model);
-  const imageRights = photoCredit(originalImage);
-  const derivative = !imageRights?.full_frame && imageVariants[originalImage]?.variants.find((item) => item.width >= 800)?.url;
-  const offlineAsset = !isOfflineReview() || assetPath(derivative || originalImage);
   return {
     publicVariant: row,
     id: vehicleSlug(brand, row.model, variantName),
@@ -180,23 +175,33 @@ function transformPublicVariant(row) {
     sourceQuote,
     validationStatus: row.validation_status,
     verifiedAt: row.verified_at?.slice(0, 10) || null,
+    ...(STUDIO_DESIGN ? studioIllustration(brand, row.model, model) : catalogPhoto(brand, row, qualifications)),
+    marketSeen: row.market_seen,
+    availableConfirmed: row.available_confirmed,
+    discontinuedCandidate: row.discontinued_candidate,
+    comingOrLowVolume: row.coming_or_low_volume,
+  };
+}
+
+function catalogPhoto(brand, row, qualifications) {
+  const photo = vehiclePhotoOverride(brand,row.model);
+  const originalImage = photo?.asset_url || row.image_url || officialImageFor(brand,row.model);
+  const imageRights = photoCredit(originalImage);
+  const derivative = !imageRights?.full_frame && imageVariants[originalImage]?.variants.find((item) => item.width >= 800)?.url;
+  const offlineAsset = !isOfflineReview() || assetPath(derivative || originalImage);
+  return {
     image: imageRights && offlineAsset ? originalImage : null,
     imageNotice: photo?.notice || qualifications.imageNotice || imageRights?.model_image_notice || null,
     imageFullFrame: Boolean(imageRights?.full_frame),
     imageWidth: imageVariants[originalImage]?.width ?? photo?.width,
     imageHeight: imageVariants[originalImage]?.height ?? photo?.height,
-    marketSeen: row.market_seen,
-    availableConfirmed: row.available_confirmed,
-    discontinuedCandidate: row.discontinued_candidate,
-    comingOrLowVolume: row.coming_or_low_volume,
-    ...studioIllustration(brand, row.model, model),
   };
 }
 
 // Studio test only: the owner's AI illustration replaces the photo everywhere, always labelled.
 function studioIllustration(brand, canonicalModel, model) {
   const generated = generatedImageFor(brand, canonicalModel);
-  if (!generated) return {};
+  if (!generated) return { image: null, imageNotice: null };
   return {
     image: generated.url,
     imageGenerated: true,
@@ -612,6 +617,8 @@ export function App({ initialData } = {}) {
     if (route.type === 'home' && (route.legacyAdvisor || location.hash === '#home-advisor-query')) {
       if (route.legacyAdvisor) window.history.replaceState(window.history.state, '', appPath('/' + location.search + (location.hash || '#home-advisor-query')));
       focusAdvisorInput();
+    } else if (STUDIO_DESIGN && route.type === 'home' && location.hash === '#sa-funkar-det') {
+      document.getElementById('sa-funkar-det')?.scrollIntoView({ behavior: preferredScrollBehavior() });
     } else if (previousRoute.current !== route && !route.sourceTarget) contentRef.current?.focus({ preventScroll: true });
     previousRoute.current = route;
   }, [route]);
@@ -923,8 +930,8 @@ export function App({ initialData } = {}) {
           appPath={appPath}
           renderImage={(car, priority = false) => <CarImage key={car.id} car={car} priority={priority} wholeFrame />}
           question={STUDIO_DESIGN ? <StudioHero cars={cars} models={studioHomeModels} advisor={effectiveAdvisor} setAdvisor={setAdvisor} onSubmit={runAdvisor}
-            status={advisorStatus} result={advisorResult} dataStatus={dataStatus} today={today} navigate={navigate} appPath={appPath} /> : null}
-          catalogPreview={STUDIO_DESIGN ? <StudioSections cars={cars} models={studioHomeModels} compare={compare} onCompare={toggleCompare}
+            status={advisorStatus} dataStatus={dataStatus} suggestedQuestion={suggestedQuestion} /> : null}
+          catalogPreview={STUDIO_DESIGN ? <StudioSections cars={cars} today={today} models={studioHomeModels} compare={compare} compareLimitReached={compareLimitReached} onCompare={toggleCompare}
             onOpenCompare={ids => { setCompare(ids.slice(0, MAX_COMPARE)); navigate('/jamfor'); }}
             renderImage={car => <CarImage key={car.id} car={car} wholeFrame />} navigate={navigate} appPath={appPath} news={news} /> : <section className="dWidth dCatalogPreview" aria-labelledby="d-katalog"><h2 id="d-katalog">Bilar ur katalogen</h2><div>
             {homeCars.map(car => <AppLink key={car.id} path={'/bilar/' + car.id}>{car.brand} {car.canonicalModel}</AppLink>)}
@@ -1177,13 +1184,13 @@ function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceV
 
 function CarImage({ car, priority = false, wholeFrame = false }) {
   const [failedImage, setFailedImage] = useState(null);
-  if (car?.imageGenerated && failedImage !== car.image) {
+  if (STUDIO_DESIGN && car?.imageGenerated && failedImage !== car.image) {
     return <><img className="stGeneratedImage" src={assetPath(car.image)} width={car.imageWidth} height={car.imageHeight}
       alt={`AI-genererad illustration av ${car.brand} ${car.canonicalModel || car.model}`} loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => setFailedImage(car.image)} />
       <span className="stAiLabel" aria-hidden="true">AI-genererad illustration</span></>;
   }
-  if (car?.image && failedImage !== car.image) {
+  if (!STUDIO_DESIGN && car?.image && failedImage !== car.image) {
     const responsive = car.imageFullFrame ? null : imageVariants[car.image];
     const presentation = responsive && imagePresentation.models.find(item => item.asset_url === car.image);
     const fallback = responsive?.variants.find((item) => item.width >= 800)?.url || car.image;

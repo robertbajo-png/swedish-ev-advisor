@@ -1,0 +1,134 @@
+// Run against a VITE_DESIGN=studio local preview with the public catalog snapshot.
+import assert from 'node:assert/strict';
+import AxeBuilder from '@axe-core/playwright';
+import { launchQaBrowser } from './qa_browser.mjs';
+import { assertVehiclePhotoFrame } from './qa_vehicle_photo_frame.mjs';
+
+const origin = new URL(process.env.PUBLIC_CONTENT_QA_URL || 'http://127.0.0.1:5174').origin;
+assert(['localhost', '127.0.0.1'].includes(new URL(origin).hostname), 'Local preview only');
+const browser = await launchQaBrowser();
+const errors = [];
+const kia = 'kia-ev2-fwd-long-range-5-sits';
+const gt = 'kia-ev2-gt-line-fwd-long-range-5-sits';
+const renault = 'renault-5-techno-52-kwh';
+const prices = async page => page.locator('.comparisonVehicle p').evaluateAll(nodes =>
+  nodes.map(node => node.innerText.replace(/\s/g, '')).filter(text => /\d+kr/.test(text)));
+
+async function open(width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
+  await context.route('**/*', route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin !== origin || req.method() !== 'GET' || url.pathname.startsWith('/api/')) return route.abort();
+    return route.continue();
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', error => errors.push(error.message));
+  return page;
+}
+
+async function visit(page, path = '/') {
+  const response = await page.goto(origin + path, { waitUntil: 'networkidle', timeout: 30000 });
+  assert(response.ok(), path);
+  await page.locator('.studio .stHeader').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflow');
+}
+
+async function checkA11y(page, label) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  for (const violation of violations) errors.push([label, violation.id, violation.nodes[0].target, violation.nodes[0].failureSummary]);
+}
+
+async function checkComparison(page, ids, expected) {
+  await visit(page, '/jamfor');
+  for (const id of ids) await page.selectOption('#comparison-add-car', id);
+  const before = await prices(page);
+  assert.equal(before.length, ids.length);
+  expected.forEach((value, i) => assert(before[i].includes(value), before.join(', ')));
+  await page.locator('header .stWordmark').click();
+  const columns = page.locator('.stTable thead th[scope="col"]');
+  await columns.nth(ids.length).waitFor();
+  assert.equal(await columns.count(), ids.length + 1);
+  const table = (await page.locator('.stTable tbody tr').first().innerText()).replace(/\s/g, '');
+  for (const value of expected) assert(table.includes(value), table);
+  await page.locator('.stTableFoot button').click();
+  await page.locator('.comparisonVehicle').nth(ids.length - 1).waitFor();
+  assert.deepEqual(await prices(page), before, 'The same trims must survive the home comparison');
+}
+
+try {
+  const desktop = await open(1440, 900);
+  await visit(desktop);
+  assert.equal(await desktop.locator('.stCard').count(), 6);
+  assert.equal(await desktop.locator('.stShowAll').getAttribute('href'), '/bilar');
+  await checkA11y(desktop, 'home');
+  await desktop.locator('.stFilters button').filter({ hasText: '430 km' }).click();
+  const card = desktop.locator('.stCard').filter({ hasText: 'Kia EV2' });
+  assert.equal(await card.locator('a').getAttribute('href'), '/bilar/' + kia);
+  assert.match(await card.innerText(), /453 km/);
+  await card.locator('.stCompare').click();
+  assert.equal(await card.locator('.stCompare').getAttribute('aria-pressed'), 'true');
+  await card.scrollIntoViewIfNeeded();
+  const photo = await card.locator('img').boundingBox();
+  await desktop.mouse.click(photo.x + photo.width / 2, photo.y + photo.height / 2);
+  await desktop.waitForURL('**/bilar/' + kia);
+  const compare = desktop.locator('.vehicleHeroActions .uiPrimary');
+  assert.equal(await compare.getAttribute('aria-pressed'), 'true');
+  await assertVehiclePhotoFrame(desktop, 'desktop');
+  await checkA11y(desktop, 'car');
+  await visit(desktop, '/bilar');
+  await checkA11y(desktop, 'listing');
+  const picker = desktop.locator('.vehicleVariantPicker select').first();
+  const choice = await picker.locator('option').nth(1).getAttribute('value');
+  await picker.selectOption(choice);
+  assert.equal(await desktop.locator('.vehicleCard').filter({ has: desktop.locator('select option:checked[value="' + choice + '"]') })
+    .locator('.vehicleCardTitle a').getAttribute('href'), '/bilar/' + choice);
+  const comparePage = await open(1280, 800);
+  await checkComparison(comparePage, [gt, renault], ['459900kr', '414900kr']);
+  await checkA11y(comparePage, 'comparison');
+  const sameModel = await open(390, 844);
+  await checkComparison(sameModel, [kia, gt], ['381000kr', '459900kr']);
+  await sameModel.selectOption('#comparison-add-car', renault);
+  await sameModel.locator('header .stWordmark').click();
+  assert.equal(await sameModel.locator('.stTable thead th').count(), 4);
+  assert(await sameModel.locator('.stCompare').filter({ hasText: 'Ersätt första valet' }).count() > 0);
+  assert(await sameModel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const mobile = await open(390, 844);
+  await visit(mobile);
+  for (const width of [320, 390, 768]) {
+    await mobile.setViewportSize({ width, height: 844 });
+    assert(await mobile.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return document.documentElement.scrollWidth <= innerWidth &&
+        box('.stHeroMedia img').bottom <= box('#home-heading').top &&
+        box('.stHeader').bottom <= box('.stHeroMedia img').top + 1;
+    }), 'Unobstructed image at ' + width);
+  }
+  await mobile.setViewportSize({ width: 390, height: 844 });
+  await mobile.locator('.stCta').click();
+  assert.equal(await mobile.evaluate(() => document.activeElement.id), 'home-advisor-query');
+  await mobile.locator('.stChips button').first().click();
+  await mobile.locator('.stAsk button').click();
+  await mobile.locator('.dLeadCar img').waitFor();
+  await mobile.waitForFunction(() => {
+    const { top } = document.querySelector('#advisor-results-title').getBoundingClientRect();
+    return top >= document.querySelector('.stHeader').getBoundingClientRect().bottom && top < innerHeight / 2;
+  });
+  assert.equal(await mobile.locator('.dAlternativeCar').count(), 2);
+  assert.equal(await mobile.locator('.dSources details[open]').count(), 0);
+  await checkA11y(mobile, 'advisor');
+  await visit(mobile, '/bilar/' + kia);
+  await assertVehiclePhotoFrame(mobile, 'mobile');
+  await visit(desktop, '/nyheter');
+  assert(await desktop.locator('.stJournal .newsStory').count() >= 2);
+  await checkA11y(desktop, 'news');
+  await desktop.locator('.stJournal .newsStoryTitle a').first().click();
+  await desktop.waitForURL('**/nyheter/*');
+  await checkA11y(desktop, 'article');
+  assert.deepEqual(errors, []);
+  console.log('Studio: hero, advisor, range filter, variant selection, comparison, article, axe OK. No external API calls.');
+} finally {
+  await browser.close();
+}
