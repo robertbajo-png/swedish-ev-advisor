@@ -79,6 +79,7 @@ jobs:
       - run: bun run verify:news-distribution
       - run: bun run verify:news-distribution-workflow
       - run: bun scripts/verify_news_automation.mjs
+      - run: node --test tests/news-editorial-images.test.mjs tests/news-illustrations.test.mjs
       - run: bun run verify:release-config
       - run: bun run verify:release-runtime
       - run: bun run verify:qa-browser
