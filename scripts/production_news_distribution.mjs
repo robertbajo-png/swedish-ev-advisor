@@ -91,11 +91,17 @@ export function authorizeProductionRedeploy(plan, env = {}) {
   return { ...plan, unchanged_redeploy: true, upload_required: true };
 }
 
-export function productionDeliveryDiagnostic(error) {
+export function productionDeliveryDiagnostic(error, mode, uploadRequired) {
+  const stage = mode === 'resolve-after-upload'
+    ? uploadRequired === 'true' ? 'Upload command completed. Production version unconfirmed. '
+      : 'Checking production version after upload decision. '
+    : mode === 'verify-public' ? 'Public domain unverified. '
+    : mode === 'verify' ? 'Deployment content unverified. '
+    : mode === 'resolve' || mode === 'check' ? 'Before upload. ' : '';
   if (error.provider === 'Cloudflare' && Number.isInteger(error.httpStatus) && error.httpStatus >= 400 && error.httpStatus <= 599) {
-    return `Cloudflare API returned HTTP ${error.httpStatus} before upload. Check the existing Pages credential, scope and expiration.`;
+    return stage + `Cloudflare API returned HTTP ${error.httpStatus}.`;
   }
-  return error.name === 'AssertionError' ? error.message : 'Production news delivery failed; credentials and provider bodies suppressed';
+  return stage + (error.name === 'AssertionError' ? error.message : 'Production news delivery failed; credentials and provider bodies suppressed');
 }
 
 function deploymentOrigin(value) {
@@ -220,7 +226,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error => {
-    console.error(productionDeliveryDiagnostic(error));
+    console.error(productionDeliveryDiagnostic(error, process.argv[2], process.env.NEWS_PRODUCTION_UPLOAD_REQUIRED));
     process.exitCode = 1;
   });
 }

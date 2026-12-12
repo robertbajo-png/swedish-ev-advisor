@@ -60,7 +60,13 @@ for (const status of [401, 403, 429, 503]) {
     ? new Response('private provider response; do not log', { status })
     : ciFetch()(url, opts);
   await assert.rejects(checkTarget(config, { fetchImpl }), error => {
-    const message = productionDeliveryDiagnostic(error);
+    const message = productionDeliveryDiagnostic(error, 'check');
+    assert.match(message, /^Before upload/);
+    assert.match(productionDeliveryDiagnostic(error, 'resolve-after-upload', 'true'),
+      /^Upload command completed\. Production version unconfirmed\. Cloudflare API returned HTTP/);
+    assert.doesNotMatch(productionDeliveryDiagnostic(error, 'resolve-after-upload', 'false'), /Upload command completed/);
+    assert.match(productionDeliveryDiagnostic(new Error('private provider response'), 'verify-public'),
+      /^Public domain unverified\. Production news delivery failed/);
     return message.includes(`HTTP ${status}`) && !message.includes('private provider response');
   });
 }
