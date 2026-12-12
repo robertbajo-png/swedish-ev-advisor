@@ -254,3 +254,61 @@
 .stCardImage { position: relative; }
 .stCardImage--generated img { object-fit: cover !important; }
 .stAiLabel { position: absolute; left: 12px; bottom: 12px; padding: 4px 8px; background: rgba(255,255,255,.88); color: var(--ink); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+
+/* Owner's AI illustrations outside the home grid (catalog, compare, car pages, answers). */
+.studio :has(> .stAiLabel) { position: relative; }
+.studio img.stGeneratedImage { width: 100%; height: 100%; object-fit: cover; object-position: center; background: var(--studio); }
+
+/* Hero with the owner's AI illustration: the car sits right, text left. */
+.stHero--generated .stHeroMedia img { object-position: 62% 55%; filter: grayscale(1) contrast(1.02) brightness(.82); }
+.stCredit--ai { max-width: 34ch; text-align: right; line-height: 1.5; letter-spacing: .02em; }
+
+/* Slim answer card: the full answer with sources follows directly below the hero. */
+.stAnswerWhy { margin: 18px 0 0; line-height: 1.55; max-width: 58ch; }
+
+/* Catalog: three columns on wide screens and an in-place "show all". */
+@media (min-width: 1100px) {
+  .stGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stGrid .stCard h3 { font-size: clamp(24px, 1.9vw, 30px); }
+  .stGrid .stCardBody { padding: 24px 24px 20px; }
+}
+.stMore { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; margin-top: 32px; }
+.studio .stShowAll { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 13px 22px; font: inherit; font-size: 14px; cursor: pointer; }
+.studio .stShowAll span { color: var(--gold); margin-left: 6px; }
+.studio .stShowAll:hover { background: #333; }
+
+/* ---------- Inner pages (/bilar, /jamfor, bilsidor, svar) in studio style ----------
+   The legacy palette is resolved through --pine, --sage, --muted etc. Re-point them
+   here so every existing component turns monochrome with square corners. */
+.appShell.studio {
+  --color-surface: #fff;
+  --color-ink-soft: #2a2a28;
+  --color-muted: var(--grey);
+  --color-line: var(--line);
+  --color-track: var(--studio);
+  --color-image-ground: var(--studio);
+  --color-control-border: #8a8a84;
+  --pine: var(--ink);
+  --sage: var(--studio);
+  --mist: var(--paper);
+  --muted: var(--grey);
+  --control-radius: 0;
+  --layout-width: 1320px;
+}
+.appShell.studio.studio :is(h1, h2, h3) { font-family: Archivo, 'Helvetica Neue', Arial, sans-serif; font-weight: 300; letter-spacing: -.02em; }
+.appShell.studio :is(h4, strong, b) { font-weight: 500; }
+.appShell.studio :is(button, input, select, textarea) { font-family: inherit; border-radius: 0; }
+.appShell.studio a { text-underline-offset: 4px; }
+.appShell.studio :is(.vehiclePageIntro h1, .notFoundPage h1) { font-size: clamp(40px, 5.4vw, 72px); line-height: 1.02; }
+.appShell.studio .vehicleEyebrow, .appShell.studio :is(.detailEyebrow, .specGroup > span, .specGroup h3 + p) { color: var(--grey); letter-spacing: .2em; }
+.appShell.studio :is(.uiPrimary, .dCompareButton[aria-pressed="true"]) { background: var(--ink); border-color: var(--ink); color: #fff; }
+.appShell.studio input[type="range"] { accent-color: var(--ink); }
+.appShell.studio input[type="checkbox"] { accent-color: var(--ink); }
+
+/* Catalog cards: black and white until hover, like the home grid. */
+.appShell.studio .carCard img.stGeneratedImage { filter: grayscale(1) contrast(1.03); transition: filter .5s ease; }
+.appShell.studio .carCard:is(:hover, :focus-within) img.stGeneratedImage { filter: none; }
+@media (hover: none) { .appShell.studio .carCard img.stGeneratedImage { filter: none; } }
+.appShell.studio .bilVehicleNotice { padding-top: 14px; }
+.appShell.studio .bilVehicleNotice .vehicleImageNotice { font-size: 12px; color: var(--grey); letter-spacing: .02em; }
+.appShell.studio .stChips button { border-radius: 999px; }

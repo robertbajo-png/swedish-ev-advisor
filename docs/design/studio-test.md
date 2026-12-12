@@ -1,6 +1,6 @@
 # Studio: test av ny startsidedesign (11 december 2026)
 
-Status: **test, inte godkänd för publicering.** Enligt `sandsten.md` ska en större designändring granskas här och godkännas separat.
+Status: **färdig för granskning, inte godkänd för publicering.** Enligt `sandsten.md` ska en större designändring granskas här och godkännas separat.
 
 ## Hur testet slås på
 - Byggflagga: `VITE_DESIGN=studio`. Utan flaggan renderas Sandsten exakt som tidigare (header, sidfot och startsida oförändrade).
@@ -15,11 +15,13 @@ Status: **test, inte godkänd för publicering.** Enligt `sandsten.md` ska en st
 - Ingen data är hårdkodad. Nyckeltal, katalogkort, jämförelsetabell och nyheter räknas från samma validerade katalog (`public_ev_variants`) och publika nyhetsdata som resten av sajten. Svarskortet använder rådgivarens befintliga transport (`runAdvisor`).
 - Frånpris = lägsta aktuella pris bland modellens versioner. Kampanjpriser vars giltighetstid har passerat räknas inte. Kronor per km = frånpris delat med instegsversionens WLTP-räckvidd.
 
-## Öppna beslut
-1. Bildmaterial. Katalogbilderna har olika bakgrund och vinkel. Gråskala hjälper, men studioidén kräver enhetliga studiobilder. Hero använder det redan granskade Inster-fotot (CC BY-SA, kreditering i bild). Pressbilder med förbud mot reklam används inte som hero.
-2. Mobilmeny. Menyknappen togs bort 7 december (#167). Testet använder därför ingen hamburgermeny: länkarna ligger i en andra rad.
-3. Svarskort i hero och fullständigt svar under hero. Detta visar delvis samma uppgifter två gånger.
-4. Rubrikerna i det befintliga svaret, katalogen (/bilar), /jamfor och bilsidorna har ännu inte fått den nya designen.
+## Beslut (12 december 2026)
+1. Bildmaterial: löst med ägarens AI-illustrationer (Nano Banana), en per katalogmodell, i `src/generated-car-images.json`. I studioläget ersätter de fotona överallt (startsida, /bilar, /jamfor, bilsidor och rådgivarens svar) och märks alltid "AI-genererad illustration". Hero använder en illustration av Polestar 3 med märkning i stället för Inster-fotot.
+2. Mobilmeny: ingen hamburgermeny, i linje med #167. Länkarna ligger i en andra rad.
+3. Dubbel visning av svaret: svarskortet i hero är nu en kort sammanfattning (bil, version, första skälet, närmaste alternativ). Skäl, kompromisser, nyckeltal och källor visas bara i det fullständiga svaret under hero.
+4. /bilar, /jamfor, bilsidor och svaret har fått studiostilen genom att de gamla färgvariablerna pekas om i `studio.css`: monokromt, Archivo med lätta rubriker, raka hörn, guld bara som liten accent. Katalogkorten är svartvita tills man pekar på dem.
+
+Startsidans katalog visar 12 modeller i tre kolumner (två på surfplatta, en på mobil) och en knapp som visar alla modeller på plats.
 
 ## Kontroller gjorda
 - 1440 px och 390 px utan horisontell scroll.

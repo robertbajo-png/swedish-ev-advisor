@@ -1,5 +1,31 @@
 {
   "policy": "AI-generated catalog illustrations. Owner decision 2026-12-11, see AGENTS.md and docs/design/ai-bilbilder.md.",
+  "hero": {
+    "url": "/media/generated/hero-polestar-3-2560.webp",
+    "width": 2560,
+    "height": 1440,
+    "variants": [
+      {
+        "url": "/media/generated/hero-polestar-3-1280.webp",
+        "width": 1280,
+        "height": 720
+      },
+      {
+        "url": "/media/generated/hero-polestar-3-1920.webp",
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "url": "/media/generated/hero-polestar-3-2560.webp",
+        "width": 2560,
+        "height": 1440
+      }
+    ],
+    "subject": "Polestar 3",
+    "generator": "Nano Banana (Google)",
+    "created": "2026-12-12",
+    "label": "AI-genererad illustration"
+  },
   "images": {
     "audi|a6 e-tron": {
       "url": "/media/generated/audi-a6-e-tron.webp",

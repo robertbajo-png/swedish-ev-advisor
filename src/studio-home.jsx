@@ -15,6 +15,13 @@ import './studio.css';
 
 export const STUDIO_DESIGN = import.meta.env.VITE_DESIGN === 'studio';
 
+const imageKey = (brand, model) => [brand, model].map(value => String(value ?? '').normalize('NFC').trim().toLowerCase()).join('|');
+// Studio only: the owner's AI illustration for an exact catalog model, or null.
+export function generatedImageFor(brand, model) {
+  return STUDIO_DESIGN ? generatedImages.images[imageKey(brand, model)] || null : null;
+}
+const heroImage = generatedImages.hero;
+
 const number = new Intl.NumberFormat('sv-SE');
 const n = value => number.format(Math.round(value));
 const usablePrice = (car, today) => {
@@ -117,7 +124,9 @@ export function StudioHero({ cars, models, advisor, setAdvisor, onSubmit, status
   const fact = ['catalog_fact', 'catalog_unknown'].includes(result?.mode);
   return <section className="stHero" aria-labelledby="home-heading">
     <div className="stHeroMedia" aria-hidden="true">
-      {hero && <img src={assetPath(hero.variants.at(-1).url)} srcSet={hero.variants.map(v => `${assetPath(v.url)} ${v.width}w`).join(', ')}
+      {heroImage ? <img src={assetPath(heroImage.url)} srcSet={heroImage.variants.map(v => `${assetPath(v.url)} ${v.width}w`).join(', ')}
+        sizes="100vw" width={heroImage.width} height={heroImage.height} alt="" fetchPriority="high" decoding="async" />
+        : hero && <img src={assetPath(hero.variants.at(-1).url)} srcSet={hero.variants.map(v => `${assetPath(v.url)} ${v.width}w`).join(', ')}
         sizes="100vw" alt="" fetchPriority="high" decoding="async" />}
     </div>
     <div className="stContainer stHeroInner">
@@ -142,15 +151,9 @@ export function StudioHero({ cars, models, advisor, setAdvisor, onSubmit, status
           <p className="stEyebrow"><span className="stDot" aria-hidden="true">●</span> Agentens svar</p>
           <h2>{lead.car.brand} {vehicleIdentity(lead.car).model}</h2>
           {vehicleIdentity(lead.car).variant && <p className="stAnswerVariant">{vehicleIdentity(lead.car).variant}</p>}
-          {!!lead.item.reasons?.length && <ul className="stReasons">{lead.item.reasons.slice(0, 3).map(reason => <li key={reason}>{reason}</li>)}</ul>}
-          {!!lead.item.tradeoffs?.length && <p className="stTradeoff"><span>Det ni ger upp</span> {lead.item.tradeoffs.join(' ')}</p>}
-          <dl className="stAnswerFacts">
-            <div><dt>{lead.car.price != null ? vehiclePriceLabel(lead.car, today) : 'Pris'}</dt><dd>{lead.car.price != null ? <>{n(lead.car.price)}<small> kr</small></> : 'Ej verifierat'}</dd></div>
-            <div><dt>Räckvidd WLTP</dt><dd>{lead.car.rangeVerified != null ? <>{n(lead.car.rangeVerified)}<small> km</small></> : '—'}</dd></div>
-            <div><dt>Bagage</dt><dd>{lead.car.cargoVerified != null ? <>{n(lead.car.cargoVerified)}<small> l</small></> : '—'}</dd></div>
-          </dl>
+          {lead.item.reasons?.[0] && <p className="stAnswerWhy">{lead.item.reasons[0]}</p>}
           {!!others.length && <p className="stAlso">Också nära: {others.join(', ')}.</p>}
-          <p className="stAnswerLinks"><a href="#dina-forslag">Hela svaret med källor</a><VehicleLink car={lead.car} appPath={appPath} navigate={navigate}>Läs om bilen</VehicleLink></p>
+          <p className="stAnswerLinks"><a href="#dina-forslag">Skäl, kompromisser och källor <span aria-hidden="true">↓</span></a><VehicleLink car={lead.car} appPath={appPath} navigate={navigate}>Läs om bilen</VehicleLink></p>
         </article>}
         {!loading && result && !fact && !lead && <div className="stAnswer"><p className="stEyebrow">Agentens svar</p><p>Ingen version i katalogen klarar alla krav. Se förslagen nedan för vad som begränsar mest.</p></div>}
       </div>
@@ -162,7 +165,8 @@ export function StudioHero({ cars, models, advisor, setAdvisor, onSubmit, status
       </dl>
       {dataStatus === 'error' && <p className="stError" role="status">Biluppgifterna kunde inte hämtas just nu. <button type="button" onClick={() => window.location.reload()}>Försök igen</button></p>}
     </div>
-    {credit && <p className="stCredit">Foto: Hyundai Inster, {credit.credit}, <a href={credit.license_url} rel="license noreferrer" target="_blank">{credit.license_id}</a></p>}
+    {heroImage ? <p className="stCredit stCredit--ai">{heroImage.label} av {heroImage.subject}. Färg och utrustning kan skilja sig från verkliga versioner.</p>
+      : credit && <p className="stCredit">Foto: Hyundai Inster, {credit.credit}, <a href={credit.license_url} rel="license noreferrer" target="_blank">{credit.license_id}</a></p>}
   </section>;
 }
 
@@ -174,7 +178,7 @@ const FILTERS = [
   ['rackvidd', 'Räckvidd 430 km +', m => m.rangeMax != null && m.rangeMax >= 430],
   ['familj', 'Familj', m => (m.cargo ?? 0) >= 450 || (m.seats ?? 0) >= 7],
 ];
-const SHOWN = 6;
+const SHOWN = 12;
 
 function ModelCard({ model, selected, onCompare, renderImage, navigate, appPath }) {
   const id = 'st-' + model.entry.id;
@@ -212,13 +216,14 @@ const ROWS = [
 
 export function StudioSections({ cars, models, compare, onCompare, onOpenCompare, renderImage, navigate, appPath, news }) {
   const [filter, setFilter] = useState('alla');
+  const [expanded, setExpanded] = useState(false);
   const test = FILTERS.find(item => item[0] === filter)[2];
   // Models with an approved photo, price and range first; within that, lowest price first.
   const complete = m => (m.price != null) + (m.rangeMax != null) + (m.cargo != null);
   const ordered = useMemo(() => [...models].filter(m => m.image || m.generated)
     .sort((a, b) => !!b.generated - !!a.generated || complete(b) - complete(a) || (a.price ?? Infinity) - (b.price ?? Infinity)), [models]);
   const matching = ordered.filter(test);
-  const shown = matching.slice(0, SHOWN);
+  const shown = expanded ? matching : matching.slice(0, SHOWN);
   const selectedKeys = new Set(compare.map(id => models.find(m => m.variants.some(car => car.id === id))?.key).filter(Boolean));
   const chosen = models.filter(m => selectedKeys.has(m.key));
   const preset = compare.length === 0;
@@ -233,14 +238,17 @@ export function StudioSections({ cars, models, compare, onCompare, onOpenCompare
           <p>Bilarna visas utan färg tills du pekar på dem, så att det är siffrorna som skiljer dem åt. Pris och fakta kommer från tillverkarnas och importörernas svenska sidor.</p>
         </div>
         <div className="stFilters" role="group" aria-label="Filtrera katalogen">
-          {FILTERS.map(([key, label, fn]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>
+          {FILTERS.map(([key, label, fn]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setExpanded(false); }}>
             {label} <span className="stFilterCount">{ordered.filter(fn).length}</span></button>)}
         </div>
         {shown.length ? <div className="stGrid">{shown.map(model => <ModelCard key={model.key} model={model}
           selected={model.variants.some(car => compare.includes(car.id))} {...{ onCompare, renderImage, navigate, appPath }} />)}</div>
           : <p className="stEmpty">Inga modeller i katalogen matchar filtret just nu.</p>}
-        <p className="stMore"><Link path="/bilar" navigate={navigate}>Visa alla {models.length} modeller i katalogen <span aria-hidden="true">→</span></Link>
-          {matching.length > SHOWN && <span> · {matching.length - SHOWN} till matchar filtret</span>}</p>
+        <p className="stMore">
+          {matching.length > SHOWN && <button type="button" className="stShowAll" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+            {expanded ? 'Visa färre' : `Visa alla ${matching.length} modeller`} <span aria-hidden="true">{expanded ? '↑' : '↓'}</span></button>}
+          <Link path="/bilar" navigate={navigate}>Filtrera versioner i katalogen <span aria-hidden="true">→</span></Link>
+        </p>
       </div>
     </section>
 

@@ -44,7 +44,7 @@ import { advisorEndpoints } from './api-endpoints.js';
 import { advisorVariantMatches, isAwdDrivetrain, matchAdvisorVariants, ruleAdvice } from './advisor-matching.js';
 import { ruleAsk } from './advisor-ask.js';
 import { HomePage, RequirementChart } from './home.jsx';
-import { STUDIO_DESIGN, StudioHeader, StudioHero, StudioSections, StudioFooter, studioModels } from './studio-home.jsx';
+import { STUDIO_DESIGN, StudioHeader, StudioHero, StudioSections, StudioFooter, studioModels, generatedImageFor } from './studio-home.jsx';
 import './design-system.css';
 import { VehicleCard, VehicleCatalog, ComparisonSelection, vehicleIdentity, vehiclePriceLabel as priceLabel } from './vehicle-ui.jsx';
 import { catalogCompleteness } from './vehicle-catalog.js';
@@ -189,6 +189,21 @@ function transformPublicVariant(row) {
     availableConfirmed: row.available_confirmed,
     discontinuedCandidate: row.discontinued_candidate,
     comingOrLowVolume: row.coming_or_low_volume,
+    ...studioIllustration(brand, row.model, model),
+  };
+}
+
+// Studio test only: the owner's AI illustration replaces the photo everywhere, always labelled.
+function studioIllustration(brand, canonicalModel, model) {
+  const generated = generatedImageFor(brand, canonicalModel);
+  if (!generated) return {};
+  return {
+    image: generated.url,
+    imageGenerated: true,
+    imageFullFrame: true,
+    imageNotice: `${generated.label} av ${brand} ${model}. Färg och utrustning kan skilja sig från verkliga versioner.`,
+    imageWidth: generated.width,
+    imageHeight: generated.height,
   };
 }
 
@@ -1162,6 +1177,12 @@ function DetailInfoCard({ eyebrow, title, items, verifiedAt, priceSource, priceV
 
 function CarImage({ car, priority = false, wholeFrame = false }) {
   const [failedImage, setFailedImage] = useState(null);
+  if (car?.imageGenerated && failedImage !== car.image) {
+    return <><img className="stGeneratedImage" src={assetPath(car.image)} width={car.imageWidth} height={car.imageHeight}
+      alt={`AI-genererad illustration av ${car.brand} ${car.canonicalModel || car.model}`} loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => setFailedImage(car.image)} />
+      <span className="stAiLabel" aria-hidden="true">AI-genererad illustration</span></>;
+  }
   if (car?.image && failedImage !== car.image) {
     const responsive = car.imageFullFrame ? null : imageVariants[car.image];
     const presentation = responsive && imagePresentation.models.find(item => item.asset_url === car.image);
