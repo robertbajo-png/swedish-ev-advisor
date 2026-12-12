@@ -118,7 +118,7 @@ export function StudioHero({ cars, models, advisor, setAdvisor, onSubmit, status
   return <section className="stHero" aria-labelledby="home-heading">
     <div className="stHeroMedia">
       <img src={assetPath(heroImage.url)} srcSet={heroImage.variants.map(v => `${assetPath(v.url)} ${v.width}w`).join(', ')}
-        sizes="(min-width: 1440px) 1037px, (min-width: 900px) 72vw, 100vw" width={heroImage.width} height={heroImage.height} alt="" fetchPriority="high" decoding="async" />
+        sizes="(min-width: 1440px) 965px, (min-width: 1200px) 67vw, (min-width: 900px) 64vw, 100vw" width={heroImage.width} height={heroImage.height} alt="" fetchPriority="high" decoding="async" />
       <p className="stCredit">{heroImage.subject} · {heroImage.label}</p>
     </div>
     <div className="stContainer stHeroInner">

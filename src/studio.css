@@ -111,16 +111,18 @@
 }
 .stHeroMedia img {
   flex: none;
-  width: 72%;
+  width: 67%;
   height: auto;
-  mask-image: linear-gradient(transparent, black 23%, black 82%, transparent);
+  margin-right: -3%;
+  mask-image: linear-gradient(transparent, #0009 12%, black 25%, black 81%, #0009 91%, transparent);
 }
 .stHeroMedia::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #101010 28%, #101010c9 37%, transparent 57%, transparent 92%, #101010),
-    linear-gradient(#101010ec, transparent 26%, transparent 72%, #101010);
+  background:
+    linear-gradient(90deg, #101010 36%, transparent 46%, transparent 94%, #101010),
+    radial-gradient(ellipse 45% 58% at 69% 53%, transparent 33%, #10101024 57%, #101010aa 82%, #101010);
 }
 .stCredit { position: absolute; z-index: 1; margin: 0; right: var(--st-pad); bottom: 94px; color: white; background: #141414d9; padding: 4px 8px; border-radius: 7px; font-size: 12px; }
 .stHeroInner { position: relative; padding-block: clamp(100px,7.7vw,124px) 0; }
@@ -129,7 +131,7 @@
 .stLead { max-width: min(41ch, 36vw); margin: 16px 0 24px; font-size: 18px; line-height: 1.45; text-wrap: pretty; }
 .stAsk {
   display: flex;
-  max-width: clamp(490px,39vw,550px);
+  max-width: clamp(480px,38vw,540px);
   background: white;
   padding: 6px;
   gap: 6px;
@@ -182,8 +184,8 @@
 .stError button { color: inherit; text-decoration: underline; background: none; border: none; }
 
 @media (min-width: 900px) and (max-width: 1199px) {
-  .stHeroMedia img { width: 68%; }
-  .stHeroMedia::after { background: linear-gradient(90deg,#101010 32%,#101010b8 43%,transparent 65%,transparent 92%,#101010), linear-gradient(#101010ec,transparent 26%,transparent 75%,#101010); }
+  .stHeroMedia img { width: 64%; }
+  .stHeroMedia::after { background: linear-gradient(90deg,#101010 39%,transparent 55%,transparent 94%,#101010), radial-gradient(ellipse 43% 55% at 71% 50%,transparent 30%,#101010 100%); }
   .stChips { max-width: 500px; }
   .stChips button { padding-inline: 9px; font-size: 13px; }
 }
@@ -191,7 +193,7 @@
   .stHero { padding-top: 72px; }
   .stHeader:not(.stHeader--solid) { background: #101010; }
   .stHeroMedia { position: relative; inset: auto; }
-  .stHeroMedia img { width: 100%; }
+  .stHeroMedia img { width: 100%; margin-right: 0; }
   .stHeroMedia::after { background: radial-gradient(ellipse at center,transparent 42%,#10101094 90%); }
   .stCredit { bottom: 0; font-size: 11px; }
   .stHeroInner { padding-top: 14px; }
@@ -213,7 +215,7 @@
   .stKeyline dd:first-of-type { font-size: clamp(17px,5vw,24px); margin-block: 3px; }
   .stKeyline dd:last-child, .stKeyline dt { font-size: clamp(11px,3vw,13px); line-height: 1.4; }
   .stAsk { flex-direction: column; }
-  .stAsk textarea { flex: auto; min-height: 64px; padding: 8px; }
+  .stAsk textarea { flex: auto; min-height: 52px; padding: 8px; }
   .stChips { display: grid; max-width: none; grid-template-columns: repeat(2, minmax(0,1fr)); }
   .stChips button { padding-inline: 5px; font-size: 13px; min-height: 44px; }
   .stChips button:only-child, .stChips button:first-child:nth-last-child(5) { grid-column: 1/-1; }
@@ -224,7 +226,7 @@
 #katalogen { padding-top: clamp(34px,3vw,48px); }
 #katalogen .stEyebrow { margin-bottom: 8px; }
 .stCatalogHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; margin-bottom: 24px; }
-.stCatalogHead h2 { font-size: clamp(34px,3vw,44px); letter-spacing: -.025em; }
+.stSection .stCatalogHead h2 { font-size: clamp(34px,3vw,44px); letter-spacing: -.025em; }
 .stMore p { max-width: 64ch; margin: 0; }
 .stSection--dark { background: var(--black); color: #fff; }
 .stSection h2 { margin: 0; font-size: 52px; line-height: 1.06; text-wrap: balance; }

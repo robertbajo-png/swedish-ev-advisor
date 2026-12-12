@@ -55,6 +55,11 @@ async function checkStudioLayout(page) {
     const box = selector => el(selector).getBoundingClientRect();
     const panel = box('.stKeyline');
     const transition = box('.stHero').bottom - parseFloat(getComputedStyle(el('.stHero')).getPropertyValue('--st-overlap'));
+    if (innerWidth >= 1280) {
+      // The visible car starts about 11% into the Polestar studio image.
+      const photo = box('.stHeroMedia img');
+      if (box('.stAsk').right > photo.left + photo.width * .11) issues.push('query over car');
+    }
     if (panel.top >= transition || panel.bottom <= transition) issues.push('panel placement');
     if (box('.stChips').bottom > panel.top || box('.stCredit').bottom > panel.top ||
         panel.bottom > box('#st-katalog').top) issues.push('overlap');
@@ -70,7 +75,7 @@ async function checkStudioLayout(page) {
   assert.deepEqual(problems, [], 'Studio layout at ' + width + 'px: ' + problems.join(', '));
   if (width === 390 || width === 1440) {
     await mkdir('data/local/design-qa', { recursive: true });
-    await page.screenshot({ path: 'data/local/design-qa/studio-' + width + '.png',
+    await page.screenshot({ fullPage: true, path: 'data/local/design-qa/studio-' + width + '.png',
       clip: { x: 0, y: 0, width, height: Math.ceil(await page.locator('.stCardImage').first().evaluate(el => el.getBoundingClientRect().bottom)) } });
   }
 }
