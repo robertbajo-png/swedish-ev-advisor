@@ -15,5 +15,22 @@
     "caption": "AI-genererad illustration",
     "credit": "Elbilsagenten",
     "kind": "ai-illustration"
+  },
+  "nyhet-2a390187-d330-56c4-97a4-b7dde1ca85b7": {
+    "state": "reviewed",
+    "key": "dba72643a21d6d24e94f7308b45929ad1b1318e0967ee8dcace8cdab6f9ad112",
+    "id": "2a390187-d330-56c4-97a4-b7dde1ca85b7",
+    "slug": "nyhet-2a390187-d330-56c4-97a4-b7dde1ca85b7",
+    "title": "Rapporterat: Exlantix ET får namnet Jaecoo ET i Kanada",
+    "intro": "Enligt CarNewsChina ska den eldrivna suven Exeed Exlantix ET lanseras i Kanada under namnet Jaecoo ET.",
+    "published_at": "2026-12-12T11:46:16.298624+00:00",
+    "url": "/media/news/ai-dba72643a21d6d24e94f7308b45929ad1b1318e0967ee8dcace8cdab6f9ad112.webp",
+    "sha256": "ec3a12ea8a333f1214b9c7726012db22a332f097292d51e8971693df5a8f8221",
+    "width": 1672,
+    "height": 941,
+    "alt": "En silverfärgad elsuv vid en kanadensisk hamn med snöklädda berg i bakgrunden.",
+    "caption": "AI-genererad illustration",
+    "credit": "Elbilsagenten",
+    "kind": "ai-illustration"
   }
 }

@@ -3,5 +3,10 @@
     "digest": "c76a4c3b4328ea25572a300f84cc82782691f805d7021996d8fae23927837d03",
     "reviewer": "independent-qa",
     "screensSha256": "47093bc02529dcba1b617c4397981bd952db06091c81d49c2f7cafc42f44f138"
+  },
+  "nyhet-2a390187-d330-56c4-97a4-b7dde1ca85b7": {
+    "digest": "3813b32236fd76a00d6343a121f8fc25930f1d6c8969fe5ed56fbb16170d6f75",
+    "reviewer": "independent-qa",
+    "screensSha256": "d610add6b52aa7c6861c3de572e93252c5232b015dd4274964d760f0bda59743"
   }
 }
