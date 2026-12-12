@@ -221,7 +221,7 @@
     "expansion:auto:dry-run": "node scripts/run_python.mjs scripts/run_expansion_wave.py --dry-run",
     "expansion:auto": "node scripts/run_python.mjs scripts/run_expansion_wave.py --batch-size 5",
     "mvp:readiness": "node scripts/run_python.mjs scripts/build_mvp_readiness_report.py",
-    "verify:advisor": "node scripts/verify_advisor_contract.mjs",
+    "verify:advisor": "node scripts/verify_advisor_contract.mjs && node --test tests/analytics-consent.test.mjs",
     "verify:advisor-data": "node scripts/verify_advisor_data_contract.mjs",
     "verify:cloudflare": "node scripts/verify_cloudflare_functions.mjs",
     "verify:live-ai": "node scripts/verify_live_ai_contract.mjs",

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-01",
+  "updated": "2026-12-06",
   "sections": [
     {
       "id": "search",
@@ -13,7 +13,7 @@
       "id": "storage",
       "title": "Vad som sparas",
       "paragraphs": [
-        "Appen sparar inte en chatthistorik och skriver inte söktext, AI-svar eller råa IP-adresser till sin kostnadsdatabas. Dina val ligger i sidans minne. Söktexten läggs inte i sidans adress.",
+        "Appen sparar inte en chatthistorik och skriver inte söktext, AI-svar eller råa IP-adresser till sin kostnadsdatabas. Dina val ligger i sidans minne. För att återskapa en rådgivning kan delningslänken innehålla din söktext och val. Dela inte en sådan länk om den innehåller privata uppgifter.",
         "AI-anrop använder inställningen store=false. Det stänger av lagring av svaret som applikationstillstånd hos OpenAI, men innebär inte noll lagring hos leverantören. OpenAI beskriver normalt upp till 30 dagars säkerhetsloggning, med vissa undantag. Organisationens inställningar och leverantörsvillkor påverkar behandlingen."
       ]
     },
@@ -40,7 +40,9 @@
       "title": "Besöksstatistik",
       "paragraphs": [
         "Vi använder Cloudflare Web Analytics för samlad statistik om besök, sidvisningar och webbplatsens prestanda. Syftet är att förstå hur tjänsten används och förbättra den. Cloudflare beskriver verktyget som kakfritt och utan spårning av enskilda besökare mellan olika webbplatser.",
-        "Vi skickar inte innehållet i rådgivarens sökruta till analysverktyget. Mätningen är separat från AI-rådgivningen och används inte av oss för annonsering. Cloudflare behandlar tekniska anslutningsuppgifter som driftleverantör; statistiken innebär inte ett löfte om att all behandling är anonym eller sker inom EU."
+        "Vi skickar inte innehållet i rådgivarens sökruta till analysverktyget. Mätningen är separat från AI-rådgivningen och används inte av oss för annonsering. Cloudflare behandlar tekniska anslutningsuppgifter som driftleverantör; statistiken innebär inte ett löfte om att all behandling är anonym eller sker inom EU.",
+        "Om Google Analytics 4 är aktiverat använder vi det enbart efter ditt frivilliga godkännande för att mäta besök och användning av rådgivaren. Mätningen skickar bland annat tekniska enhets- och anslutningsuppgifter, sidvisningar och händelser för slutförda eller misslyckade sökningar. Vi konfigurerar mätningen utan frågetext, AI-svar och identifierande URL-parametrar och utan annonseringspersonalisering. Google kan behandla uppgifter utanför EU/EES; se leverantörens information nedan.",
+        "Google Analytics använder kakor efter godkännande. Du kan avböja lika enkelt som godkänna och återkalla valet under Statistikinställningar i sidfoten. Valet sparas lokalt i din webbläsare i högst 180 dagar. Vid återkallelse stängs insamlingen av och webbplatsens GA-kakor tas bort så långt webbläsaren tillåter. Du kan använda alla funktioner även om du avböjer statistik."
       ]
     },
     {
@@ -61,11 +63,33 @@
     }
   ],
   "references": [
-    { "label": "OpenAI om API-data", "url": "https://developers.openai.com/api/docs/guides/your-data" },
-    { "label": "Cloudflares integritetspolicy", "url": "https://www.cloudflare.com/privacypolicy/" },
-    { "label": "Cloudflare om Web Analytics", "url": "https://developers.cloudflare.com/web-analytics/about/" },
-    { "label": "Protons biträdesavtal", "url": "https://proton.me/legal/dpa" },
-    { "label": "Dina rättigheter hos IMY", "url": "https://www.imy.se/privatperson/dataskydd/dina-rattigheter/ratt-till-information/" },
-    { "label": "PTS om kakor", "url": "https://www.pts.se/internet-och-telefoni/kakor-cookies/" }
+    {
+      "label": "OpenAI om API-data",
+      "url": "https://developers.openai.com/api/docs/guides/your-data"
+    },
+    {
+      "label": "Cloudflares integritetspolicy",
+      "url": "https://www.cloudflare.com/privacypolicy/"
+    },
+    {
+      "label": "Cloudflare om Web Analytics",
+      "url": "https://developers.cloudflare.com/web-analytics/about/"
+    },
+    {
+      "label": "Protons biträdesavtal",
+      "url": "https://proton.me/legal/dpa"
+    },
+    {
+      "label": "Dina rättigheter hos IMY",
+      "url": "https://www.imy.se/privatperson/dataskydd/dina-rattigheter/ratt-till-information/"
+    },
+    {
+      "label": "PTS om kakor",
+      "url": "https://www.pts.se/internet-och-telefoni/kakor-cookies/"
+    },
+    {
+      "label": "Google om hur information från webbplatser används",
+      "url": "https://policies.google.com/technologies/partner-sites?hl=sv"
+    }
   ]
 }

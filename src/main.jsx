@@ -66,6 +66,27 @@ import { catalogFactAnswer } from './catalog-fact-answer.js';
 import { normalizeNameToken, normalizeVehicleNameKey, stripLeadingBrand, displayModelName, displayVariantName, shortModelName, slug, vehicleSlug } from './vehicle-names.js';
 
 
+// GA4 is opt-in at build time as well as per visitor; no collection in previews.
+const GA4_ENABLED = import.meta.env.VITE_GA4_ENABLED === '1';
+
+async function measureAiRequest(kind, source, request) {
+  if (!GA4_ENABLED) return request();
+  const token = {};
+  const notify = phase => {
+    try { window.dispatchEvent(new CustomEvent('elbilsagenten:analytics', { detail: { token, kind, source, phase } })); }
+    catch { /* Analytics must never affect advice. */ }
+  };
+  notify('started');
+  try {
+    const result = await request();
+    notify(result?.mode === 'openai' ? 'completed' : 'fallback');
+    return result;
+  } catch (error) {
+    notify('error');
+    throw error;
+  }
+}
+
 const formatSEK = (value) =>
   new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK', maximumFractionDigits: 0 }).format(value);
 
@@ -584,6 +605,16 @@ export function App({ initialData } = {}) {
   const [dataStatus, setDataStatus] = useState(initialData ? 'ready' : 'loading');
   const news = useNews(APP_BASE_PATH, initialData?.articles);
   const [route, setRoute] = useState(() => initialData && !isOfflineReview() ? getRoute(initialData.path, '') : getRoute());
+  const [AnalyticsControls, setAnalyticsControls] = useState(null);
+  useEffect(() => {
+    if (!GA4_ENABLED || isPreview || isOfflineReview() || window.location.protocol !== 'https:' ||
+        !['elbilsagenten.se', 'www.elbilsagenten.se'].includes(window.location.hostname)) return;
+    let mounted = true;
+    import('./analytics-ui.jsx').then(module => {
+      if (mounted) setAnalyticsControls(() => module.AnalyticsControls);
+    }).catch(() => { /* Keep the application usable if the optional module fails. */ });
+    return () => { mounted = false; };
+  }, []);
   const contentRef = useRef(null);
   const previousRoute = useRef(route);
   const focusAdvisorInput = () => {
@@ -655,7 +686,7 @@ export function App({ initialData } = {}) {
     if (sharedAdvisorRun.current || route.type !== 'home' || dataStatus !== 'ready' || !cars.length) return;
     sharedAdvisorRun.current = true;
     const shared = advisorFromSearch(reviewLocation().search);
-    if (shared) runAdvisor(false, shared);
+    if (shared) runAdvisor(false, shared, 'shared_link');
   }, [route, dataStatus, cars.length]);
 
   const effectiveAdvisor = useMemo(() => {
@@ -693,7 +724,7 @@ export function App({ initialData } = {}) {
   const routeArticle = route.type === 'newsArticle' ? publicArticles(news.articles).find((article) => article.slug === route.slug) : null;
   const segmentSeoRows = route.type === 'segment' ? ranked : null;
 
-  async function runAdvisor(retry = false, patch = null) {
+  async function runAdvisor(retry = false, patch = null, source = 'manual') {
     if (advisorBusy.current) return;
     advisorBusy.current = true;
     const { fresh = false, requirements: sharedRequirements = null, ...fields } = patch || {};
@@ -724,7 +755,7 @@ export function App({ initialData } = {}) {
     setAdvisorStatus({ state: 'loading', message: 'Tolkar dina önskemål och söker passande bilar...' });
     try {
       const result = sharedRequirements ? { ...matchAdvisorVariants(localVariants(cars), sharedRequirements, { mode: 'local', interpretation: 'shared' }), follow_up: false, ask: 'none' }
-        : catalogFactAnswer(query.prompt, cars, compareCars.length ? compareCars : homeCars, compareCars.length ? 'ditt jämförelseurval' : 'startsidans bilurval') ?? (isPreview || isOfflineReview() ? localAdvisorResult(query,cars,previousContext) : await requestAdvisor(query,previousContext));
+        : catalogFactAnswer(query.prompt, cars, compareCars.length ? compareCars : homeCars, compareCars.length ? 'ditt jämförelseurval' : 'startsidans bilurval') ?? (isPreview || isOfflineReview() ? localAdvisorResult(query,cars,previousContext) : await measureAiRequest('search', retry ? 'retry' : source, () => requestAdvisor(query,previousContext)));
       setAdvisorResult(result);
       // A follow-up depends on the earlier answer, so its link carries the settled requirements.
       if (route.type === 'home' && typeof window !== 'undefined' && (result.follow_up || sharedRequirements)) window.history.replaceState(window.history.state, '', appPath(advisorSharePath(query, result.interpreted_requirements)));
@@ -759,7 +790,7 @@ export function App({ initialData } = {}) {
     }
     setCompareReportStatus({ state: 'loading', message: 'Skapar beslutsrapport från verifierade biluppgifter...' });
     try {
-      const result = await requestCompareReport(compareCars);
+      const result = await measureAiRequest('compare', 'manual', () => requestCompareReport(compareCars));
       if (compareSelectionRef.current !== selection) return;
       setCompareReport(result);
       setCompareReportStatus({
@@ -869,6 +900,7 @@ export function App({ initialData } = {}) {
           {[[ advisorPath(), 'Rådgivaren', 'home' ], [ '/bilar', 'Alla elbilar', 'cars' ], [ '/jamfor', 'Jämför', 'compare' ], [ '/nyheter', 'Nyheter', 'news' ]].map(([path, label, type]) => <AppLink key={path} path={path} current={(route.type === 'car' || route.type === 'segment' ? 'cars' : route.type === 'newsArticle' ? 'news' : route.type) === type}>{label}{type === 'compare' && compare.length > 0 && <span className="dCompareCount"> ({compare.length})</span>}</AppLink>)}
         </nav>
       </header>
+      {GA4_ENABLED && <div id="analytics-consent-slot" />}
       <main id="main-content" className="siteMain" ref={contentRef} tabIndex={-1} aria-label="Huvudinnehåll">
       {route.type === 'car' ? (
         dataStatus === 'loading' ? <section className="newsPage"><p role="status">Hämtar bilen...</p></section> : dataStatus === 'error' ? <section className="notFoundPage vehicleContainer"><h1>Biluppgifterna kunde inte hämtas.</h1><p>Försök igen om en stund.</p><button className="uiPrimary" type="button" onClick={() => window.location.reload()}>Försök igen</button></section> : <CarDetailPage
@@ -944,7 +976,7 @@ export function App({ initialData } = {}) {
       {!['car', 'compare', 'news', 'newsArticle', 'verification', 'contact', 'privacy', 'ownership', 'sources'].includes(route.type) && <CompareBar cars={compareCars} onRemove={toggleCompare} onClear={() => setCompare([])} />}
       <footer>
         <span><Zap size={16} /> Elbilsagenten · Ditt nästa bilval.</span>
-        <div>{[['/kontakt', 'Kontakt'], ['/integritet', 'Dina uppgifter'], ['/verifiering', 'Om våra uppgifter'], ['/kallor', 'Källor och bilder']].map(([path, label]) => <AppLink key={path} path={path}>{label}</AppLink>)}<button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }); document.querySelector('.brandButton')?.focus({ preventScroll: true }); }}><Home size={16} /> Till toppen</button></div>
+        <div>{[['/kontakt', 'Kontakt'], ['/integritet', 'Dina uppgifter'], ['/verifiering', 'Om våra uppgifter'], ['/kallor', 'Källor och bilder']].map(([path, label]) => <AppLink key={path} path={path}>{label}</AppLink>)}<button type="button" onClick={() => { window.scrollTo({ top: 0, behavior: preferredScrollBehavior() }); document.querySelector('.brandButton')?.focus({ preventScroll: true }); }}><Home size={16} /> Till toppen</button>{AnalyticsControls && <AnalyticsControls route={route} car={routeCar} article={routeArticle} />}</div>
       </footer>
     </div>
   );
