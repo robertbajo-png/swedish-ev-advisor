@@ -18,6 +18,7 @@ const basePath = process.env.VITE_APP_BASE_PATH || '/';
 const responsiveImages = normalizePath(fileURLToPath(new URL('./src/image-variants.json', import.meta.url)));
 const imageRights = normalizePath(fileURLToPath(new URL('./src/image-rights.json', import.meta.url)));
 const imagePresentation = normalizePath(fileURLToPath(new URL('./src/image-presentation.json', import.meta.url)));
+const newsArt = normalizePath(fileURLToPath(new URL('./src/news-illustrations.json', import.meta.url)));
 
 export default defineConfig(async () => {
   // Extend the installed Vite defaults; do not replace its built-in secret rules.
@@ -26,6 +27,19 @@ export default defineConfig(async () => {
   return {
     base: basePath.endsWith('/') ? basePath : `${basePath}/`,
     plugins: [react(), {
+      name: 'reviewed-news-art',
+      apply: 'build',
+      // Keep the growing public manifest out of the application bundle.
+      load(id) {
+        if (normalizePath(id) === newsArt) return '{}';
+      },
+      async transformIndexHtml() {
+        const art = JSON.parse(await readFile(newsArt, 'utf8'));
+        const entries = Object.fromEntries(Object.entries(art).map(([slug, {key,sha256,...item}]) => [slug,item]));
+        return [{tag:'script',attrs:{id:'news-art',type:'application/json'},injectTo:'head',
+          children:JSON.stringify(entries).replaceAll('<','\\u003c')}];
+      },
+    }, {
       name: 'exact-image-presentation',
       async load(id) {
         if (normalizePath(id) !== imagePresentation) return null;

@@ -77,7 +77,7 @@ function NewsImage({ article, priority = false, card = false }) {
   return <figure className="journalImage" style={{ '--journal-image-ratio': image.width / image.height }}>
     <img ref={ref} src={src} width={image.width} height={image.height} alt={image.alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" onError={() => setFailedUrl(preferred.url)} />
     {image.caption && <figcaption>
-      <strong>{image.caption}</strong>{card && image.credit && <span>{image.credit}{safeNewsLink(image.license_url) && image.license_name ? <>{' · '}<a href={image.license_url} target="_blank" rel="noreferrer">{image.license_name}</a></> : ''}</span>}
+      <strong>{image.caption}</strong>{card && image.kind !== 'ai-illustration' && image.credit && <span>{image.credit}{safeNewsLink(image.license_url) && image.license_name ? <>{' · '}<a href={image.license_url} target="_blank" rel="noreferrer">{image.license_name}</a></> : ''}</span>}
     </figcaption>}
   </figure>;
 }
